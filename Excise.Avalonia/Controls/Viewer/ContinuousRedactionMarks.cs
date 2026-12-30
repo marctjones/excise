@@ -72,7 +72,7 @@ internal sealed class ContinuousRedactionMarks
                 rects[i] = _view.PageRectToSlot(page, areas[i]);
             return rects;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return [];
         }

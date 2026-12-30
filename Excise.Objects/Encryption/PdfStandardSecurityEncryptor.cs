@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 // These are format requirements, not choices: a document keeps the revision it was opened with.
 #pragma warning disable CA5351, CA5358, CA5401
 
-namespace Excise.Core.Encryption;
+namespace Excise.Objects.Encryption;
 
 /// <summary>
 /// Writer-side counterpart of <see cref="PdfStandardSecurityHandler"/>.
@@ -22,7 +22,7 @@ namespace Excise.Core.Encryption;
 /// <item><description>V=4 R=4 (AES-128, CFM=AESV2 — issue #640). Implements
 /// ISO 32000-1 §7.6.3.3 Algorithm 3 (compute <c>/O</c>) and Algorithm 5
 /// (compute <c>/U</c>) — the exact inverse of the R2-R4 KDF path in
-/// <see cref="PdfStandardSecurityHandler.Build(Excise.Core.Primitives.PdfDictionary,byte[],byte[])"/>.
+/// <see cref="PdfStandardSecurityHandler.Build(Excise.Objects.Primitives.PdfDictionary,byte[],byte[])"/>.
 /// Built via <see cref="CreateR4"/>, encrypted via
 /// <see cref="EncryptObjectBytes"/>.</description></item>
 /// </list>

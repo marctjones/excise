@@ -1,7 +1,7 @@
 using System.Text;
-using Excise.Core.Writing;
+using Excise.Objects.IO;
 
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// PDF string object. Strings can be literal (parentheses) or hexadecimal (angle brackets).

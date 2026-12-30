@@ -1,6 +1,6 @@
 using System.CommandLine;
-using Excise.Core.Operations;
-using Excise.Core.Encryption;
+using Excise.Assembly;
+using Excise.Objects.Encryption;
 
 namespace Excise.Cli.Commands;
 

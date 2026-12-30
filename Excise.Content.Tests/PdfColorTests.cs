@@ -1,8 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.Graphics;
 using Xunit;
 
-namespace Excise.Core.Tests.Graphics;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// Unit tests for PdfColor struct.

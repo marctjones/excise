@@ -1,11 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// Copying from pages set in narrow columns (#2619, lists #2675) and across broken words (#2620). The layout is

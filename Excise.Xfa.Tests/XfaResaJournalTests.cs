@@ -1,9 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2669: Luxembourg's RESA journal of 2017-01-31. pdf.js lays it out on 119 pages;

@@ -1,4 +1,4 @@
-namespace Excise.Core.Authoring;
+namespace Excise.Core.Document;
 
 /// <summary>The PDF/A conformance level to target.</summary>
 public enum PdfAConformance

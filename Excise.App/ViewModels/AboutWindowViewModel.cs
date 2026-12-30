@@ -36,7 +36,7 @@ internal sealed class AboutWindowViewModel
         if (!string.IsNullOrWhiteSpace(fromBundle))
             return fromBundle!;
 
-        var informational = Assembly.GetExecutingAssembly()
+        var informational = System.Reflection.Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         if (!string.IsNullOrWhiteSpace(informational))
         {
@@ -44,7 +44,7 @@ internal sealed class AboutWindowViewModel
             return plus > 0 ? informational[..plus] : informational;
         }
 
-        return Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0";
+        return System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0";
     }
 
     /// <summary>
@@ -111,7 +111,7 @@ internal sealed class AboutWindowViewModel
     }
 
     /// <summary>The program that has the list of what ships. Android ships other libraries, so it has its own list.</summary>
-    internal static Assembly LicenseSource { get; set; } = typeof(AboutWindowViewModel).Assembly;
+    internal static System.Reflection.Assembly LicenseSource { get; set; } = typeof(AboutWindowViewModel).Assembly;
 
     /// <summary>A file from Assets/licenses, embedded under the name the csproj gives it.</summary>
     internal static Stream? OpenLicenseResource(string file) =>

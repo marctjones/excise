@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 

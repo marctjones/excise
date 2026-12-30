@@ -235,7 +235,7 @@ public record RenderOptions
     /// means no static walk has to mirror form, pattern, Type3, appearance and
     /// mask resolution, or optional content.
     /// </remarks>
-    internal ICollection<Excise.Core.Primitives.PdfStream>? ImageSampleStreamSink { get; init; }
+    internal ICollection<Excise.Objects.Primitives.PdfStream>? ImageSampleStreamSink { get; init; }
 
     /// <summary>
     /// Optional sink that receives where the page's pictures that may be photos were drawn (#2615).

@@ -2,12 +2,12 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// The independent-oracle half of the #983 gate.

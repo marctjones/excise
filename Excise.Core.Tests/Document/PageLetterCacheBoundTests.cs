@@ -1,14 +1,14 @@
 using System.Collections.Concurrent;
 using AwesomeAssertions;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Core.Tests.Document;
 
 /// <summary>
 /// The per-document bound on cached page letters (#1485).

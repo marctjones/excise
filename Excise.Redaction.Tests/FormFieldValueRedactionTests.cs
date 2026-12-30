@@ -2,11 +2,10 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1038 — redacting one word out of a form field must not delete the field.

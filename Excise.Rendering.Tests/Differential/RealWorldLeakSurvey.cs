@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
-using Excise.ReferenceTools;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.Unredact;
+using Excise.ReferenceTools;
 
 namespace Excise.Rendering.Tests.Differential;
 

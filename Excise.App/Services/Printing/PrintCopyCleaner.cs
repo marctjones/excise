@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.Rendering;
 
 namespace Excise.App.Services.Printing;

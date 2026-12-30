@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using Excise.Core;
+using Excise.Objects;
 using SkiaSharp;
 
 namespace Excise.Rendering;

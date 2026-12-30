@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SkiaSharp;
+using Excise.Core.Document;
 
 namespace Excise.Pages;
 

@@ -1,4 +1,4 @@
-namespace Excise.Core.Filters.Jpx;
+namespace Excise.Objects.Filters.Jpx;
 
 /// <summary>
 /// JPEG2000 (JPXDecode) decoder for PDF streams.
@@ -213,7 +213,7 @@ internal static class JpxDecoder
                    * CeilDiv(CeilDiv(info.Height, 1L << levels), info.CodeBlockHeight);
         if (info.TileDataLength < blocks)
         {
-            throw new Parsing.PdfParseException(
+            throw new Excise.Objects.Parsing.PdfParseException(
                 $"JPXDecode image declares {info.Width:N0} x {info.Height:N0} x {info.Components:N0} samples but holds " +
                 $"{info.TileDataLength:N0} bytes of tile data, too few for the image (#2577) -- refused before allocating.")
             {

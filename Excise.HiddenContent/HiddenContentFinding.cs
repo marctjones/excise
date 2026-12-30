@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>The heading a finding belongs under in the Hidden Content panel (#2687).</summary>
 internal enum HiddenContentGroup

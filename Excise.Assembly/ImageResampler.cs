@@ -1,4 +1,4 @@
-namespace Excise.Core.Writing;
+namespace Excise.Assembly;
 
 /// <summary>
 /// Area-average downsampling of interleaved 8-bit image samples (#1550).

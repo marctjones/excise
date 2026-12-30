@@ -1,4 +1,4 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -14,7 +14,7 @@ internal static class PropertyListText
     /// Not one with a <c>/Type</c> or <c>/Subtype</c>, which is an object of its own that another pass owns.
     /// Not <c>/Lang</c>, a language tag (§14.9.2), and nothing of an
     /// optional-content group or membership dictionary (§8.11.3.2): its
-    /// <c>/Name</c> is the <see cref="Excise.Core.Redaction.RedactionCarriers.OptionalContent"/>
+    /// <c>/Name</c> is the <see cref="Excise.Redaction.RedactionCarriers.OptionalContent"/>
     /// carrier's (#1862), which a caller may have switched off.
     /// </summary>
     internal static List<(string Key, string Value, Action<string> Set)> Entries(

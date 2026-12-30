@@ -1,4 +1,4 @@
-namespace Excise.Core.Authoring;
+namespace Excise.Core.Document;
 
 /// <summary>
 /// Page margins in PDF points. The content area is the page minus these

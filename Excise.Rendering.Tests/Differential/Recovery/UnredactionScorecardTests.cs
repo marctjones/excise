@@ -5,11 +5,11 @@ using System.Linq;
 using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.TestSupport;
+using Excise.Unredact;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Xunit;
 using Row = Excise.Rendering.Tests.Differential.UnredactionScorecard.Row;
 

@@ -15,6 +15,8 @@ using Excise.Avalonia.Controls;
 using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 using PixelCopy = Excise.App.Tests.Controls.ContinuousTileEvictionCompositeTests.PixelCopy;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 
 namespace Excise.App.Tests.Controls;
 

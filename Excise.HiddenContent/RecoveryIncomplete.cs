@@ -1,4 +1,4 @@
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// The wording of a recovery channel's shortfall (#2365): what it could not

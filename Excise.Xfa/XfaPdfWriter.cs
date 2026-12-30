@@ -1,10 +1,11 @@
 using System.Text;
 using System.Xml.Linq;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// A field's value drawn apart from its page (#2028): content-stream operators in page coordinates,

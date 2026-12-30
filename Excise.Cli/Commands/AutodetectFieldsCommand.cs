@@ -1,4 +1,5 @@
 using System.CommandLine;
+using Excise.Core.Forms;
 
 namespace Excise.Cli.Commands;
 

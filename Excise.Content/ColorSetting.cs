@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>How a <see cref="ColorSetting"/> was made.</summary>
 internal enum ColorSettingKind

@@ -1,8 +1,8 @@
 using System.Text;
-using Excise.Core.Fonts;
 using Excise.Core.Graphics;
+using Excise.Fonts;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// A system font for XFA text that base-14 fonts cannot draw (CJK, Cyrillic, Greek...),

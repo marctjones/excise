@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// PDF integer number object.

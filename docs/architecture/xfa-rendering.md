@@ -387,7 +387,7 @@ datasets ────────►  XfaMerge         form DOM: occur instances
                   XfaPdfWriter       boxes → content streams on new pages
 ```
 
-All code lives in `Excise.Xfa` (namespace `Excise.Core.Xfa`). It is
+All code lives in `Excise.Xfa`. It is
 internal except `XfaForms.Enable()`, which a program calls once at its start, `PdfDocument.ApplyXfaLayout(...)` with its options and result
 types, `PdfDocument.HasXfaLayoutPages()` and `PdfDocument.RemoveXfaForm()`.
 

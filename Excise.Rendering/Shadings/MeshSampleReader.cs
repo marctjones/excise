@@ -1,7 +1,7 @@
-using Excise.Core;
-using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering.Shadings;

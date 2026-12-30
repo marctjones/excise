@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
+using Excise.Unredact;
 
 namespace Excise.Rendering.Tests.Differential;
 

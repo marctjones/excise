@@ -1,7 +1,6 @@
 using System;
 using System.IO;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.Formats.Pictures;
 
 namespace Excise.App.Services;

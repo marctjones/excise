@@ -3,11 +3,10 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// A removed word leaves one move, however the page drew it: in one string, in a kerned array, or

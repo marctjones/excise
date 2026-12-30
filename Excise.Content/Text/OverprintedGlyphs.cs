@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// OVERPRINTED glyphs (#1047): runs of adjacent letters with the same value stamped on

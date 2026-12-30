@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// What a person types in a field, read into the canonical value (#2636, #2638; XFA 3.3 p163 Rule 2). The

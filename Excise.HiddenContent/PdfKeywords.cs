@@ -1,6 +1,6 @@
 using System.Collections.Frozen;
 
-namespace Excise.Core.Redaction;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// The names that PDF itself, or a common program, gives to entries and values: <c>/Contents</c>,

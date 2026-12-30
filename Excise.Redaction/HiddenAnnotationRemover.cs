@@ -1,8 +1,8 @@
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Removes appearances and text of Hidden/NoView annotations (#1586, #1799).

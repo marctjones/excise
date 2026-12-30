@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// One resolved locale of the picture-clause engine (#2019, #2033): the names, patterns and symbols a

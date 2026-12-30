@@ -1,12 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Content;
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.Content;
+using Excise.Content.Text;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>The choosing half of the glyph pass, alone: which text blocks there are, and which glyphs go.</summary>
 public class GlyphSelectionTests

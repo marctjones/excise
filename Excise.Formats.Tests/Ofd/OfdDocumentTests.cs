@@ -1,10 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Excise.Formats.Shared;
 using Xunit;
 using Excise.Formats.Ofd;
@@ -25,7 +25,7 @@ public sealed class OfdDocumentTests
         return document.GetPage(1).Text.Trim();
     }
 
-    private static int Glyph(char character) => Core.Fonts.TrueTypeFontFile.Parse(OfdFile.SansFont()).GidForCodepoint(character);
+    private static int Glyph(char character) => Excise.Fonts.TrueTypeFontFile.Parse(OfdFile.SansFont()).GidForCodepoint(character);
 
     // ── Text ────────────────────────────────────────────────────────────────
 

@@ -2,9 +2,9 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Filters;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Graphics;
 

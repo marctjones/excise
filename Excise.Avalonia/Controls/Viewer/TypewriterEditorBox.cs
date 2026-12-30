@@ -4,7 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
+using Excise.Core.Localization;
 
 namespace Excise.Avalonia.Controls;
 
@@ -310,7 +311,7 @@ internal sealed class TypewriterEditorBox
             box.Resources[key] = Brushes.Transparent;
     }
 
-    private static SolidColorBrush ToAvaloniaBrush(Excise.Core.Graphics.PdfColor color)
+    private static SolidColorBrush ToAvaloniaBrush(Excise.Content.PdfColor color)
     {
         static byte Channel(double value) => (byte)Math.Clamp(Math.Round(value * 255), 0, 255);
         return new SolidColorBrush(Color.FromRgb(

@@ -1,6 +1,6 @@
 using System.CommandLine;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 
 namespace Excise.Cli;
 

@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>What a file shows at the place where another release of it has text.</summary>
 internal enum HiddenPlace

@@ -1,5 +1,6 @@
 using System.CommandLine;
-using Excise.Core.Authoring;
+using Excise.Core.Document;
+using Excise.Validation;
 
 using Excise.Cli;
 

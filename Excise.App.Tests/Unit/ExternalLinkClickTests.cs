@@ -1,4 +1,5 @@
-using Excise.Core.Signatures;
+using Excise.App.Tests.Utilities;
+using Excise.Signatures;
 using AwesomeAssertions;
 using System.Reactive.Linq;
 using Microsoft.Extensions.Logging;

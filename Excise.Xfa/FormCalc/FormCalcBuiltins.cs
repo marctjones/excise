@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Excise.Core.Xfa.FormCalc;
+namespace Excise.Xfa.FormCalc;
 
 internal delegate object? FcBuiltin(FormCalcInterpreter interpreter, IReadOnlyList<object?> args);
 

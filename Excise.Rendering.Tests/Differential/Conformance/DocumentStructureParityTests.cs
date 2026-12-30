@@ -4,11 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Xunit;
-using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Conformance;
 
@@ -354,12 +355,12 @@ public class DocumentStructureParityTests
     }
 
     private static byte[] CreateTwoPagePdf() =>
-        Excise.Core.Authoring.PdfDocumentBuilder.Create()
+        Excise.Authoring.PdfDocumentBuilder.Create()
             .Paragraph("Page one").PageBreak().Paragraph("Page two")
             .SaveToBytes();
 
     private static byte[] CreateMinimalPdf() =>
-        Excise.Core.Authoring.PdfDocumentBuilder.Create().Paragraph("Body text").SaveToBytes();
+        Excise.Authoring.PdfDocumentBuilder.Create().Paragraph("Body text").SaveToBytes();
 
     /// <summary>qpdf's JSON dump decodes every object's strings (including
     /// ones packed into a compressed /ObjStm), so a substring search over

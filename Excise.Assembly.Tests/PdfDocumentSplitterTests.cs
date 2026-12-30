@@ -1,9 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Operations;
+namespace Excise.Assembly.Tests;
 
 /// <summary>
 /// #628: splitting must group pages correctly under each policy, and a

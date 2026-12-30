@@ -1,7 +1,8 @@
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// The cut of a text redaction: the term leaves the field's values, options and appearances, and the

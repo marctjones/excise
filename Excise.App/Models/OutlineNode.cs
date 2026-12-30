@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using Excise.Core.Primitives;
+using Excise.Core.Document;
 
 namespace Excise.App.Models;
 
@@ -35,7 +35,7 @@ internal sealed class OutlineNode
     public string DisplayText => PageNumber.HasValue ? $"{DisplayTitle}  p.{PageNumber}" : DisplayTitle;
 
     /// <summary><see cref="DisplayText"/> without the page number.</summary>
-    public string DisplayTitle => Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(
+    public string DisplayTitle => Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(
         Title.TrimEnd('\0')); // Adobe's form designer ends each title with a C string's NUL
 
     public OutlineNode(string title, int? pageNumber, ObservableCollection<OutlineNode> children)

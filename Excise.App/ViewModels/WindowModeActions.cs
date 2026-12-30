@@ -1,5 +1,4 @@
 using Excise.Avalonia.Controls;
-using Excise.Core.Document;
 
 namespace Excise.App.ViewModels;
 

@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Xunit;
+using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential;
 

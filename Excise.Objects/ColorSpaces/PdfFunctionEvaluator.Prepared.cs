@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
 internal static partial class PdfFunctionEvaluator
 {

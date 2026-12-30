@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Excise.Core.Validation;
+namespace Excise.Validation;
 
 /// <summary>
 /// The conformance standard a <see cref="ValidationReport"/> was produced for.

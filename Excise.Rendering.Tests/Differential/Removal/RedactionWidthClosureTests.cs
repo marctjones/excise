@@ -4,12 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Removal;
@@ -329,11 +330,11 @@ public class RedactionWidthClosureTests : IDisposable
         foreach (var op in doc.GetPage(1).GetContentStream().Operators)
         {
             if (op.Name != "TJ" || op.Operands.Count == 0) continue;
-            if (op.Operands[0] is not Excise.Core.Primitives.PdfArray array) continue;
+            if (op.Operands[0] is not Excise.Objects.Primitives.PdfArray array) continue;
             foreach (var element in array)
             {
-                if (element is Excise.Core.Primitives.PdfInteger i) numbers.Add(i.Value);
-                else if (element is Excise.Core.Primitives.PdfReal r) numbers.Add(r.Value);
+                if (element is Excise.Objects.Primitives.PdfInteger i) numbers.Add(i.Value);
+                else if (element is Excise.Objects.Primitives.PdfReal r) numbers.Add(r.Value);
             }
         }
         return numbers;

@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using F = Excise.TestSupport.XfaStaticFillFixtures;
 
 namespace Excise.Core.Tests.Document;

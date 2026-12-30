@@ -17,7 +17,7 @@ using Excise.App.SingleView;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

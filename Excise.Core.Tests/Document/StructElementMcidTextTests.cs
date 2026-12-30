@@ -1,6 +1,7 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Authoring;
+using Excise.Content;
 using Excise.Core.Document;
 using Xunit;
 

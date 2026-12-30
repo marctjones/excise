@@ -1,6 +1,10 @@
-using Excise.Core.Text;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
+using Excise.App.Tests.Utilities;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Objects.Primitives;
+using Excise.Signatures;
+using Excise.TestSupport;
 using System.Reactive.Linq;
 
 using Avalonia;
@@ -14,10 +18,8 @@ using Excise.App.Services;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
-using Excise.Core.Document;
 using Excise.Rendering;
 using Excise.ReferenceTools;
-using Excise.TestSupport;
 using Xunit;
 
 using Excise.App.Tests.Utilities.Fakes;
@@ -100,7 +102,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
     {
         var encryptedPath = Path.Combine(_tempDir, $"generated-{permissions}.pdf");
         using var doc = Excise.Core.Document.PdfDocument.Open(File.ReadAllBytes(plainPath));
-        doc.Save(encryptedPath, new Excise.Core.Encryption.PdfEncryptionOptions
+        doc.Save(encryptedPath, new Excise.Objects.Encryption.PdfEncryptionOptions
         {
             UserPassword = "",
             OwnerPassword = "owner-1768",
@@ -558,18 +560,18 @@ public class DocumentPermissionEnforcementTests : IDisposable
     }
 
     /// <summary>
-    /// #1548: Apply used to build its <see cref="Excise.Core.Encryption.PdfEncryptionOptions"/>
+    /// #1548: Apply used to build its <see cref="Excise.Objects.Encryption.PdfEncryptionOptions"/>
     /// without Permissions, so the -4 default (everything allowed) silently
     /// replaced a restricted document's /P. The mask is read back with qpdf,
     /// on the input (so the red is not excise's own encryptor) and on the output.
     /// The unencrypted row is the control: Apply must not invent restrictions.
     /// </summary>
     [FixedAvaloniaTheory]
-    [InlineData(-4 & ~(4L | 16L), Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256)] // print + extract denied
-    [InlineData(-4 & ~(4L | 16L), Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes128)]
-    [InlineData(-4L, Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256)]               // unencrypted control
+    [InlineData(-4 & ~(4L | 16L), Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes256)] // print + extract denied
+    [InlineData(-4 & ~(4L | 16L), Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes128)]
+    [InlineData(-4L, Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes256)]               // unencrypted control
     public async Task ApplySecurity_KeepsTheDocumentsPermissions_QpdfVerified(
-        long permissions, Excise.Core.Encryption.PdfEncryptionAlgorithm algorithm)
+        long permissions, Excise.Objects.Encryption.PdfEncryptionAlgorithm algorithm)
     {
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var restricted = permissions != -4L;
@@ -620,7 +622,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
         var output = Path.Combine(_tempDir, "applied-corpus.pdf");
-        vm.PdfCoreDocument!.Save(output, DocumentSecurityActions.Protection(vm.PdfCoreDocument, "user-1548", "owner-1548", Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256));
+        vm.PdfCoreDocument!.Save(output, DocumentSecurityActions.Protection(vm.PdfCoreDocument, "user-1548", "owner-1548", Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes256));
 
         var lines = QpdfEncryptionLines(output, "user-1548");
         lines.Should().Contain("P = -3392");
@@ -660,13 +662,13 @@ public class DocumentPermissionEnforcementTests : IDisposable
     /// derivation and the R6 /Perms byte agree with the flag that was written.
     /// </summary>
     [FixedAvaloniaTheory]
-    [InlineData(128, false, Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes128)]
-    [InlineData(256, false, Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256)]
-    [InlineData(128, false, Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256)] // the carry is not tied to the algorithm
-    [InlineData(128, true, Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes128)]
-    [InlineData(256, true, Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256)]
+    [InlineData(128, false, Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes128)]
+    [InlineData(256, false, Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes256)]
+    [InlineData(128, false, Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes256)] // the carry is not tied to the algorithm
+    [InlineData(128, true, Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes128)]
+    [InlineData(256, true, Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes256)]
     public async Task ApplySecurity_KeepsTheDocumentsEncryptMetadata_QpdfVerified(
-        int sourceKeyBits, bool sourceEncryptMetadata, Excise.Core.Encryption.PdfEncryptionAlgorithm algorithm)
+        int sourceKeyBits, bool sourceEncryptMetadata, Excise.Objects.Encryption.PdfEncryptionAlgorithm algorithm)
     {
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var input = QpdfEncryptedFixture(sourceKeyBits, cleartextMetadata: !sourceEncryptMetadata);
@@ -695,7 +697,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(input);
         var output = Path.Combine(_tempDir, "applied-meta-control.pdf");
-        vm.PdfCoreDocument!.Save(output, DocumentSecurityActions.Protection(vm.PdfCoreDocument, "user-2085", "owner-2085", Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256));
+        vm.PdfCoreDocument!.Save(output, DocumentSecurityActions.Protection(vm.PdfCoreDocument, "user-2085", "owner-2085", Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes256));
 
         QpdfReferenceTool.EncryptMetadata(output, "user-2085").Should().BeTrue();
     }

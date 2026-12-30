@@ -2,12 +2,13 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Tests.Content;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// A Hebrew or Arabic line drawn in several pieces, each piece from left to right and the pieces
@@ -91,7 +92,7 @@ public class HebrewPieceOrderFindTests
 
     private static void RtlRedactionPin(PdfDocument doc)
     {
-        var zeroId = new Excise.Core.Primitives.PdfString(new byte[16], isHex: true);
-        doc.Trailer["ID"] = new Excise.Core.Primitives.PdfArray(zeroId, zeroId);
+        var zeroId = new Excise.Objects.Primitives.PdfString(new byte[16], isHex: true);
+        doc.Trailer["ID"] = new Excise.Objects.Primitives.PdfArray(zeroId, zeroId);
     }
 }

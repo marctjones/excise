@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>
 /// #2256: the strings in a content stream that no operator draws, and masking them. Readers skip it

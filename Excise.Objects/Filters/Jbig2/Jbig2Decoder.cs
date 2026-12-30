@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Excise.Core.Filters.Jbig2;
+namespace Excise.Objects.Filters.Jbig2;
 
 /// <summary>
 /// JBIG2 decoder for PDF's /JBIG2Decode filter.

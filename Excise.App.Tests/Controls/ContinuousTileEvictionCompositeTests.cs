@@ -125,7 +125,7 @@ public class ContinuousTileEvictionCompositeTests
     /// CONTINUOUS render decoding first, the opposite of what this hypothesis
     /// needs), and applied the same mitigation without being able to confirm
     /// it addresses the actual cause. Use this whenever a test asserts a
-    /// specific page's <see cref="Excise.Core.Primitives.PdfStream.IsDecoded"/>
+    /// specific page's <see cref="Excise.Objects.Primitives.PdfStream.IsDecoded"/>
     /// right after the composite settles — it removes a real source of
     /// nondeterminism either way.
     /// </summary>

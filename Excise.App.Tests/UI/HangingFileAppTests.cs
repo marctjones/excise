@@ -6,6 +6,7 @@ using Excise.App.Models;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.App.Workspace;
 using Excise.TestSupport;
 using Harness = Excise.App.Tests.UI.MultiDocumentSessionTests.Harness;
 

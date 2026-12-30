@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Excise.Cli;
 using Excise.Cli.Commands;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using Xunit;
 
 namespace Excise.Cli.Tests;

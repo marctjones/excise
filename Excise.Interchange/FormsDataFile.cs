@@ -1,7 +1,9 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Interchange;
+namespace Excise.Interchange;
 
 /// <summary>The file cannot be read as form data. The message is written for the user.</summary>
 internal sealed class FormsDataException(string message, Exception? inner = null) : Exception(message, inner);

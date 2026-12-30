@@ -1,8 +1,7 @@
 using System.Text;
-using Excise.Core.Content;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Content;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Fonts;
 using Excise.Rendering.Images;
 using Excise.Rendering.Paper;
@@ -75,7 +74,7 @@ internal partial class RenderContext
     /// and every <c>Tf</c>. Its font-local notes are reported once per render,
     /// as a fresh resolution reports them.
     /// </summary>
-    private Fonts.ResolvedRenderFont ResolveKeptRenderFont(string fontName, Excise.Core.Primitives.PdfDictionary? fontDict)
+    private Fonts.ResolvedRenderFont ResolveKeptRenderFont(string fontName, Excise.Objects.Primitives.PdfDictionary? fontDict)
     {
         ResolvedRenderFont? font;
         if (fontDict == null)
@@ -132,12 +131,12 @@ internal partial class RenderContext
     /// and cmap) read them. Reordering this silently breaks glyph mapping for
     /// those font classes.
     /// </summary>
-    private Fonts.ResolvedRenderFont ResolveRenderFont(string fontName, Excise.Core.Primitives.PdfDictionary? fontDict)
+    private Fonts.ResolvedRenderFont ResolveRenderFont(string fontName, Excise.Objects.Primitives.PdfDictionary? fontDict)
         => ResolveRenderFont(fontName, fontDict, out _);
 
     private Fonts.ResolvedRenderFont ResolveRenderFont(
         string fontName,
-        Excise.Core.Primitives.PdfDictionary? fontDict,
+        Excise.Objects.Primitives.PdfDictionary? fontDict,
         out IReadOnlyList<string> reported)
     {
         var document = _page.Document;
@@ -175,22 +174,22 @@ internal partial class RenderContext
     // PdfDictionary.GetDictionaryOrNull does a direct type-check and misses the
     // common case where the value is a `N 0 R` reference — most FontDescriptor,
     // /Widths, and /Encoding entries in real PDFs are stored that way.
-    private Excise.Core.Primitives.PdfDictionary? ResolveDict(
-        Excise.Core.Primitives.PdfDictionary dict, string key)
+    private Excise.Objects.Primitives.PdfDictionary? ResolveDict(
+        Excise.Objects.Primitives.PdfDictionary dict, string key)
     {
         var obj = dict.GetOptional(key);
         if (obj == null) return null;
         var resolved = _page.Document.Resolve(obj);
-        return resolved as Excise.Core.Primitives.PdfDictionary;
+        return resolved as Excise.Objects.Primitives.PdfDictionary;
     }
 
-    private Excise.Core.Primitives.PdfArray? ResolveArray(
-        Excise.Core.Primitives.PdfDictionary dict, string key)
+    private Excise.Objects.Primitives.PdfArray? ResolveArray(
+        Excise.Objects.Primitives.PdfDictionary dict, string key)
     {
         var obj = dict.GetOptional(key);
         if (obj == null) return null;
         var resolved = _page.Document.Resolve(obj);
-        return resolved as Excise.Core.Primitives.PdfArray;
+        return resolved as Excise.Objects.Primitives.PdfArray;
     }
 
     private bool TryGetResolvedNumber(PdfObject? obj, out double value)
@@ -864,9 +863,9 @@ internal partial class RenderContext
     }
 
     private bool TryResolveType3CharProc(
-        Excise.Core.Primitives.PdfDictionary charProcs,
+        Excise.Objects.Primitives.PdfDictionary charProcs,
         byte code,
-        out Excise.Core.Primitives.PdfStream charProc)
+        out Excise.Objects.Primitives.PdfStream charProc)
     {
         charProc = null!;
         var glyphName = GetGlyphNameForCode(code);
@@ -877,7 +876,7 @@ internal partial class RenderContext
         if (charProcObj == null)
             return false;
 
-        if (_page.Document.Resolve(charProcObj) is not Excise.Core.Primitives.PdfStream stream)
+        if (_page.Document.Resolve(charProcObj) is not Excise.Objects.Primitives.PdfStream stream)
             return false;
 
         charProc = stream;
@@ -928,7 +927,7 @@ internal partial class RenderContext
         _canvas.ClipRect(rect);
     }
 
-    private SKMatrix GetType3FontMatrix(Excise.Core.Primitives.PdfDictionary fontDict)
+    private SKMatrix GetType3FontMatrix(Excise.Objects.Primitives.PdfDictionary fontDict)
     {
         var matrixArray = ResolveArray(fontDict, "FontMatrix");
         return matrixArray != null && matrixArray.Count >= 6
@@ -987,7 +986,7 @@ internal partial class RenderContext
         if (_type3CharProcWx.TryGetValue(charProc, out var cached))
             return cached;
 
-        var leading = Excise.Core.Fonts.Type3GlyphWidths.LeadingWx(charProc, _page, _cancellationToken);
+        var leading = Excise.Content.Type3GlyphWidths.LeadingWx(charProc, _page, _cancellationToken);
         float? wx = leading is { } value ? (float)value : null;
 
         _type3CharProcWx[charProc] = wx;
@@ -995,8 +994,8 @@ internal partial class RenderContext
     }
 
     private void RenderType3Glyph(
-        Excise.Core.Primitives.PdfStream charProc,
-        Excise.Core.Primitives.PdfDictionary? fontResources,
+        Excise.Objects.Primitives.PdfStream charProc,
+        Excise.Objects.Primitives.PdfDictionary? fontResources,
         SKMatrix fontMatrix,
         float cursorTextUnits,
         float horizontalScale,
@@ -1158,17 +1157,17 @@ internal partial class RenderContext
 
     internal float GetCidWidthThousandths(int cid)
         => (float)(CurrentFont?.CidMetrics?.GetWidth(cid)
-            ?? Excise.Core.Fonts.CidFontWidths.SpecDefaultWidth);
+            ?? Excise.Fonts.CidFontWidths.SpecDefaultWidth);
 
     // Vertical metrics for a CID (§9.7.4.3): the /W2 entry, else the spec
     // defaults — w1y from /DW2 (default −1000, down the page) and position
     // vector v = (w0/2, DW2[0]). #515
-    internal Excise.Core.Fonts.CidVerticalMetrics GetCidVerticalMetrics(int cid)
+    internal Excise.Fonts.CidVerticalMetrics GetCidVerticalMetrics(int cid)
         => CurrentFont?.CidMetrics?.GetVerticalMetrics(cid)
-            ?? new Excise.Core.Fonts.CidVerticalMetrics(
-                Excise.Core.Fonts.CidFontWidths.SpecDefaultVerticalDisplacement,
+            ?? new Excise.Fonts.CidVerticalMetrics(
+                Excise.Fonts.CidFontWidths.SpecDefaultVerticalDisplacement,
                 GetCidWidthThousandths(cid) / 2.0,
-                Excise.Core.Fonts.CidFontWidths.SpecDefaultVerticalOriginY);
+                Excise.Fonts.CidFontWidths.SpecDefaultVerticalOriginY);
 
     private string DecodeTextBytes(byte[] bytes)
     {

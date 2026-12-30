@@ -2,10 +2,9 @@ using System.Collections;
 using System.Reflection;
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Xfa;
 using Xunit;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 public class XfaScriptDeadlineTests
 {

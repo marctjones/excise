@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Excise.App.ViewModels;
-using Excise.Core.Operations;
+using Excise.Assembly;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

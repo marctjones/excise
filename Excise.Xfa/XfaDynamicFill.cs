@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Xml;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// What a dynamic XFA form laid out in this session needs for filling (#2029): the layout options (so a

@@ -1,8 +1,9 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Frees XObjects that no remaining content stream draws (#1868, #1872, #1873, #1893).

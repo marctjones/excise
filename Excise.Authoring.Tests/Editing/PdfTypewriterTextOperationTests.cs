@@ -1,11 +1,12 @@
 using AwesomeAssertions;
+using Excise.Authoring.Editing;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Editing;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Editing;
+namespace Excise.Authoring.Tests.Editing;
 
 public class PdfTypewriterTextOperationTests
 {

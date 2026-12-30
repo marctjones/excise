@@ -1,7 +1,8 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// The objects a scrub may leave unreachable. Whatever is about to be cut from a field or a page is

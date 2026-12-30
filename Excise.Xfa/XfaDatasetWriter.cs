@@ -1,8 +1,7 @@
 using System.Xml;
 using System.Xml.Linq;
-using Excise.Core.Document;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 internal static class XfaDatasetRules
 {

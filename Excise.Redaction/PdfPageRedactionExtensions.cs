@@ -1,12 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Public entry point for glyph-level redaction on a <see cref="PdfPage"/>.
@@ -35,7 +33,7 @@ namespace Excise.Core.Redaction;
 internal readonly record struct ImageRedactionCounts(
     int RegionEdited,
     int RemovedWhole,
-    IReadOnlyList<Excise.Core.Primitives.PdfStream>? TouchedOriginals = null,
+    IReadOnlyList<Excise.Objects.Primitives.PdfStream>? TouchedOriginals = null,
     IReadOnlyList<string>? UnscrubbedSharedMarkedContentCarriers = null,
     int DecorationsRemoved = 0,
     int DrawingsRemoved = 0,
@@ -49,13 +47,13 @@ internal readonly record struct ImageRedactionCounts(
             a.DrawingsRemoved + b.DrawingsRemoved,
             [.. a.DrawingRefusals ?? [], .. b.DrawingRefusals ?? []]);
 
-    private static IReadOnlyList<Excise.Core.Primitives.PdfStream>? Concat(
-        IReadOnlyList<Excise.Core.Primitives.PdfStream>? a,
-        IReadOnlyList<Excise.Core.Primitives.PdfStream>? b)
+    private static IReadOnlyList<Excise.Objects.Primitives.PdfStream>? Concat(
+        IReadOnlyList<Excise.Objects.Primitives.PdfStream>? a,
+        IReadOnlyList<Excise.Objects.Primitives.PdfStream>? b)
     {
         if (a is not { Count: > 0 }) return b;
         if (b is not { Count: > 0 }) return a;
-        var all = new List<Excise.Core.Primitives.PdfStream>(a.Count + b.Count);
+        var all = new List<Excise.Objects.Primitives.PdfStream>(a.Count + b.Count);
         all.AddRange(a);
         all.AddRange(b);
         return all;
@@ -382,16 +380,16 @@ public static class PdfPageRedactionExtensions
     /// whose text may lie in one of <paramref name="areas"/>. Where a carrier
     /// can put its text is read from the page as it was BEFORE the redaction
     /// (<paramref name="before"/>), since the redaction may stop the page using
-    /// it there. A carrier with no bound (<see cref="Excise.Core.Text.NestedTextCarrier.Reach"/>
+    /// it there. A carrier with no bound (<see cref="Excise.Content.Text.NestedTextCarrier.Reach"/>
     /// null), or one only the page after the redaction draws, is reported for
     /// any area: the area cannot be shown not to reach it.
     /// </summary>
-    internal static IEnumerable<Excise.Core.Text.NestedTextCarrier> CarriersTheAreasReach(
-        IReadOnlyList<Excise.Core.Text.NestedTextCarrier> before,
-        IReadOnlyList<Excise.Core.Text.NestedTextCarrier> after,
+    internal static IEnumerable<Excise.Content.Text.NestedTextCarrier> CarriersTheAreasReach(
+        IReadOnlyList<Excise.Content.Text.NestedTextCarrier> before,
+        IReadOnlyList<Excise.Content.Text.NestedTextCarrier> after,
         IReadOnlyList<PdfRectangle> areas)
     {
-        var drawnBefore = new Dictionary<Excise.Core.Primitives.PdfStream, Excise.Core.Text.NestedTextCarrier>(
+        var drawnBefore = new Dictionary<Excise.Objects.Primitives.PdfStream, Excise.Content.Text.NestedTextCarrier>(
             ReferenceEqualityComparer.Instance);
         foreach (var carrier in before)
             drawnBefore.TryAdd(carrier.Stream, carrier);

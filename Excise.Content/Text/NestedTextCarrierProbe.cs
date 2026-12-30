@@ -1,9 +1,8 @@
 using System.Linq;
-using Excise.Core.Document;
-using Excise.Core.Content;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Tiling-pattern cells, soft-mask groups and Type3 glyph procedures the page

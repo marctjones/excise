@@ -8,7 +8,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -162,7 +162,7 @@ internal sealed class CertificatesDialogViewModel : ReactiveObject
                 return certificates;
             });
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             isUnread = true;
         }
@@ -184,7 +184,7 @@ internal sealed class CertificatesDialogViewModel : ReactiveObject
             using var read = X509CertificateLoader.LoadCertificate(certificate);
             rows.Add(new CertificateItem(read, known, isInstalled, this));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             Status = Strings.OneCertificateCouldNotBeRead;
         }
@@ -209,10 +209,10 @@ internal sealed class CertificatesDialogViewModel : ReactiveObject
             return;
         try
         {
-            Excise.Core.IO.AtomicFileReplace.Write(path, stream => stream.Write(item.Certificate));
+            Excise.Objects.IO.AtomicFileReplace.Write(path, stream => stream.Write(item.Certificate));
             Status = UiText.Format(Strings.SavedItHoldsNoPrivateKey, Path.GetFileName(path));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             Status = UiText.Format(Strings.TheCertificateCouldNotBeSaved, ex.Message);
         }

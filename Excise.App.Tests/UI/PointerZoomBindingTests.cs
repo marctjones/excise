@@ -12,6 +12,7 @@ using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using Xunit;
+using Excise.App.ViewModels;
 
 namespace Excise.App.Tests.UI;
 

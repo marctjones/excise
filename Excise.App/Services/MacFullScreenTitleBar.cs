@@ -72,7 +72,7 @@ internal sealed unsafe class MacFullScreenTitleBar
                 StopObserving();
             }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // The toolbar stays where it is, as it did before #2554.
         }
@@ -122,7 +122,7 @@ internal sealed unsafe class MacFullScreenTitleBar
         {
             (GCHandle.FromIntPtr(observer).Target as MacFullScreenTitleBar)?.Measure();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
         }
     }

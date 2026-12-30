@@ -1,11 +1,12 @@
 using System;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Redaction.Recovery;
+using Excise.Core.Document;
 using Excise.TestSupport;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1589 — what could fit a redaction mark.
@@ -175,7 +176,7 @@ public class RedactionFitAnalyzerTests
             "BT /F1 12 Tf 72 700 Td (Name:) Tj ET\n" +
             "q 0 0 0 rg 115 697 34 15 re f Q\n");
 
-        using var doc = Core.Document.PdfDocument.Open(bytes);
+        using var doc = Excise.Core.Document.PdfDocument.Open(bytes);
         var report = RecoveryScanner.Scan(doc);
 
         var mark = report.Marks.Single();
@@ -192,7 +193,7 @@ public class RedactionFitAnalyzerTests
     {
         // Redundant noise: we have the text. Printing a candidate list next to
         // a recovered value invites reading the list as competing answers.
-        using var doc = Core.Document.PdfDocument.Open(
+        using var doc = Excise.Core.Document.PdfDocument.Open(
             RecoveryFixtureBuilder.TextUnderBox("MANAFORT"));
         var report = RecoveryScanner.Scan(doc);
 

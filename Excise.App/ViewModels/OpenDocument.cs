@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Excise.App.Services;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
@@ -207,7 +207,7 @@ internal sealed class OpenDocument : ViewModelBase
         {
             return _documentService.AnswersForSignedFile();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Could not read the signed file again");
             return (null, null);

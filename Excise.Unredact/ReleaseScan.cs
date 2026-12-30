@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// Compares two releases of a page by the searchable text of a scan. Scans of the same paper are turned and stretched a

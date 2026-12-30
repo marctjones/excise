@@ -2,13 +2,9 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Threading;
-using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Parsing;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 partial class ContentStreamWalker
 {
@@ -264,7 +260,7 @@ partial class ContentStreamWalker
 
             case "ri":
                 if (operands.Count >= 1 && operands[0] is PdfName intentName)
-                    _state.RenderingIntent = ColorSpaces.PdfRenderingIntents.FromName(intentName.Value);
+                    _state.RenderingIntent = Excise.Objects.ColorSpaces.PdfRenderingIntents.FromName(intentName.Value);
                 return true;
 
             // Path PAINTING consumes the pending clip (§8.5.4). The path's own
@@ -321,12 +317,12 @@ partial class ContentStreamWalker
         string? SelectedFontName,
         string? FontExtGState,
         PdfDictionary? CurrentFont,
-        Fonts.GlyphUnicodeDecoder Decoder,
+        Excise.Fonts.GlyphUnicodeDecoder Decoder,
         bool Is2ByteFont,
         PdfDictionary? CidFontDict,
-        Fonts.CidFontWidths? CidMetrics,
+        Excise.Fonts.CidFontWidths? CidMetrics,
         bool IsVerticalWriting,
-        Fonts.CidCMap? RegisteredEncodingCMap,
+        Excise.Fonts.CidCMap? RegisteredEncodingCMap,
         IReadOnlyDictionary<int, string>? RegisteredCidToUnicode,
         double TextLeading,
         double CharSpacing,

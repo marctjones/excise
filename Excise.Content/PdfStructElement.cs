@@ -1,8 +1,8 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Excise.Core.Document;
+namespace Excise.Content;
 
 /// <summary>
 /// Represents a single element in the PDF structure tree (tagged PDF).

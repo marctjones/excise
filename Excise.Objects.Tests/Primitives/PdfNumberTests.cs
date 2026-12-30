@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Primitives;
-using Excise.Core.Writing;
+using Excise.Objects.IO;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Primitives;
+namespace Excise.Objects.Tests.Primitives;
 
 public class PdfIntegerTests
 {

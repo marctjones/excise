@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Graphics;
-using Excise.Core.Document;
-using Excise.Core.Text;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Content.Text.Search;
 
 /// <summary>A term to look for, and the rules it is matched by.</summary>
 /// <param name="Text">The term.</param>

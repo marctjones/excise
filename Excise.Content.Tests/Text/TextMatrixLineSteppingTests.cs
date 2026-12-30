@@ -2,11 +2,13 @@ using System;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// §9.4.2: Td/TD/T*/'/" translate the LINE MATRIX in text space —
@@ -192,7 +194,7 @@ public class TextMatrixLineSteppingTests
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
-    private static Excise.Core.Graphics.Letter FirstLetterOf(PdfDocument doc, string word)
+    private static Excise.Content.Text.Letter FirstLetterOf(PdfDocument doc, string word)
     {
         var letters = doc.GetPage(1).Letters;
         var text = string.Concat(letters.Select(l => l.Value));

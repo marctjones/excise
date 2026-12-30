@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Xfa;
-using static Excise.Core.Tests.Xfa.XfaButtonTests;
-using static Excise.Core.Tests.Xfa.XfaJavaScriptTests;
+using Excise.Core.Document;
+using static Excise.Xfa.Tests.XfaButtonTests;
+using static Excise.Xfa.Tests.XfaJavaScriptTests;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>A script that fails leaves nothing behind, whatever it changed: the scripts after it find the form as it was before.</summary>
 public class XfaScriptUndoTests

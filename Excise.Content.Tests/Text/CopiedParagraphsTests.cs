@@ -4,12 +4,12 @@ using System.Linq;
 using System.Net;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Tests.Redaction;
-using Excise.Core.Text;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>A copied paragraph is one paragraph, and lines that really end stay apart (#2771, #2772, #2786).</summary>
 public class CopiedParagraphsTests

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using static Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder;
+using static Excise.TestSupport.Redaction.Recovery.RecoveryFixtureBuilder;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.TestSupport.Redaction.Recovery;
 
 /// <summary>
 /// #1645 — the variants for the four modes that are hardest to synthesise:

@@ -4,7 +4,8 @@ using System.Text;
 using AwesomeAssertions;
 using AwesomeAssertions.Execution;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
+using Excise.TestSupport;
+using Excise.Xfa;
 
 namespace Excise.Core.Tests.Security;
 

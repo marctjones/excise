@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Text;
 
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// PDF dictionary object. Dictionaries are associative tables with name keys.

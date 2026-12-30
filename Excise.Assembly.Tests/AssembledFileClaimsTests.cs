@@ -1,11 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Operations;
+namespace Excise.Assembly.Tests;
 
 /// <summary>#2756: a file made of pages of others must not say of itself what only the first of them was.</summary>
 public class AssembledFileClaimsTests

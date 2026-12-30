@@ -1,5 +1,5 @@
 using System.Linq;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -59,7 +59,7 @@ internal sealed class PdfDocumentAuthoringCache(PdfDocument document)
             RememberEmbeddedFontObject(fontProgramIdentity, reference!);
     }
 
-    internal PdfReference GetOrAddDrawnImage(Graphics.PdfImage image)
+    internal PdfReference GetOrAddDrawnImage(Excise.Core.Graphics.PdfImage image)
     {
         if (FindDrawnImage(image.Identity) is { } drawn)
             return drawn;
@@ -68,15 +68,15 @@ internal sealed class PdfDocumentAuthoringCache(PdfDocument document)
         return reference;
     }
 
-    /// <summary>The image drawn before with this <see cref="Graphics.PdfImage.Identity"/>; null when there is none, or it was edited since.</summary>
+    /// <summary>The image drawn before with this <see cref="Excise.Core.Graphics.PdfImage.Identity"/>; null when there is none, or it was edited since.</summary>
     internal PdfReference? FindDrawnImage(string identity)
         => _sharedImages?.GetValueOrDefault(identity)
             ?? (_drawnImages.TryGetValue(identity, out var entry) && entry.IsValid(_document) ? entry.Reference : null);
 
-    /// <summary>The images drawn in the document this one is a part of, by <see cref="Graphics.PdfImage.Identity"/>.</summary>
+    /// <summary>The images drawn in the document this one is a part of, by <see cref="Excise.Core.Graphics.PdfImage.Identity"/>.</summary>
     private IReadOnlyDictionary<string, PdfReference>? _sharedImages;
 
-    /// <summary>The images drawn before that are as they were, by <see cref="Graphics.PdfImage.Identity"/>.</summary>
+    /// <summary>The images drawn before that are as they were, by <see cref="Excise.Core.Graphics.PdfImage.Identity"/>.</summary>
     internal Dictionary<string, PdfReference> DrawnImages() =>
         _drawnImages.Where(i => i.Value.IsValid(_document)).ToDictionary(i => i.Key, i => i.Value.Reference);
 

@@ -4,7 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Avalonia.Controls;
 

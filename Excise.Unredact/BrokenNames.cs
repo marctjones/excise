@@ -1,4 +1,4 @@
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>Names inside the file that a word was cut out of, such as the field <c>spouse__first</c>.</summary>
 internal static class BrokenNames

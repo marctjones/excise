@@ -1,4 +1,4 @@
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>The report rows for link addresses, internal names and scripts that were removed whole.</summary>
 internal static class WholeValueRows

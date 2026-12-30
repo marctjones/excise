@@ -1,11 +1,10 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>#2982: a passage under a box on every line is one finding, and every one of its boxes counts.</summary>
 public sealed class PassageTests

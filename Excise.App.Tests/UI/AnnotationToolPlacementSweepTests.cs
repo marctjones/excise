@@ -11,9 +11,10 @@ using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
+using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 using Xunit;
 

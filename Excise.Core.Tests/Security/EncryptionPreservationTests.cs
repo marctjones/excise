@@ -5,9 +5,9 @@ using System.Reflection;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Encryption;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Objects.Parsing;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
@@ -273,7 +273,7 @@ public sealed class EncryptionPreservationTests
 
     private static byte[] LoadEmbeddedFixture(string fileName)
     {
-        var asm = Assembly.GetExecutingAssembly();
+        var asm = System.Reflection.Assembly.GetExecutingAssembly();
         var name = asm.GetManifestResourceNames()
             .Single(n => n.EndsWith(fileName, StringComparison.Ordinal));
         using var s = asm.GetManifestResourceStream(name)!;

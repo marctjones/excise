@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// The single normalization pipeline used by every MATCHING path — redaction

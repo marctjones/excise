@@ -311,7 +311,7 @@ internal static class SubstituteTypefaces
                     lock (FontManagerLock.Instance)
                         LoadInstalledFamiliesLocked();
                 }
-                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+                catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
                 {
                     // The render builds the table itself on first use.
                 }

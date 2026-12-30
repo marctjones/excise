@@ -4,7 +4,7 @@ using System.ComponentModel;
 using System.Threading.Tasks;
 using ReactiveUI;
 using Excise.App.Models;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 
 namespace Excise.App.ViewModels;
 

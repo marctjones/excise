@@ -1,4 +1,4 @@
-using Excise.Core.IO;
+using Excise.Objects.IO;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -59,7 +59,7 @@ internal sealed class SignatureStore(ILogger<SignatureStore> logger)
         {
             return File.Exists(PicturePath(id)) && ImageStampDecoder.TryDecode(PicturePath(id), out var image) ? image : null;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Could not read a saved signature");
             return null;

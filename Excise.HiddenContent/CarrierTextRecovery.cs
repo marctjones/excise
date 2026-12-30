@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// RC18 CERTAIN-channel recovery from unscrubbed CARRIERS. A redaction that
@@ -458,7 +458,7 @@ public static partial class CarrierTextRecovery
     // #1854: read by walking what each page draws, not the term scrub's object walk.
     private static void ScanMarkedContent(PdfDocument doc, Collector c)
     {
-        foreach (var hit in Excise.Core.Redaction.Recovery.MarkedContentTextRecovery.Scan(
+        foreach (var hit in Excise.HiddenContent.MarkedContentTextRecovery.Scan(
                      doc, reason => c.Presence("marked-content", $"not examined: {reason}", 0)))
             c.Text(hit.Carrier, hit.Text, hit.PageNumber, area: hit.Enclosed);
     }
@@ -505,7 +505,7 @@ public static partial class CarrierTextRecovery
     private static IReadOnlyDictionary<int, PdfRectangle> McidBoxesOf(PdfPage page)
     {
         var boxes = new Dictionary<int, PdfRectangle>();
-        IReadOnlyList<Graphics.Letter> letters;
+        IReadOnlyList<Excise.Content.Text.Letter> letters;
         try { letters = page.Letters; }
         // Boxes only place a finding on the page; with none it is reported unplaced, not dropped.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return boxes; }

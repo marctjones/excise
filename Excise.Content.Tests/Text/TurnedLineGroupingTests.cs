@@ -1,11 +1,10 @@
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Tests.Content;
-using Excise.Core.Text;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #2008: a line turned by its text matrix (or by <c>cm</c>) is one line to

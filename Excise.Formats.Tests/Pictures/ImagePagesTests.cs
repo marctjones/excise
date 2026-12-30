@@ -3,12 +3,12 @@ using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Excise.Core.Graphics;
+using Excise.Core.Document;
+using Excise.Objects.Pictures;
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Formats.Pictures;
-using Excise.Core.Document;
 using Excise.ReferenceTools;
-using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 

@@ -1,10 +1,9 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// Check-button on and off values in the dynamic-XFA merge (#2016). XFA 3.3 p759 (the

@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Excise.App.ViewModels;
+using Excise.App.Views;
 
 namespace Excise.App.Services.Printing;
 

@@ -1,8 +1,9 @@
-using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// The decoded samples of an image whose pixels excise can read and write back unchanged: what

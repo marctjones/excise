@@ -1,9 +1,9 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Redaction;
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.App.Services;
-using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Redaction;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Microsoft.Extensions.Logging.Abstractions;

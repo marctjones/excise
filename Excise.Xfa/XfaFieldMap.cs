@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Xml.Linq;
 using Excise.Core.Document;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary><c>access</c> of a field, exclusion group or subform (XFA 3.3 p727, p842), least restrictive first.</summary>
 internal enum XfaAccess

@@ -1,17 +1,16 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
+using Excise.Xfa;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Xfa;
 using Xunit;
 
-namespace Excise.Core.Tests.Operations;
+namespace Excise.Redaction.Tests.Operations;
 
 /// <summary>
 /// #943: XFA is a complete second copy of many form labels and values. It is

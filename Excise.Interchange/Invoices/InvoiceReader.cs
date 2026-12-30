@@ -3,7 +3,7 @@ using System.Xml;
 using System.Xml.Linq;
 using Excise.Core.Document;
 
-namespace Excise.Core.Invoices;
+namespace Excise.Interchange.Invoices;
 
 /// <summary>
 /// Finds and reads the invoice data in a PDF (#2762): Factur-X, ZUGFeRD 1 and 2, and XRechnung, which are all UN/CEFACT

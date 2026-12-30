@@ -2,14 +2,13 @@ using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.HiddenContent;
-using Excise.Core.Primitives;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.Xfa;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;
 
-namespace Excise.Core.Tests.HiddenContent;
+namespace Excise.HiddenContent.Tests;
 
 /// <summary>#2687: fields and comments that do not show, each reason, and what the file carries beside its pages.</summary>
 public class HiddenFieldsAndFileTests

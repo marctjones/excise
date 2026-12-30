@@ -1,12 +1,10 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.TestSupport;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Xfa;
-using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #1824: a filled form must not be shown empty because its data is not quite XML. IRCC's IMM 1344

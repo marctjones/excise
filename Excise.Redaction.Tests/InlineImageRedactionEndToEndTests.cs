@@ -3,12 +3,12 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Xunit;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// End-to-end coverage for #354: inline images (BI…ID…EI) must be removed

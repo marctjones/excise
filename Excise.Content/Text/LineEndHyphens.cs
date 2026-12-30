@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Puts a word broken at a line end back together (#836), keeping the hyphen of a compound such

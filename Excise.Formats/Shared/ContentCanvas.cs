@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Formats.Shared;
 

@@ -2,11 +2,12 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// Phase 8 — Type 0 (composite) font extraction tests.

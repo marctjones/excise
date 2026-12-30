@@ -1,10 +1,9 @@
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// Exercises every content-stream operator branch in ContentStreamParser (#350) —

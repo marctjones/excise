@@ -1,10 +1,9 @@
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Letter boxes, line frames, writing direction and the word-gap scale.

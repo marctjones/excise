@@ -1,11 +1,11 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// A self-referencing optional-content graph must not overflow the stack (#2262):

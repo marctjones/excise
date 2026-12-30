@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
-using Excise.Core.Writing;
+using Excise.Assembly;
 
 namespace Excise.Cli.Commands;
 

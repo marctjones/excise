@@ -1,8 +1,7 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// Appearances drawn over the page. A black box a commenting tool drew covers

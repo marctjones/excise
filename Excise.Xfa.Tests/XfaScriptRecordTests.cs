@@ -1,9 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2633: a calculation may label the form's data through <c>$record</c>, as the US urgent care

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
+using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Saving;
 

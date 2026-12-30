@@ -5,13 +5,12 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Tests.Fixtures;
-using Excise.Core.Tests.Fonts;
-using Excise.Core.Redaction;
+using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
+using Excise.TestSupport.Fonts;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.HiddenContent.Tests;
 
 /// <summary>
 /// #796 — <see cref="HiddenTextDetector"/> must FLAG a simple symbolic TrueType

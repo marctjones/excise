@@ -1,4 +1,4 @@
-namespace Excise.Core.Writing;
+namespace Excise.Assembly;
 
 /// <summary>
 /// How hard Reduce File Size (#1550) may work. <see cref="Lossless"/> changes

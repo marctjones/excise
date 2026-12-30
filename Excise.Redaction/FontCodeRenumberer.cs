@@ -1,10 +1,10 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Fonts;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Some programs number the letters of an embedded font in the order in which the text first uses them, so the numbers

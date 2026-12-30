@@ -1,9 +1,7 @@
 using System.Globalization;
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>
 /// Represents a single PDF content stream operator with its operands.

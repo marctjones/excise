@@ -1,9 +1,10 @@
 using System.Collections.Generic;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Validation;
+namespace Excise.Validation;
 
 /// <summary>
 /// Scans a page content stream for text-showing operators that are neither
@@ -12,8 +13,8 @@ namespace Excise.Core.Validation;
 /// content", the PDF/UA §7.1 violation.
 ///
 /// <para>Reads the raw operator stream rather than going through
-/// <see cref="Text.TextExtractor"/>, so it can distinguish an artifact from
-/// untagged content (which <see cref="Graphics.Letter"/> cannot). The nesting is
+/// <see cref="Excise.Content.Text.TextExtractor"/>, so it can distinguish an artifact from
+/// untagged content (which <see cref="Excise.Content.Text.Letter"/> cannot). The nesting is
 /// the parser's <see cref="ContentOperator.EnclosingSpans"/> stamp (#1848).</para>
 /// </summary>
 internal static class ContentTaggingScanner

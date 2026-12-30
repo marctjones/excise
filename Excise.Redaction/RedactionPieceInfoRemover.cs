@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Removes /PieceInfo private data and page thumbnails: neither can be term-scrubbed (#1586).

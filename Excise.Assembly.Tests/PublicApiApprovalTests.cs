@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using AwesomeAssertions;
 using PublicApiGenerator;
 
-namespace Excise.Core.Tests;
+namespace Excise.Assembly.Tests;
 
 /// <summary>
 /// The public members of Excise.Assembly against <c>PublicApi/Excise.Assembly.approved.txt</c>. To accept a deliberate
@@ -13,7 +13,7 @@ public class PublicApiApprovalTests
     [Fact]
     public void ThePublicMembers_AreTheApprovedOnes()
     {
-        var members = typeof(Excise.Core.Operations.PdfDocumentMerger).Assembly
+        var members = typeof(Excise.Assembly.PdfDocumentMerger).Assembly
             .GeneratePublicApi(new ApiGeneratorOptions { IncludeAssemblyAttributes = false }).ReplaceLineEndings("\n").TrimEnd();
         var path = Path.Combine(Here(), "PublicApi", "Excise.Assembly.approved.txt");
         if (Environment.GetEnvironmentVariable("APPROVE_PUBLIC_API") == "1")

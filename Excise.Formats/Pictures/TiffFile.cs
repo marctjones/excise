@@ -3,11 +3,12 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Excise.Core.Filters;
-using Excise.Core.Filters.Ccitt;
 using Excise.Core.Graphics;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Filters.Ccitt;
+using Excise.Objects.Parsing;
+using Excise.Objects.Pictures;
+using Excise.Objects.Primitives;
 using Excise.Rendering;
 using SkiaSharp;
 

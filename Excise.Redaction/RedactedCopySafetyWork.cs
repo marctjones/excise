@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Excise.Core.Document;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Mutable state of one <see cref="RedactedCopySafetyPolicy.Evaluate"/> pass.
@@ -18,7 +18,7 @@ internal sealed class RedactedCopySafetyWork
     internal RedactionOptions Redaction => Request.Redaction;
 
     /// <summary>The redaction's rules in any case, which every scrub and check of the copy uses.</summary>
-    internal Excise.Core.Text.MatchRules TermRules => Redaction.Rules.InAnyCase();
+    internal Excise.Content.Text.MatchRules TermRules => Redaction.Rules.InAnyCase();
 
     internal int UnresolvedRedactMarks { get; set; }
     internal string[] CapturedTerms { get; set; } = [];
@@ -26,7 +26,7 @@ internal sealed class RedactedCopySafetyWork
     internal string[] Terms { get; set; } = [];
     internal string[] ReviewedTerms { get; set; } = [];
     internal string[] AllTerms { get; set; } = [];
-    internal (string[] Terms, Excise.Core.Text.MatchRules Rules)[] TermGroups { get; set; } = [];
+    internal (string[] Terms, Excise.Content.Text.MatchRules Rules)[] TermGroups { get; set; } = [];
 
     internal List<(Excise.Core.Document.PdfAttachmentGraph.Found File, AttachmentRedactionResult Result)>? KeptAttachments { get; set; }
     internal List<RedactedFeatureRemoval> ProfileRemovals { get; set; } = [];

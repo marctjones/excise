@@ -4,12 +4,12 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
-using Budget = Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.WidthBudget;
+using Budget = Excise.Unredact.RedactionFitAnalyzer.WidthBudget;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1589 — the neighbour-shift half of the width channel (Bland et al., PETS

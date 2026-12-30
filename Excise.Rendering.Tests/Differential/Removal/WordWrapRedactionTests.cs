@@ -7,11 +7,11 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Removal;

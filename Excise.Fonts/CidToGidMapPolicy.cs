@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// Decides whether a CIDFont's <c>/CIDToGIDMap</c> stream selects its glyphs.

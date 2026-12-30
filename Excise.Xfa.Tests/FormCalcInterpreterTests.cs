@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Xfa.FormCalc;
+using Excise.Xfa.FormCalc;
 using Xunit;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// The FormCalc evaluator (#1570) against an in-memory form. Expected values are the XFA 3.3

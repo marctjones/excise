@@ -1,4 +1,4 @@
-namespace Excise.Core.IO;
+namespace Excise.Objects.IO;
 
 /// <summary>
 /// Writes a file by way of a sibling temporary and a rename over the target, so

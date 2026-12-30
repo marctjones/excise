@@ -5,8 +5,8 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Redaction;
+using Excise.Objects.Parsing;
+using Excise.Redaction;
 
 namespace Excise.Native;
 

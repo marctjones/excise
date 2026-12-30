@@ -2,10 +2,10 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Rendering.Fonts;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.Rendering.Fonts;
 using SkiaSharp;
 using Xunit;
 

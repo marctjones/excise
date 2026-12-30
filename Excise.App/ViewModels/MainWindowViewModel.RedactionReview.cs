@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using Excise.App.Models;
-using Excise.Core.Editing;
-using Excise.Core.Redaction;
+using Excise.Authoring.Editing;
+using Excise.Redaction;
 using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 

@@ -9,8 +9,8 @@ using Excise.App.Services.Host;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

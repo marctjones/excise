@@ -1,6 +1,6 @@
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 /// <summary>
 /// The rendering intents of ISO 32000-2 §8.6.5.8 Table 70.

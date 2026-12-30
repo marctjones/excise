@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Resources;
 
-namespace Excise.Core.Localization;
+namespace Excise.Objects.Localization;
 
 /// <summary>
 /// Which form of a text a count takes, by the Unicode CLDR rules for whole numbers. A language that is not

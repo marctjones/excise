@@ -1,15 +1,14 @@
-using Excise.Core.Primitives;
-using Microsoft.Extensions.Logging;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using ReactiveUI;
 using System;
 using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
-using Excise.Core.Encryption;
-using Excise.Redaction;
 
 namespace Excise.App.ViewModels;
 
@@ -324,7 +323,7 @@ internal sealed class DocumentScriptingApi
                 RedactionApplicationRequest.Capture(
                     document,
                     _redactionWorkflow.PendingRedactions,
-                    Array.Empty<Excise.Core.Editing.PdfTypewriterTextOperation>(),
+                    Array.Empty<Excise.Authoring.Editing.PdfTypewriterTextOperation>(),
                     _host.RedactionPreferences.ToOptions()));
 
             _redactionWorkflow.MoveToApplied();
@@ -397,7 +396,7 @@ internal sealed class DocumentScriptingApi
                 var currentInput = _host.CurrentFilePath;
                 // #2106: the intermediates are partially redacted copies, so they go in
                 // the per-user private directory, not the shared system temp (#2096).
-                var tempDir = Excise.Core.IO.PrivateTemp.Root;
+                var tempDir = Excise.Objects.IO.PrivateTemp.Root;
                 // #1501 item 3: every intermediate this loop creates is a
                 // partially-redacted copy of the document. The old cleanup
                 // only deleted the PREVIOUS intermediate on a non-final pass,
@@ -449,7 +448,7 @@ internal sealed class DocumentScriptingApi
                     {
                         if (System.IO.File.Exists(intermediatePath))
                         {
-                            try { System.IO.File.Delete(intermediatePath); } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* best-effort cleanup */ }
+                            try { System.IO.File.Delete(intermediatePath); } catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { /* best-effort cleanup */ }
                         }
                     }
                 }
@@ -479,7 +478,7 @@ internal sealed class DocumentScriptingApi
                         RedactedCopyRequest.Capture(
                             document,
                             _redactionWorkflow.PendingRedactions,
-                            Array.Empty<Excise.Core.Editing.PdfTypewriterTextOperation>(),
+                            Array.Empty<Excise.Authoring.Editing.PdfTypewriterTextOperation>(),
                             filePath,
                             _documentService.GetReEncryptionOptions(),
                             _host.RedactionPreferences.ToOptions()));

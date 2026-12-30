@@ -3,11 +3,11 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
@@ -404,7 +404,7 @@ public class CidCMapUndefinedCodeOracleTests
 
     private static byte[] LettersFont()
     {
-        using var font = typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly
+        using var font = typeof(Excise.Fonts.AdobeGlyphList).Assembly
             .GetManifestResourceStream("StandardFonts/LiberationSans-Regular.ttf")!;
         using var bytes = new MemoryStream();
         font.CopyTo(bytes);

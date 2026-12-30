@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Interchange;
+namespace Excise.Interchange;
 
 /// <summary>
 /// One import of comments into a PDF: <see cref="Add"/> each comment of the file, then <see cref="LinkReplies"/>,

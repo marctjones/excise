@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.App.Services;
 

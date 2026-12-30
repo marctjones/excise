@@ -1,12 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1587 — the linking and grading rules, over synthetic marks and findings.

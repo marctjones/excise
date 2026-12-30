@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 
 namespace Excise.App.Models;
 

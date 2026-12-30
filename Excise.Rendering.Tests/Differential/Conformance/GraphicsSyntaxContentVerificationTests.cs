@@ -6,14 +6,14 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
+using Excise.Unredact;
 using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
-using Excise.TestSupport;
-using RecoveryFixtureBuilder = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder;
+using RecoveryFixtureBuilder = Excise.TestSupport.Redaction.Recovery.RecoveryFixtureBuilder;
 
 namespace Excise.Rendering.Tests.Differential.Conformance;
 
@@ -191,7 +191,7 @@ public class GraphicsSyntaxContentVerificationTests : IDisposable
         const string marker = "FILTERQPDFCANARY9X3F";
 
         byte[] pdf;
-        using (var doc = PdfDocument.Open(Excise.Core.Authoring.PdfDocumentBuilder.Create().Paragraph("Body text").SaveToBytes()))
+        using (var doc = PdfDocument.Open(Excise.Authoring.PdfDocumentBuilder.Create().Paragraph("Body text").SaveToBytes()))
         {
             doc.AddOutlineItem(marker, pageNumber: 1);
             pdf = doc.SaveToBytes();

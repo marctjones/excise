@@ -1,8 +1,8 @@
 using System.Text;
 using System.Xml.Linq;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// A form's template packet as read, with the piece of XML text it was read from. A fill changes only the

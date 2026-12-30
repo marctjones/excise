@@ -24,7 +24,7 @@ internal static class StartupDocumentPrefetch
 
     internal static void Start(string path)
     {
-        if (OpenedImage.IsNeededFor(path) || Excise.Core.Interchange.FormsDataFile.IsDataFileName(path))
+        if (OpenedImage.IsNeededFor(path) || Excise.Interchange.FormsDataFile.IsDataFileName(path))
             return; // #2380: converted first; and a data file is not a PDF
         var fullPath = Path.GetFullPath(path);
         var open = Task.Run(() =>
@@ -35,7 +35,7 @@ internal static class StartupDocumentPrefetch
                 // The page tree too: the open reads the page count next (#2521).
                 _ = document.PageCount;
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // The open reads it again and reports what it finds.
             }
@@ -66,7 +66,7 @@ internal static class StartupDocumentPrefetch
         {
             return pending.Open.GetAwaiter().GetResult();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

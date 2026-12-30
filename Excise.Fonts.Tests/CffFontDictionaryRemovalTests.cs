@@ -1,9 +1,8 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// #2167: a CID-keyed CFF program made of several fonts, as Asian fonts are, where each glyph takes its widths and

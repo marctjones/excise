@@ -1,8 +1,8 @@
 using System.Xml.Linq;
-using Excise.Core.Xfa.FormCalc;
+using Excise.Xfa.FormCalc;
 using Excise.XfaJavaScript;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>Rows a script added or removed one after the other: each names its section or row in the form as it was before the first.</summary>
 internal sealed record XfaRowChange(bool Add, List<string> Expressions);

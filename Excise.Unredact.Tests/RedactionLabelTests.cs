@@ -1,12 +1,10 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Redaction.Recovery;
+using Excise.HiddenContent;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>#3011: a label on a redaction says why it is there. It is no text that was left behind.</summary>
 public sealed class RedactionLabelTests

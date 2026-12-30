@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>Link addresses that a word was cut out of, such as <c>irs.gov/-account</c>.</summary>
 internal static partial class BrokenLinks

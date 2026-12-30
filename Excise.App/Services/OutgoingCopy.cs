@@ -1,7 +1,7 @@
 using System;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Redaction;
 
 namespace Excise.App.Services;
 

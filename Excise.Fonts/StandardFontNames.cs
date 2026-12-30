@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>The <c>/BaseFont</c> names of the 14 fonts that every PDF reader has (ISO 32000-2 §9.6.2.2).</summary>
 internal static class StandardFontNames

@@ -5,9 +5,9 @@ using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
 using Excise.App.Services;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Operations;
+using Excise.Objects.Encryption;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 

@@ -5,12 +5,12 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.ReferenceTools;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
-using Obj = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder.Obj;
-using RecoveryFixtureBuilder = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder;
+using Excise.ReferenceTools;
+using Obj = Excise.TestSupport.Redaction.Recovery.RecoveryFixtureBuilder.Obj;
+using RecoveryFixtureBuilder = Excise.TestSupport.Redaction.Recovery.RecoveryFixtureBuilder;
 
 namespace Excise.Rendering.Tests.Differential.Removal;
 

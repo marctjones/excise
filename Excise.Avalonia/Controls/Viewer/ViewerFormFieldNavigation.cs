@@ -91,7 +91,7 @@ internal sealed class ViewerFormFieldNavigation
         {
             FormFieldInputFactory.FocusedInput? target;
             try { target = FormFieldInputFactory.FirstStop(provider(next), next, last: backward); }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { continue; }
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { continue; }
             if (target is not { } field)
                 continue;
             if (_viewer.ViewMode == PdfViewMode.SinglePage)

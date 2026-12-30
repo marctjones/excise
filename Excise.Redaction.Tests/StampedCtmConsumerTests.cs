@@ -1,16 +1,17 @@
 using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Core.Forms;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1830: every op-list consumer places images, forms and paths through the

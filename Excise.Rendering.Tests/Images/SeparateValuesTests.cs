@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 

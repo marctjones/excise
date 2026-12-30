@@ -140,7 +140,7 @@ internal sealed class PrintPreviewViewModel : ReactiveObject, IAsyncDisposable
         catch (OperationCanceledException)
         {
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             ShowImage(null);
             Problem = UiText.Format(Strings.ThisSheetCannotBeShown, ex.Message);

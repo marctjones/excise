@@ -3,14 +3,14 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Xunit;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Xunit;
 using static Excise.TestSupport.PdfPieces;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #355: redaction must reach content drawn by Form XObjects. The text/image

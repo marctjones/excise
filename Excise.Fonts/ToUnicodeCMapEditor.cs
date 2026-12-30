@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using static Excise.Core.Fonts.CMapTokenizer;
+using static Excise.Fonts.CMapTokenizer;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// #1920: rewrite a <c>/ToUnicode</c> CMap without some codes, leaving every

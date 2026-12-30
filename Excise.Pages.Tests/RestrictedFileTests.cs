@@ -1,9 +1,8 @@
 using System.Diagnostics;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
+using Excise.Objects.Encryption;
+using Excise.Signatures;
 using Excise.TestSupport;
 using Xunit;
 

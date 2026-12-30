@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Content;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Document-level redaction helpers built on top of the per-page
@@ -139,8 +139,8 @@ public static partial class PdfDocumentRedactionExtensions
         private ImageRedactionCounts _imageCounts;   // #1187/#1195 surfacing
 
         // What the page loop finds for the steps after it.
-        private readonly List<(Excise.Core.Primitives.PdfStream Form, int Page)> _undecodableForms = new();   // #1863
-        private readonly List<(Excise.Core.Text.NestedTextCarrier Carrier, int Page)> _nestedTextCarriers = new();
+        private readonly List<(Excise.Objects.Primitives.PdfStream Form, int Page)> _undecodableForms = new();   // #1863
+        private readonly List<(Excise.Content.Text.NestedTextCarrier Carrier, int Page)> _nestedTextCarriers = new();
         // #2041: which appearance streams this redaction has rewritten, across pages and passes.
         private readonly TermScrubState _termScrubState = new();
 
@@ -699,7 +699,7 @@ public static partial class PdfDocumentRedactionExtensions
         private void ScrubCarriersByPolicy()
         {
             var policy = options.CarrierPolicy;
-            var outcome = Excise.Core.Redaction.PdfDocumentSanitizer.ScrubTerms(
+            var outcome = Excise.Redaction.PdfDocumentSanitizer.ScrubTerms(
                 document, new[] { text }, options.Rules, options.Carriers, policy);
             _profileRemovals.AddRange(WholeValueRows.Of([outcome]));
 
@@ -723,8 +723,8 @@ public static partial class PdfDocumentRedactionExtensions
                     continue;
                 }
 
-                var mode = row?.Mode ?? Excise.Core.Redaction.CarrierScrubMode.Strip;
-                if (mode == Excise.Core.Redaction.CarrierScrubMode.ReportOnly)
+                var mode = row?.Mode ?? Excise.Redaction.CarrierScrubMode.Strip;
+                if (mode == Excise.Redaction.CarrierScrubMode.ReportOnly)
                 {
                     // A ReportOnly carrier that does NOT hold the term is a
                     // clean outcome and must carry no RefusedReason:
@@ -747,7 +747,7 @@ public static partial class PdfDocumentRedactionExtensions
             // from the summary list is exactly the silent skip the carrier
             // policy exists to prevent — append whatever needs attention.
             var named = DocumentCarriers.Aggregate(
-                Excise.Core.Redaction.RedactionCarriers.None,
+                Excise.Redaction.RedactionCarriers.None,
                 (acc, c) => acc | c.Flag);
             foreach (var extra in outcome.NeedingAttention)
             {
@@ -910,7 +910,7 @@ public static partial class PdfDocumentRedactionExtensions
     /// never skipped in silence (CLAUDE.md rules 5 and 6).
     /// </summary>
     internal static IEnumerable<CarrierResult> UndecodableFormResults(
-        IEnumerable<(Excise.Core.Primitives.PdfStream Form, int Page)> drawn) =>
+        IEnumerable<(Excise.Objects.Primitives.PdfStream Form, int Page)> drawn) =>
         drawn.GroupBy(d => d.Form, d => d.Page)
             .Select(g => new CarrierResult(
                 $"form XObject {g.Key.ObjectNumber ?? 0} {g.Key.GenerationNumber ?? 0} R on page(s) " +
@@ -937,11 +937,11 @@ public static partial class PdfDocumentRedactionExtensions
     /// <param name="reachable">Objects the saved file still holds; a carrier
     /// the redaction removed is not reported. Null keeps every row.</param>
     internal static IEnumerable<CarrierResult> NestedTextCarrierResults(
-        IEnumerable<(Excise.Core.Text.NestedTextCarrier Carrier, int Page)> drawn,
+        IEnumerable<(Excise.Content.Text.NestedTextCarrier Carrier, int Page)> drawn,
         TermQuery? query, ISet<int>? reachable,
-        Func<Excise.Core.Text.NestedTextCarrier, int, bool>? rewrite = null)
+        Func<Excise.Content.Text.NestedTextCarrier, int, bool>? rewrite = null)
     {
-        bool Holds(Excise.Core.Text.NestedTextCarrier c)
+        bool Holds(Excise.Content.Text.NestedTextCarrier c)
         {
             if (c.Text == null || query is not var (term, rules)) return true;
             var comparison = rules.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
@@ -980,19 +980,19 @@ public static partial class PdfDocumentRedactionExtensions
     // The document-level carriers RedactText REPORTS on, each mapped to its
     // #1188 scope flag. (A representative subset — ScrubTerms scrubs more; this
     // is what the report names.)
-    private static readonly (string Name, Excise.Core.Redaction.RedactionCarriers Flag)[] DocumentCarriers =
+    private static readonly (string Name, Excise.Redaction.RedactionCarriers Flag)[] DocumentCarriers =
     {
-        ("/Info", Excise.Core.Redaction.RedactionCarriers.Info),
-        ("XMP /Metadata", Excise.Core.Redaction.RedactionCarriers.Xmp),
-        ("/Outlines titles", Excise.Core.Redaction.RedactionCarriers.Outlines),
-        ("annotation /Contents", Excise.Core.Redaction.RedactionCarriers.Annotations),
-        ("link /A /URI", Excise.Core.Redaction.RedactionCarriers.ActionUris),
-        ("marked-content /ActualText, /Alt, /E", Excise.Core.Redaction.RedactionCarriers.MarkedContent),
-        ("/PageLabels /P", Excise.Core.Redaction.RedactionCarriers.PageLabels),
-        ("/Names and /Dests keys", Excise.Core.Redaction.RedactionCarriers.NameTreeKeys),
-        ("signature dictionaries and certificates", Excise.Core.Redaction.RedactionCarriers.Signatures),
-        ("optional-content names and labels", Excise.Core.Redaction.RedactionCarriers.OptionalContent),
-        ("content-stream strings no operator draws", Excise.Core.Redaction.RedactionCarriers.UnexecutedOperands),
+        ("/Info", Excise.Redaction.RedactionCarriers.Info),
+        ("XMP /Metadata", Excise.Redaction.RedactionCarriers.Xmp),
+        ("/Outlines titles", Excise.Redaction.RedactionCarriers.Outlines),
+        ("annotation /Contents", Excise.Redaction.RedactionCarriers.Annotations),
+        ("link /A /URI", Excise.Redaction.RedactionCarriers.ActionUris),
+        ("marked-content /ActualText, /Alt, /E", Excise.Redaction.RedactionCarriers.MarkedContent),
+        ("/PageLabels /P", Excise.Redaction.RedactionCarriers.PageLabels),
+        ("/Names and /Dests keys", Excise.Redaction.RedactionCarriers.NameTreeKeys),
+        ("signature dictionaries and certificates", Excise.Redaction.RedactionCarriers.Signatures),
+        ("optional-content names and labels", Excise.Redaction.RedactionCarriers.OptionalContent),
+        ("content-stream strings no operator draws", Excise.Redaction.RedactionCarriers.UnexecutedOperands),
     };
 
     /// <summary>The letters a term is looked for in: all of them, or those of the layers that are shown.</summary>

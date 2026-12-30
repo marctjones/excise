@@ -1,4 +1,6 @@
 using System.Text;
+using Excise.Core.Localization;
+using Excise.Objects.Localization;
 
 namespace Excise.Core.Forms;
 

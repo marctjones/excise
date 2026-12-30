@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Primitives;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.ColorSpaces;
+namespace Excise.Objects.Tests.ColorSpaces;
 
 /// <summary>
 /// #2358: <see cref="PdfFunctionEvaluator.Prepare"/> reads a function once for a

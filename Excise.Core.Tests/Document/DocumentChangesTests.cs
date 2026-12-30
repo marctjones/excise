@@ -3,8 +3,8 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Primitives;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Back = Excise.TestSupport.RemovedPageBackReference;
 using F = Excise.TestSupport.RemovedPageFixtures;
@@ -149,7 +149,7 @@ public sealed class DocumentChangesTests
     {
         var source = Source("1.7");
         using var edited = PdfDocument.Open(source);
-        Excise.Core.Signatures.CertificationStripper.StripOnEverySave(edited);
+        Excise.Core.Document.Signing.CertificationStripper.StripOnEverySave(edited);
 
         using var recovered = Restore(source, Captured(edited));
 

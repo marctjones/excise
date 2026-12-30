@@ -1,7 +1,7 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Back = Excise.TestSupport.RemovedPageBackReference;
 using F = Excise.TestSupport.RemovedPageFixtures;

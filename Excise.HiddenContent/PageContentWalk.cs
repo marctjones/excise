@@ -1,10 +1,8 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// Walks what one page draws, in drawing order, and works out which of it does not show (#2687, #2697): a sink
@@ -29,9 +27,9 @@ internal sealed class PageContentWalk
 {
     /// <summary>
     /// RGB distance below which text cannot be told from its background.
-    /// One value for this walk and for <see cref="Redaction.HiddenTextDetector"/>.
+    /// One value for this walk and for <see cref="Excise.HiddenContent.HiddenTextDetector"/>.
     /// </summary>
-    internal const double SameColorDistance = Redaction.HiddenTextDetector.SameColorDistance;
+    internal const double SameColorDistance = Excise.HiddenContent.HiddenTextDetector.SameColorDistance;
 
     /// <summary>Points. A thinner shape is a rule or an underline: it neither covers text nor lies behind it.</summary>
     private const double MinShapeSize = 3;

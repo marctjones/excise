@@ -5,10 +5,10 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Xunit;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Typography;
 

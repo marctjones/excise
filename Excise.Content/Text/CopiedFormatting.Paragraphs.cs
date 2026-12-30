@@ -1,9 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Excise.Core.Content;
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>Which lines of a page make one paragraph (#2771), also over the end of a column or page (#2772).</summary>
 internal static partial class CopiedFormatting

@@ -114,7 +114,7 @@ internal sealed class MarginFinder
         {
             return await Task.Run(() => PrintedColumn.Measure(page));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return PrintedColumn.WholeWidth(page);
         }

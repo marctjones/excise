@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
-using Excise.Core.Primitives;
-using Excise.Core.Writing;
+using Excise.Content;
+using Excise.Objects.IO;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Writing;

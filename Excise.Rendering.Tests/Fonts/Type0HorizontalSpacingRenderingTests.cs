@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
@@ -5,7 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Document;
 using Excise.Rendering;
 using Excise.ReferenceTools;
 using SkiaSharp;

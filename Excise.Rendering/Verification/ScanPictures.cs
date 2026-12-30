@@ -1,5 +1,6 @@
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects.Primitives;
+using Excise.Unredact;
 
 namespace Excise.Rendering.Verification;
 

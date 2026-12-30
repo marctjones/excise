@@ -1,13 +1,14 @@
 using System.Globalization;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.Objects;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Excise.Core.Editing;
+namespace Excise.Authoring.Editing;
 
 /// <summary>
 /// Service for applying Bates numbering to PDF documents

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using Excise.Core.Graphics;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>Reads the signs of a formula, check marks and bullets on the line they stand on, wherever in the content they are drawn (#2802).</summary>
 internal static class LateDrawnSigns

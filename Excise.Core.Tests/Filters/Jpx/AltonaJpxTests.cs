@@ -1,7 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Filters.Jpx;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters.Jpx;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Filters.Jpx;

@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Excise.Core.Safety;
+namespace Excise.Safety;
 
 /// <summary>
 /// Looks in a script for what attacks use. Most scripts in PDFs belong to forms, so a script by itself, or one

@@ -24,7 +24,7 @@ internal static class FormFieldInputChrome
     private const byte RestingTintAlpha = 0x0A;
     private const byte RestingBorderAlpha = 0x48;
 
-    internal static void Apply(Control input, PdfField field, FormFieldInputFactory.Member? member, int tabIndex, Excise.Core.Xfa.XfaFieldEditInfo? xfa)
+    internal static void Apply(Control input, PdfField field, FormFieldInputFactory.Member? member, int tabIndex, Excise.Core.Document.XfaFieldEditInfo? xfa)
     {
         input.TabIndex = tabIndex;
         input.IsEnabled = input.IsEnabled && !field.IsReadOnly && xfa is not { Editable: false };

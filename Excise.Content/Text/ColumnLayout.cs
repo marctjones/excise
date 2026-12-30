@@ -1,9 +1,9 @@
-using Excise.Core.Graphics;
+using Excise.Objects.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Column gutters, spanning headers and the gap that separates two columns.

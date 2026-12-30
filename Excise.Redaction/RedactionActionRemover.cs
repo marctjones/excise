@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Removes JavaScript and external-effect actions by walking the reachable graph (#1581, #1586).

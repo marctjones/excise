@@ -1,4 +1,3 @@
-using Excise.Core.Document;
 using ReactiveUI;
 using System;
 using System.Reactive;

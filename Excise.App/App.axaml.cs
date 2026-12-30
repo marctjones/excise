@@ -15,6 +15,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Excise.App.SingleView;
+using Excise.App.Workspace;
 
 namespace Excise.App;
 

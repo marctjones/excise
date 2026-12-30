@@ -1,3 +1,6 @@
+using Excise.Core.Localization;
+using Excise.Objects.Localization;
+
 namespace Excise.Core.Document;
 
 /// <summary>

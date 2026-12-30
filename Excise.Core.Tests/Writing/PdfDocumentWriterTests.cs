@@ -2,12 +2,12 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
@@ -1154,7 +1154,7 @@ public class PdfDocumentWriterTests
     private static string SerializeObject(PdfObject obj)
     {
         // This will call the PdfObjectWriter.Serialize method when implemented
-        return Excise.Core.Writing.PdfObjectWriter.Serialize(obj);
+        return Excise.Objects.IO.PdfObjectWriter.Serialize(obj);
     }
 
     private static void AddPdfAMetadata(PdfDocument doc, int part)

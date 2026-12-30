@@ -1,14 +1,13 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Tests.Fixtures;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// Fonts whose letters are numbered in the order in which the text first uses them, as LibreOffice and cairo write them.

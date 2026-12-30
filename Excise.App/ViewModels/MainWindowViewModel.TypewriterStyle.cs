@@ -2,7 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Excise.App.Models;
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

@@ -1,8 +1,9 @@
-using Excise.Core.Text;
-using AwesomeAssertions;
-using Excise.App.Services;
+using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.TestSupport;
+using AwesomeAssertions;
+using Excise.App.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Excise.App.Tests.Unit;
@@ -131,7 +132,7 @@ public sealed class DocumentSearchSessionTests
         // Comment and form-value text is not page text; the indexed path used
         // to miss it while the live path found it (#2311).
         using var document = CreateTextDocument("page text");
-        document.AddTextAnnotation(1, new Excise.Core.Primitives.PdfRectangle(72, 500, 92, 520), "a needle in a comment");
+        document.AddTextAnnotation(1, new Excise.Objects.Primitives.PdfRectangle(72, 500, 92, 520), "a needle in a comment");
         var index = new DocumentTextIndex(document, NullLogger<DocumentTextIndex>.Instance);
         await index.BuildAsync();
         using var session = CreateSession();
@@ -251,7 +252,7 @@ public sealed class DocumentSearchSessionTests
                 graphics.Flush();
             }
             if (pages[i] == 'c')
-                document.AddTextAnnotation(i + 1, new Excise.Core.Primitives.PdfRectangle(72, 500, 92, 520), "a comment");
+                document.AddTextAnnotation(i + 1, new Excise.Objects.Primitives.PdfRectangle(72, 500, 92, 520), "a comment");
         }
         return document;
     }

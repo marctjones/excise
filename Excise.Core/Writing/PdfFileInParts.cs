@@ -1,6 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Writing;
 
@@ -104,7 +105,7 @@ internal sealed class PdfFileInParts : IDisposable
                 document.ReserveObjectNumbersBelow(numbers[^1].First + numbers[^1].Count);
             parts._numberAfterAll = document.NextFreeObjectNumber;
             document.Parts = parts;
-            parts.Start(workers, () => document.SourceFileState = IO.OnDiskFileState.FromSource(reader));
+            parts.Start(workers, () => document.SourceFileState = Excise.Objects.IO.OnDiskFileState.FromSource(reader));
             return document;
         }
         catch

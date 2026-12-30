@@ -1,6 +1,6 @@
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering.Fonts;

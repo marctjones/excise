@@ -1,7 +1,6 @@
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// The one rule for where a word ends without a blank: whether the gap between two letters of a line is a word space.

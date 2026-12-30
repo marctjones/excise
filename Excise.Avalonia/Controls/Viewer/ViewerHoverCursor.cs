@@ -9,8 +9,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
 
 namespace Excise.Avalonia.Controls;
 

@@ -1,4 +1,4 @@
-namespace Excise.Core.Redaction;
+namespace Excise.Content.Text.Search;
 
 /// <summary>
 /// An occurrence of the term that a line-end hyphen splits across two lines —

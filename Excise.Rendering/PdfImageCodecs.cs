@@ -1,6 +1,6 @@
 using BitMiracle.LibJpeg.Classic;
-using Excise.Core.Filters;
-using Excise.Core.Writing;
+using Excise.Assembly;
+using Excise.Objects.Filters;
 
 namespace Excise.Rendering;
 
@@ -109,7 +109,7 @@ internal sealed class LibJpegCodec : IPdfJpegCodec
                 return null;
             return offset == samples.LongLength ? samples : null;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -119,7 +119,7 @@ internal sealed class LibJpegCodec : IPdfJpegCodec
             {
                 decompressor.jpeg_destroy();
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Cleanup after a malformed codestream can fail too.
             }
@@ -162,7 +162,7 @@ internal sealed class LibJpegCodec : IPdfJpegCodec
             compressor.jpeg_finish_compress();
             return output.ToArray();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -172,7 +172,7 @@ internal sealed class LibJpegCodec : IPdfJpegCodec
             {
                 compressor.jpeg_destroy();
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Nothing to recover.
             }

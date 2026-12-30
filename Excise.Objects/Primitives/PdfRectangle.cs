@@ -1,4 +1,4 @@
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// A rectangle in PDF coordinates (bottom-left origin).

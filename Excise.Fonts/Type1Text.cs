@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>Steps through the PostScript text of a Type 1 font program.</summary>
 internal static class Type1Text

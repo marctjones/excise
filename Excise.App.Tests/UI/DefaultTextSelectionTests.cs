@@ -10,10 +10,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 using Excise.Avalonia.Controls;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
@@ -147,7 +146,7 @@ public class DefaultTextSelectionTests
                 double cy = (g.Bottom + g.Top) * 0.5;
                 var dips = PdfCoordinateMapper.ToContinuousDips(
                     page,
-                    PdfPageRect.FromContentPoints(1, new Excise.Core.Primitives.PdfRectangle(cx, cy, cx, cy)),
+                    PdfPageRect.FromContentPoints(1, new Excise.Objects.Primitives.PdfRectangle(cx, cy, cx, cy)),
                     PdfViewerControl.PointsToDip * zoom);
                 return border.TranslatePoint(new Point(dips.X, dips.Y), window) ?? default;
             }

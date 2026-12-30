@@ -5,8 +5,6 @@
   <PropertyGroup>
     <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
     <IsAotCompatible>true</IsAotCompatible>
-    <!-- Files keep the namespaces they had in Excise.Core, so that code that uses them still compiles. -->
-    <RootNamespace>Excise.Core</RootNamespace>
     <PackageId>Excise.Content</PackageId>
     <Authors>Marc Jones</Authors>
     <Description>Reading the content of PDF pages: operators, text with its positions, reading order, search in it, and copying it with its formatting. Part of Excise, a pure-managed PDF library for .NET.</Description>

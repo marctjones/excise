@@ -1,9 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.HiddenContent.Tests;
 
 /// <summary>
 /// #1131 — text hidden by matching its fill colour to the shape behind it,

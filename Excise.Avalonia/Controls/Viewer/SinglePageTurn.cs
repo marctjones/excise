@@ -5,6 +5,8 @@ using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Threading;
 using static Excise.Avalonia.Controls.PdfViewerControl;
+using Excise.Core.Localization;
+using Excise.Objects.Localization;
 
 namespace Excise.Avalonia.Controls;
 

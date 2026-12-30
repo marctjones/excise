@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// SOM names of merged form nodes, as AcroForm fields name XFA fields (XFA 3.3 p72-74; ISO 32000-2

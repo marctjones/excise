@@ -6,7 +6,7 @@ namespace Excise.Rendering
     }
     public static class PdfImageCodecs
     {
-        public static Excise.Core.Writing.IPdfJpegCodec CreateJpegCodec() { }
+        public static Excise.Assembly.IPdfJpegCodec CreateJpegCodec() { }
     }
     public class RenderOptions : System.IEquatable<Excise.Rendering.RenderOptions>
     {
@@ -41,7 +41,7 @@ namespace Excise.Rendering
         public SkiaSharp.SKBitmap RenderPage(Excise.Core.Document.PdfPage page, Excise.Rendering.RenderOptions options) { }
         public SkiaSharp.SKBitmap RenderPage(Excise.Core.Document.PdfPage page, Excise.Rendering.RenderOptions options, System.Threading.CancellationToken cancellationToken) { }
         public void RenderPageToPng(Excise.Core.Document.PdfPage page, System.IO.Stream destination, Excise.Rendering.RenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default) { }
-        public static Excise.Core.Primitives.PdfRectangle ResolveEffectiveRenderBox(Excise.Core.Document.PdfPage page) { }
+        public static Excise.Objects.Primitives.PdfRectangle ResolveEffectiveRenderBox(Excise.Core.Document.PdfPage page) { }
         public static void WarmInstalledFontFamiliesInBackground() { }
     }
 }

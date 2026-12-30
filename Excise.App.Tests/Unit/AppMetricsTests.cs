@@ -14,6 +14,7 @@ using Excise.App.Views;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
+using Excise.Core.Document;
 
 namespace Excise.App.Tests.Unit;
 

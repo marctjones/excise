@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Content.Text.Search;
 
 /// <summary>One occurrence of a term on a page, by the numbers of the page's letters.</summary>
 /// <param name="Letters">The letters that spell it, every overprinted copy included.</param>

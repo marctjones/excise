@@ -33,7 +33,7 @@ internal sealed class OutlineJumpActions
         if (node.PageNumber == null)
         {
             _logger.LogInformation("JumpToOutline: '{Title}' has no resolvable page",
-                Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(node.Title));
+                Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(node.Title));
             return;
         }
         var idx = node.PageNumber.Value - 1;
@@ -43,7 +43,7 @@ internal sealed class OutlineJumpActions
             return;
         }
         _logger.LogInformation("JumpToOutline: '{Title}' → page {Page}",
-            Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(node.Title), node.PageNumber);
+            Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(node.Title), node.PageNumber);
         _navigation.JumpTo(idx, node.DestinationLeft, node.DestinationTop);
     }
 
@@ -59,7 +59,7 @@ internal sealed class OutlineJumpActions
                 var text = _document.ReadPageText(_textExtraction, _navigation.CurrentPageIndex);
                 return text ?? string.Empty;
             }
-            catch (System.Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (System.Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 _logger.LogWarning(ex, "Failed to extract text from page {PageIndex}", _navigation.CurrentPageIndex);
                 return string.Empty;

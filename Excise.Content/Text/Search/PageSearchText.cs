@@ -2,11 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Excise.Core.Graphics;
-using Excise.Core.Document;
-using Excise.Core.Text;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Content.Text.Search;
 
 /// <summary>
 /// A page's letters as one searchable string (<see cref="Of"/>). It names letters by number and holds none of them, so

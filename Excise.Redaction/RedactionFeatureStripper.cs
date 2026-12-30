@@ -1,8 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// The output-profile removals (#1586): the parts of a document that a
@@ -148,11 +147,11 @@ internal static class RedactionFeatureStripper
         var cutItems = removedAnnots.Count > 0 ? StructureTreeObjectCut.CutRemovedAnnotations(document, Reachable(), removedAnnots, refusals) : 0;
 
         // #2042: the rewrite voids a certification; before the flatten, so Maximum's /Legal goes too.
-        if (options.RemoveVoidedCertification && Excise.Core.Signatures.CertificationStripper.HasCertification(document))
+        if (options.RemoveVoidedCertification && Excise.Core.Document.Signing.CertificationStripper.HasCertification(document))
         {
-            var certification = Excise.Core.Signatures.CertificationStripper.Strip(document);
+            var certification = Excise.Core.Document.Signing.CertificationStripper.Strip(document);
             Row("certification entry(ies) voided by the rewrite", certification.Count,
-                Excise.Core.Signatures.CertificationStripper.Summary + " " + string.Join("; ", certification));
+                Excise.Core.Document.Signing.CertificationStripper.Summary + " " + string.Join("; ", certification));
         }
 
         // Before the name strip (#1857): the flatten removes /AcroForm, names and all.

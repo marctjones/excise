@@ -1,6 +1,6 @@
 using Excise.Core.Document;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Applies delivery-neutral scrub and audit policy to an already-redacted

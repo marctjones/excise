@@ -1,6 +1,7 @@
 using Excise.Core.Document;
+using Excise.Objects;
 
-namespace Excise.Core.Operations;
+namespace Excise.Assembly;
 
 /// <summary>
 /// Splits a single document into multiple output documents by one of

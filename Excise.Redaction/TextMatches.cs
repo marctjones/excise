@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Excise.Core.Primitives;
+using Excise.Content.Text.Search;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Where a match of a term lies.</summary>
 internal enum TextMatchPlace

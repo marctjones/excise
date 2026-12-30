@@ -1,8 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.IO;
-using Excise.Core.Primitives;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Writing;

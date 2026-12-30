@@ -5,11 +5,10 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential;

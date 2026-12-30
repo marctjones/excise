@@ -1,8 +1,8 @@
 using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
-using Excise.Core.Authoring;
-using Excise.Core.Validation;
+using Excise.Core.Document;
+using Excise.Validation;
 using Xunit;
 
 namespace Excise.Cli.Tests;

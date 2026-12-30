@@ -1,10 +1,11 @@
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// TDD tests for text extraction - these define the expected API behavior.

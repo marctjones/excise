@@ -12,9 +12,12 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Excise.App.Views;
-using Excise.Core.Encryption;
-using Excise.ReferenceTools;
+using Excise.App.Tests.Utilities;
+using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Objects.Encryption;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

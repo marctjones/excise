@@ -217,7 +217,7 @@ internal sealed class ThumbnailCacheService : IDisposable
                         if (used > lastUsed) lastUsed = used;
                     }
                 }
-                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { continue; }
+                catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { continue; }
                 entries.Add((dir, bytes, lastUsed));
             }
 
@@ -237,13 +237,13 @@ internal sealed class ThumbnailCacheService : IDisposable
                     logger?.LogInformation("Thumbnail cache trim: removed {Dir} ({Bytes} bytes)",
                         Path.GetFileName(entry.Dir), entry.Bytes);
                 }
-                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+                catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
                 {
                     logger?.LogDebug(ex, "Thumbnail cache trim: could not remove {Dir}", entry.Dir);
                 }
             }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger?.LogDebug(ex, "Thumbnail cache trim failed (best-effort)");
         }
@@ -600,7 +600,7 @@ internal sealed class ThumbnailCacheService : IDisposable
             }
             tempPath = null;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogDebug(ex, "Failed to write thumbnail cache {Path}", path);
         }
@@ -608,7 +608,7 @@ internal sealed class ThumbnailCacheService : IDisposable
         {
             if (tempPath != null)
             {
-                try { File.Delete(tempPath); } catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* best-effort cleanup */ }
+                try { File.Delete(tempPath); } catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { /* best-effort cleanup */ }
             }
         }
     }

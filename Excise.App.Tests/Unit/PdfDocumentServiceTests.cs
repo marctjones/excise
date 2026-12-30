@@ -5,11 +5,11 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
+using Excise.Assembly;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Parsing;
-using Excise.Core.Encryption;
-using Excise.Core.Text;
+using Excise.Objects.Encryption;
+using Excise.Objects.Parsing;
 using Excise.ReferenceTools;
 using Xunit;
 

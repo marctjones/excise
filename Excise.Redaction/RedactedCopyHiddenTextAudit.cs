@@ -1,4 +1,8 @@
-namespace Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects;
+using Excise.Objects.Localization;
+
+namespace Excise.Redaction;
 
 /// <summary>Hidden-text findings that remain on a redacted copy.</summary>
 internal static class RedactedCopyHiddenTextAudit

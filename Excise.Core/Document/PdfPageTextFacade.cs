@@ -1,5 +1,5 @@
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Content.Text;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -16,9 +16,9 @@ namespace Excise.Core.Document;
 /// bytes on next access. Before this every page kept its letters for the
 /// document's lifetime once anything had touched it — the text index touches
 /// every page, and an accessibility walk or a long selection does too — which
-/// was 595,373 <see cref="Excise.Core.Graphics.Letter"/> objects (76 MB) on
+/// was 595,373 <see cref="Excise.Content.Text.Letter"/> objects (76 MB) on
 /// irs-1040-instructions.pdf. Eviction only ever DROPS a cache: a re-read walks
-/// the page's current bytes through the same <see cref="Excise.Core.Text.TextExtractor"/>,
+/// the page's current bytes through the same <see cref="Excise.Content.Text.TextExtractor"/>,
 /// so every consumer, redaction included, sees exactly the letters it would
 /// have seen from the cache. What changes is object identity across an
 /// eviction, so a caller that compares letters by reference must take them
@@ -30,9 +30,9 @@ public partial class PdfPage
 {
     // Written only under _document.TextCacheGate; read lock-free on the hit
     // path (a reference read is atomic, and a stale null only costs a walk).
-    private IReadOnlyList<Excise.Core.Graphics.Letter>? _cachedLetters;
+    private IReadOnlyList<Excise.Content.Text.Letter>? _cachedLetters;
     private string? _cachedText;
-    private IReadOnlyList<Excise.Core.Text.Word>? _cachedWords;
+    private IReadOnlyList<Excise.Content.Text.Word>? _cachedWords;
 
     // Bumped by InvalidateTextExtractionCache. An extraction that started
     // before a content change must not store its result after it: that is the
@@ -60,8 +60,8 @@ public partial class PdfPage
     /// could not decode, so their text is in no letter (#1863). Redaction
     /// reports each one rather than calling the page clean.
     /// </summary>
-    internal IReadOnlyList<Excise.Core.Primitives.PdfStream> UndecodableForms { get; private set; }
-        = Array.Empty<Excise.Core.Primitives.PdfStream>();
+    internal IReadOnlyList<Excise.Objects.Primitives.PdfStream> UndecodableForms { get; private set; }
+        = Array.Empty<Excise.Objects.Primitives.PdfStream>();
 
     /// <summary>
     /// The tiling-pattern cells, soft-mask groups and Type3 glyph procedures
@@ -69,8 +69,8 @@ public partial class PdfPage
     /// that themselves draw text, which is in no letter. Redaction reports
     /// each one rather than calling the page clean.
     /// </summary>
-    internal IReadOnlyList<Excise.Core.Text.NestedTextCarrier> NestedTextCarriers { get; private set; }
-        = Array.Empty<Excise.Core.Text.NestedTextCarrier>();
+    internal IReadOnlyList<Excise.Content.Text.NestedTextCarrier> NestedTextCarriers { get; private set; }
+        = Array.Empty<Excise.Content.Text.NestedTextCarrier>();
 
     /// <summary>
     /// Get the extracted text content from the page.
@@ -131,7 +131,7 @@ public partial class PdfPage
         }
         catch (Exception ex) when (IsDamagedContent(ex))
         {
-            var text = BuildPageText(Excise.Core.Text.TextExtractor.OfWhatIsReadable(this).ExtractLetters());
+            var text = BuildPageText(Excise.Content.Text.TextExtractor.OfWhatIsReadable(this).ExtractLetters());
             if (string.IsNullOrWhiteSpace(text))
                 throw;
             return (text, ex.Message);
@@ -139,7 +139,7 @@ public partial class PdfPage
     }
 
     /// <summary>The same for <see cref="Letters"/>: for selecting and copying what a damaged page shows.</summary>
-    internal IReadOnlyList<Excise.Core.Graphics.Letter> GetReadableLetters()
+    internal IReadOnlyList<Excise.Content.Text.Letter> GetReadableLetters()
     {
         try
         {
@@ -147,13 +147,13 @@ public partial class PdfPage
         }
         catch (Exception ex) when (IsDamagedContent(ex))
         {
-            return Excise.Core.Text.TextExtractor.OfWhatIsReadable(this).ExtractLetters();
+            return Excise.Content.Text.TextExtractor.OfWhatIsReadable(this).ExtractLetters();
         }
     }
 
     /// <summary>What reading a page's content throws when its bytes are damaged or refused.</summary>
     private static bool IsDamagedContent(Exception ex) =>
-        ex is Excise.Core.Parsing.PdfParseException or InvalidOperationException and not ObjectDisposedException or NotSupportedException or InvalidDataException;
+        ex is Excise.Objects.Parsing.PdfParseException or InvalidOperationException and not ObjectDisposedException or NotSupportedException or InvalidDataException;
 
     /// <summary>
     /// Get all letters extracted from the page with position information.
@@ -161,14 +161,14 @@ public partial class PdfPage
     /// while the page stays among the document's most recently used pages
     /// (see the type remarks, #1485).
     /// </summary>
-    public IReadOnlyList<Excise.Core.Graphics.Letter> Letters => GetLetters();
+    public IReadOnlyList<Excise.Content.Text.Letter> Letters => GetLetters();
 
     /// <summary>
     /// The cached <see cref="Letters"/>, or null when the page has not been walked or its letters
     /// were evicted. Never walks the page: for a UI-thread caller that only needs a hint, such as
     /// the viewer's hover cursor (#2320), where a first walk of a heavy page would stall input.
     /// </summary>
-    internal IReadOnlyList<Excise.Core.Graphics.Letter>? CachedLettersOrNull => Volatile.Read(ref _cachedLetters);
+    internal IReadOnlyList<Excise.Content.Text.Letter>? CachedLettersOrNull => Volatile.Read(ref _cachedLetters);
 
     /// <summary>
     /// <see cref="Letters"/> with a cancellation token, so a caller with a
@@ -178,7 +178,7 @@ public partial class PdfPage
     /// so a later call re-runs the extraction rather than returning a partial
     /// letter list.
     /// </summary>
-    public IReadOnlyList<Excise.Core.Graphics.Letter> GetLetters(
+    public IReadOnlyList<Excise.Content.Text.Letter> GetLetters(
         CancellationToken cancellationToken = default)
     {
         if (_cachedLetters != null)
@@ -197,7 +197,7 @@ public partial class PdfPage
 
         var generation = Volatile.Read(ref _textCacheGeneration);
         Interlocked.Increment(ref _textWalkCount);
-        var extractor = new Excise.Core.Text.TextExtractor(this);
+        var extractor = new Excise.Content.Text.TextExtractor(this);
         var letters = extractor.ExtractLetters(cancellationToken);
         UndecodableForms = extractor.UndecodableForms;
         NestedTextCarriers = extractor.NestedTextCarriers;
@@ -222,7 +222,7 @@ public partial class PdfPage
     /// while the page's letters stay cached (see the type remarks, #1485).
     /// </summary>
     /// <returns>List of words with their letters and bounding boxes.</returns>
-    public IReadOnlyList<Excise.Core.Text.Word> GetWords()
+    public IReadOnlyList<Excise.Content.Text.Word> GetWords()
     {
         if (_cachedWords != null)
         {
@@ -237,7 +237,7 @@ public partial class PdfPage
         }
 
         var letters = Letters;
-        var words = Excise.Core.Text.TextExtractor.BuildWords(Excise.Core.Text.ActualTextReading.Read(letters));
+        var words = Excise.Content.Text.TextExtractor.BuildWords(Excise.Content.Text.ActualTextReading.Read(letters));
         lock (_document.TextCacheGate)
         {
             // Words hold letters, so they are cached only alongside the exact
@@ -261,7 +261,7 @@ public partial class PdfPage
     /// most-recently-used order, so a background build does not evict the pages a reader is working on. The text is
     /// cached (it is one string); the letters are not.
     /// </remarks>
-    internal (string Text, Excise.Core.Redaction.PageFind Find, int Generation, bool IsDamaged) ReadForFind(
+    internal (string Text, Excise.Content.Text.Search.PageFind Find, int Generation, bool IsDamaged) ReadForFind(
         CancellationToken cancellationToken = default)
     {
         // Read BEFORE the letters, and returned: a rewrite that lands during
@@ -274,13 +274,13 @@ public partial class PdfPage
             Interlocked.Increment(ref _textWalkCount);
             try
             {
-                letters = new Excise.Core.Text.TextExtractor(this).ExtractLetters(cancellationToken);
+                letters = new Excise.Content.Text.TextExtractor(this).ExtractLetters(cancellationToken);
             }
             catch (Exception ex) when (IsDamagedContent(ex))
             {
                 // Find shows what is there and is told that more may be. A redaction reads the page itself, and refuses it.
-                letters = Excise.Core.Text.TextExtractor.OfWhatIsReadable(this).ExtractLetters(cancellationToken);
-                return (BuildPageText(letters), new Excise.Core.Redaction.PageFind(letters), generation, IsDamaged: true);
+                letters = Excise.Content.Text.TextExtractor.OfWhatIsReadable(this).ExtractLetters(cancellationToken);
+                return (BuildPageText(letters), new Excise.Content.Text.Search.PageFind(letters), generation, IsDamaged: true);
             }
         }
 
@@ -290,12 +290,12 @@ public partial class PdfPage
             text = BuildPageText(letters);
             StoreText(text, generation);
         }
-        return (text, new Excise.Core.Redaction.PageFind(letters), generation, IsDamaged: false);
+        return (text, new Excise.Content.Text.Search.PageFind(letters), generation, IsDamaged: false);
     }
 
     /// <summary>
     /// This page's text per marked-content id: for each <c>/MCID</c>, the
-    /// <see cref="Excise.Core.Graphics.Letter.Value"/>s of the letters carrying it,
+    /// <see cref="Excise.Content.Text.Letter.Value"/>s of the letters carrying it,
     /// concatenated in letter order (#1485). What
     /// <see cref="PdfDocument.ResolveStructElementText"/> appends for one
     /// reference, from one walk of the page, without keeping the letters.
@@ -322,11 +322,11 @@ public partial class PdfPage
         if (letters == null)
         {
             Interlocked.Increment(ref _textWalkCount);
-            letters = new Excise.Core.Text.TextExtractor(this).ExtractLetters(cancellationToken);
+            letters = new Excise.Content.Text.TextExtractor(this).ExtractLetters(cancellationToken);
         }
 
         var builders = new Dictionary<int, System.Text.StringBuilder>();
-        foreach (var letter in Excise.Core.Text.ActualTextReading.Read(letters))
+        foreach (var letter in Excise.Content.Text.ActualTextReading.Read(letters))
         {
             if (letter.MarkedContentId is not int mcid)
                 continue;
@@ -367,28 +367,28 @@ public partial class PdfPage
             // Without an /ActualText the two readings are one, and Text keeps it.
             var generation = Volatile.Read(ref _textCacheGeneration);
             var letters = Letters;
-            return _cachedText is { } text && ReferenceEquals(Excise.Core.Text.ActualTextReading.Read(letters), letters) &&
+            return _cachedText is { } text && ReferenceEquals(Excise.Content.Text.ActualTextReading.Read(letters), letters) &&
                 generation == Volatile.Read(ref _textCacheGeneration)
                 ? text
                 : JoinPageText(letters);
         }
     }
 
-    private string BuildPageText(IReadOnlyList<Excise.Core.Graphics.Letter> letters) =>
-        JoinPageText(Excise.Core.Text.ActualTextReading.Read(letters));
+    private string BuildPageText(IReadOnlyList<Excise.Content.Text.Letter> letters) =>
+        JoinPageText(Excise.Content.Text.ActualTextReading.Read(letters));
 
-    private string JoinPageText(IReadOnlyList<Excise.Core.Graphics.Letter> letters) =>
-        Excise.Core.Text.TextSelectionEngine.JoinText(
+    private string JoinPageText(IReadOnlyList<Excise.Content.Text.Letter> letters) =>
+        Excise.Content.Text.TextSelectionEngine.JoinText(
             InPageTextOrder(letters),
-            Excise.Core.Text.WhitespaceMode.LineFaithful);
+            Excise.Content.Text.WhitespaceMode.LineFaithful);
 
-    private List<Excise.Core.Graphics.Letter> InPageTextOrder(IReadOnlyList<Excise.Core.Graphics.Letter> letters)
+    private List<Excise.Content.Text.Letter> InPageTextOrder(IReadOnlyList<Excise.Content.Text.Letter> letters)
     {
         var cropBox = CropBox.Normalize();
-        var visible = new List<Excise.Core.Graphics.Letter>(letters.Count);
+        var visible = new List<Excise.Content.Text.Letter>(letters.Count);
         // #1047: collapse overprinted stacks in stream order, before any
         // reading-order sort, so only true neighbours in the stream merge.
-        foreach (var letter in Excise.Core.Text.OverprintedGlyphs.Representatives(letters))
+        foreach (var letter in Excise.Content.Text.OverprintedGlyphs.Representatives(letters))
         {
             var glyphBox = letter.GlyphRectangle.Normalize();
             if (glyphBox.Top <= cropBox.Bottom || glyphBox.Bottom >= cropBox.Top)
@@ -396,8 +396,8 @@ public partial class PdfPage
             visible.Add(letter);
         }
 
-        return Excise.Core.Text.TextSelectionEngine.ReadLateGlyphsOnTheirLine(
-            Excise.Core.Text.TextSelectionEngine.SortPageTextOrder(visible));
+        return Excise.Content.Text.TextSelectionEngine.ReadLateGlyphsOnTheirLine(
+            Excise.Content.Text.TextSelectionEngine.SortPageTextOrder(visible));
     }
 
     /// <summary>
@@ -426,14 +426,14 @@ public partial class PdfPage
     /// <returns>The text and its positions, as <see cref="GetTextWithPositions"/> returns them.</returns>
     public (string Text, IReadOnlyList<PdfRectangle?> Positions) GetShownTextWithPositions(
         CancellationToken cancellationToken = default) =>
-        JoinWithPositions(Excise.Core.Text.RepeatedLetters.LeaveOut(
-            Excise.Core.Text.TextExtractor.AsDrawn(this)
+        JoinWithPositions(Excise.Content.Text.RepeatedLetters.LeaveOut(
+            Excise.Content.Text.TextExtractor.AsDrawn(this)
                 .ExtractLetters(cancellationToken)
                 .Where(letter => !letter.IsInHiddenOptionalContent)));
 
     private (string Text, IReadOnlyList<PdfRectangle?> Positions) JoinWithPositions(
-        IReadOnlyList<Excise.Core.Graphics.Letter> letters) =>
-        Excise.Core.Text.TextPositions.Join(InPageTextOrder(Excise.Core.Text.ActualTextReading.Read(letters)));
+        IReadOnlyList<Excise.Content.Text.Letter> letters) =>
+        Excise.Content.Text.TextPositions.Join(InPageTextOrder(Excise.Content.Text.ActualTextReading.Read(letters)));
 
     private void StoreText(string text, int generation)
     {

@@ -1,12 +1,11 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1572 and the 2026-09-17 decision that redacted output carries no
@@ -397,7 +396,7 @@ public class AttachmentRedactionTests
         // real one cannot be redacted, so the whole redaction is refused.
         var locked = PdfDocument.CreateNew();
         locked.Pages.AddBlank(612, 792);
-        var lockedBytes = locked.SaveToBytes(new Excise.Core.Encryption.PdfEncryptionOptions
+        var lockedBytes = locked.SaveToBytes(new Excise.Objects.Encryption.PdfEncryptionOptions
         {
             UserPassword = "member-secret",
             OwnerPassword = "member-owner",
@@ -479,11 +478,11 @@ public class AttachmentRedactionTests
         var af = doc.Catalog.GetOptional("AF");
         var anchored = af == null
             ? new System.Collections.Generic.List<string>()
-            : ((Excise.Core.Primitives.PdfArray)doc.Resolve(af)!)
+            : ((Excise.Objects.Primitives.PdfArray)doc.Resolve(af)!)
                 .Select(o => doc.Resolve(o))
-                .OfType<Excise.Core.Primitives.PdfDictionary>()
+                .OfType<Excise.Objects.Primitives.PdfDictionary>()
                 .Select(d => (doc.Resolve(d.GetOptional("F") ?? d.GetOptional("UF")!)
-                    as Excise.Core.Primitives.PdfString)?.Value ?? "")
+                    as Excise.Objects.Primitives.PdfString)?.Value ?? "")
                 .ToList();
         anchored.Should().Contain("annot.txt",
             "the FileAttachment annotation was the ONLY reference to annot.txt, and Maximum " +

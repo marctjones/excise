@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;

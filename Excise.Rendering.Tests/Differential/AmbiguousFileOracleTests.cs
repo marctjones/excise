@@ -1,10 +1,10 @@
 using AwesomeAssertions;
 using AwesomeAssertions.Execution;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Differential;

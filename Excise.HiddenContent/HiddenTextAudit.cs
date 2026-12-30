@@ -1,8 +1,6 @@
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// Turns a finished <see cref="PageContentWalk"/> into the hidden-text audit:

@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.HiddenContent;
 
 /// <summary>The entries of an annotation dictionary that hold its text. The one list (#2897).</summary>
 internal static class AnnotationText

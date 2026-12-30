@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>Where each character of a page's joined text stands (#2782); see <see cref="PdfPage.GetTextWithPositions"/>.</summary>
 /// <remarks>

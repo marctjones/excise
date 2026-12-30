@@ -47,7 +47,7 @@
 
   <ItemGroup>
     <!-- What the viewer says is in Excise.Core's Localization/Messages.resx (#2946). -->
-    <Using Include="Excise.Core.Localization" />
+    <Using Include="Excise.Objects.Localization" />
   </ItemGroup>
 
   <ItemGroup>

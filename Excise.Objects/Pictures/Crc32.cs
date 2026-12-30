@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace Excise.Core.Graphics;
+namespace Excise.Objects.Pictures;
 
 /// <summary>The check sum of a PNG chunk (ISO/IEC 15948, annex D), eight bytes at a time.</summary>
 internal static class Crc32

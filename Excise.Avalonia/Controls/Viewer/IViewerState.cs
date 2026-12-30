@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Excise.Authoring.Editing;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Text;
 
 namespace Excise.Avalonia.Controls;
 

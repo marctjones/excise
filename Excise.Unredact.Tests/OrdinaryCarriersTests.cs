@@ -1,11 +1,10 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
 using Xunit;
-using static Excise.Core.Redaction.Recovery.RecoveryFindingClassifier;
+using static Excise.Unredact.RecoveryFindingClassifier;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1669: what programs write around a page in files that nobody redacted, each beside the text it must not be taken for.

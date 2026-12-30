@@ -1,10 +1,10 @@
 using System.Text.Json;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Parsing;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
 using Excise.Core.Writing;
-using Excise.Core.Xfa;
+using Excise.Objects.Encryption;
+using Excise.Objects.Parsing;
+using Excise.Xfa;
 
 namespace Excise.Pages;
 

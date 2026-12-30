@@ -1,9 +1,8 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Tests.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
@@ -30,7 +29,7 @@ public class AcroFormFlattenerAppearanceTests
             .. more ?? [],
         ]));
 
-    private static List<Excise.Core.Graphics.Letter> LettersOf(PdfDocument document) =>
+    private static List<Excise.Content.Text.Letter> LettersOf(PdfDocument document) =>
         document.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToList();
 
     private static string TextOf(PdfDocument document) => string.Concat(LettersOf(document).Select(l => l.Value));

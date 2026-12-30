@@ -1,8 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.Redaction;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>#2057: the human reading of a note list condenses layout notes and nothing else.</summary>
 public class RedactionNoteSummaryTests

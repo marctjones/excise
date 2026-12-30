@@ -2,11 +2,12 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Tests.Fixtures;
+using Excise.Fonts;
+using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #1102 — a simple TrueType font with an embedded program (/FontFile2) but NO

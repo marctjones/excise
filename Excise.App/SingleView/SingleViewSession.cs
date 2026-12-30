@@ -13,6 +13,7 @@ using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Excise.App.Models;
 
 namespace Excise.App.SingleView;
 
@@ -323,7 +324,7 @@ internal sealed class SingleViewSession
         {
             _copies.Tidy(OpenPaths().Concat(PathsWithUnsavedWork()).ToList(), ViewModel.RecentFiles);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Could not delete the copies nothing needs");
         }
@@ -355,7 +356,7 @@ internal sealed class SingleViewSession
                 }
             });
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Could not remember the open documents");
         }
@@ -433,7 +434,7 @@ internal sealed class SingleViewSession
                 await LoadAsync(start, readAgain: true);
             }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Could not open the last documents again");
         }
@@ -446,7 +447,7 @@ internal sealed class SingleViewSession
         {
             path = await _copies.CopyInAsync(address);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Could not read the document another app handed over");
             if (_current.Path == null && _documents.Count > 1)

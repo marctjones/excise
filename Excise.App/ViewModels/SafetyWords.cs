@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Safety;
+using Excise.Safety;
 
 namespace Excise.App.ViewModels;
 

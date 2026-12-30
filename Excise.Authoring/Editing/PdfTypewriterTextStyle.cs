@@ -1,6 +1,7 @@
+using Excise.Content;
 using Excise.Core.Graphics;
 
-namespace Excise.Core.Editing;
+namespace Excise.Authoring.Editing;
 
 /// <summary>
 /// Visual style for text placed with the typewriter tool.

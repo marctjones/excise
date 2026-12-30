@@ -3,13 +3,14 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Cli;
 using Excise.Cli.Commands;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Core.Graphics;
+using Excise.Objects.Primitives;
 using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Cli.Tests;
@@ -126,7 +127,7 @@ public class RedactCommandTests : IDisposable
         var keptOutput = TempPath(".pdf");
         using (var doc = PdfDocument.Open(input))
         {
-            doc.RedactText("Confidential", Excise.Core.Redaction.RedactionOptions.Default
+            doc.RedactText("Confidential", Excise.Redaction.RedactionOptions.Default
                 with
             { StripDocumentMetadata = false });
             doc.Save(keptOutput);
@@ -589,7 +590,7 @@ public class RedactCommandTests : IDisposable
         count.Should().Be(1);
 
         var withoutPassword = () => PdfDocument.Open(File.ReadAllBytes(outputPath));
-        withoutPassword.Should().Throw<Excise.Core.Parsing.PdfEncryptionNotSupportedException>(
+        withoutPassword.Should().Throw<Excise.Objects.Parsing.PdfEncryptionNotSupportedException>(
             "the redacted output must still require the source's password");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(outputPath), new PdfOpenOptions { UserPassword = "pw123" });
@@ -637,7 +638,7 @@ public class RedactCommandTests : IDisposable
     {
         var path = TempPath(".pdf");
         using var doc = PdfDocument.Open(TestPdfBuilder.SinglePage(text));
-        File.WriteAllBytes(path, doc.SaveToBytes(new Excise.Core.Encryption.PdfEncryptionOptions
+        File.WriteAllBytes(path, doc.SaveToBytes(new Excise.Objects.Encryption.PdfEncryptionOptions
         {
             UserPassword = password,
             OwnerPassword = password,
@@ -877,16 +878,16 @@ public class RedactCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("uri=remove-whole", Excise.Core.Redaction.RedactionCarriers.ActionUris,
-        Excise.Core.Redaction.CarrierScrubMode.RemoveWhole)]
-    [InlineData("INFO=Report-Only", Excise.Core.Redaction.RedactionCarriers.Info,
-        Excise.Core.Redaction.CarrierScrubMode.ReportOnly)]
-    [InlineData("outlines=strip", Excise.Core.Redaction.RedactionCarriers.Outlines,
-        Excise.Core.Redaction.CarrierScrubMode.Strip)]
+    [InlineData("uri=remove-whole", Excise.Redaction.RedactionCarriers.ActionUris,
+        Excise.Redaction.CarrierScrubMode.RemoveWhole)]
+    [InlineData("INFO=Report-Only", Excise.Redaction.RedactionCarriers.Info,
+        Excise.Redaction.CarrierScrubMode.ReportOnly)]
+    [InlineData("outlines=strip", Excise.Redaction.RedactionCarriers.Outlines,
+        Excise.Redaction.CarrierScrubMode.Strip)]
     public void TryParseCarrierPolicy_AcceptsCarrierEqualsMode(
         string spec,
-        Excise.Core.Redaction.RedactionCarriers carrier,
-        Excise.Core.Redaction.CarrierScrubMode mode)
+        Excise.Redaction.RedactionCarriers carrier,
+        Excise.Redaction.CarrierScrubMode mode)
     {
         RedactCommand.TryParseCarrierPolicy(new[] { spec }, out var policy, out var error)
             .Should().BeTrue();
@@ -1381,8 +1382,8 @@ public class RedactCommandTests : IDisposable
     {
         RedactCommand.TryParseCarrierPolicy(
             new[] { "uri=remove-whole" }, out var policy, out _).Should().BeTrue();
-        policy.ModeFor(Excise.Core.Redaction.RedactionCarriers.Info)
-            .Should().Be(Excise.Core.Redaction.CarrierScrubMode.Strip,
+        policy.ModeFor(Excise.Redaction.RedactionCarriers.Info)
+            .Should().Be(Excise.Redaction.CarrierScrubMode.Strip,
                 "only the carrier the user named changes");
     }
 

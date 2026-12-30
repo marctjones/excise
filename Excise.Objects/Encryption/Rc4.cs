@@ -1,7 +1,7 @@
 using Org.BouncyCastle.Crypto.Engines;
 using Org.BouncyCastle.Crypto.Parameters;
 
-namespace Excise.Core.Encryption;
+namespace Excise.Objects.Encryption;
 
 /// <summary>
 /// The RC4 stream cipher, from BouncyCastle: .NET has none, because RC4 is broken for new use, but

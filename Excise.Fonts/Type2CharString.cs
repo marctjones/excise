@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// Follows one glyph's Type 2 outline (Technical Note #5177) through the subroutines it calls: the numbers it puts

@@ -2,9 +2,9 @@ using System.Text;
 using AwesomeAssertions;
 using AwesomeAssertions.Execution;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Encryption;
 

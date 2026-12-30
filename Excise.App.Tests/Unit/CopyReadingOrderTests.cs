@@ -5,10 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

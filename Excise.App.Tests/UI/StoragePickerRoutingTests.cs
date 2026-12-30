@@ -11,6 +11,7 @@ using Excise.App.Services.Host;
 using Excise.App.Tests.Utilities;
 using Moq;
 using Xunit;
+using Excise.App.ViewModels;
 
 namespace Excise.App.Tests.UI;
 

@@ -12,9 +12,11 @@ using Excise.App.Models;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.App.Controls;
+using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
+using Excise.Xfa;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

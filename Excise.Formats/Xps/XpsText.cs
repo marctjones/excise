@@ -1,8 +1,8 @@
 using System.Text;
 using System.Xml.Linq;
-using Excise.Core;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Fonts;
+using Excise.Objects;
 using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;

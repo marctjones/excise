@@ -1,12 +1,12 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Authoring;
+namespace Excise.Authoring.Tests;
 
 /// <summary>
 /// Coverage-focused tests for the authoring value types and builder paths

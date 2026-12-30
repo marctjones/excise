@@ -1,8 +1,8 @@
 using System.Buffers;
 using System.IO.Compression;
-using Excise.Core.Parsing;
+using Excise.Objects.Parsing;
 
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 internal sealed class FlateFilterDecoder : AliasedFilterDecoder
 {

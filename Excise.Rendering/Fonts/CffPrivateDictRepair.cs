@@ -1,4 +1,4 @@
-using Excise.Core;
+using Excise.Objects;
 
 namespace Excise.Rendering.Fonts;
 

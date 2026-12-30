@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
-using Xunit;
+using Excise.Fonts;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #515 — complete predefined CMap coverage: the full PDF 32000-1 Table 118

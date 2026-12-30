@@ -9,6 +9,8 @@ using AwesomeAssertions;
 using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
+using Excise.App.Services;
+using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -479,7 +481,7 @@ public class LinuxPrintPermissionGatingTests : IDisposable
     {
         var path = Path.Combine(_dir, name);
         using var doc = PdfDocument.Open(File.ReadAllBytes(plainPath));
-        doc.Save(path, new Excise.Core.Encryption.PdfEncryptionOptions
+        doc.Save(path, new Excise.Objects.Encryption.PdfEncryptionOptions
         {
             UserPassword = string.Empty,
             OwnerPassword = "owner-1710",

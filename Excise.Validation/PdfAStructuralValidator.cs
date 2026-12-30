@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Validation;
+namespace Excise.Validation;
 
 /// <summary>
 /// A light <b>structural</b> PDF/A conformance check for the document-level

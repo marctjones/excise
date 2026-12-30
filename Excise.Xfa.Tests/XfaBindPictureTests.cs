@@ -1,8 +1,7 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Xfa;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2019 / #2029: a user value written into the data file through a field's bind picture (XFA 3.3 p176:

@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Filters.Ccitt;
+namespace Excise.Objects.Filters.Ccitt;
 
 /// <summary>
 /// Decodes PDF /CCITTFaxDecode image data.

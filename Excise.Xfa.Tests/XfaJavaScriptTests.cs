@@ -1,9 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2754: the JavaScript of a dynamic XFA form, run by Excise's own limited engine: as the form opens and after

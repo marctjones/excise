@@ -1,8 +1,8 @@
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Pictures;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Strips camera data, captions and comments stored inside a JPEG or JPEG 2000 picture (#1689, #2610).

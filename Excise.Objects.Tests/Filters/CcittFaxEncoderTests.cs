@@ -1,11 +1,11 @@
 using System;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Filters.Ccitt;
-using Excise.Core.Filters.Jbig2;
+using Excise.Objects.Filters.Ccitt;
+using Excise.Objects.Filters.Jbig2;
 using Xunit;
 
-namespace Excise.Core.Tests.Filters;
+namespace Excise.Objects.Tests.Filters;
 
 /// <summary>Our Group 4 data read back by our decoder, which is tested against files by other programs.</summary>
 public class CcittFaxEncoderTests

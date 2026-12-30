@@ -1,10 +1,10 @@
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Primitives;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using Xunit;
-using static Excise.Core.Tests.ColorSpaces.PdfCalculatorFunctionTests;
+using static Excise.Objects.Tests.ColorSpaces.PdfCalculatorFunctionTests;
 
-namespace Excise.Core.Tests.ColorSpaces;
+namespace Excise.Objects.Tests.ColorSpaces;
 
 /// <summary>
 /// #2238: any value in a function dictionary may be an indirect reference

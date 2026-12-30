@@ -1,4 +1,4 @@
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Advance widths of Myriad Pro, Designer's default face, which base-14 has no metrics for (#1824).

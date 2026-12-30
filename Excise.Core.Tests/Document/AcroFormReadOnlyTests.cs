@@ -2,10 +2,11 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Xunit;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Xunit;
 
 namespace Excise.Core.Tests.Document;
 
@@ -103,7 +104,7 @@ public class AcroFormReadOnlyTests
         using var doc = PdfDocument.Open(pdf);
 
         var page = doc.GetPage(1);
-        var extractor = new Excise.Core.Text.TextExtractor(page) { IncludeFormFieldValues = false };
+        var extractor = new Excise.Content.Text.TextExtractor(page) { IncludeFormFieldValues = false };
 
         var letters = extractor.ExtractLetters();
         letters.Should().BeEmpty("turning off IncludeFormFieldValues must drop form letters");

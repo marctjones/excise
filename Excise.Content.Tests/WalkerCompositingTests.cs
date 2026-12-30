@@ -1,12 +1,11 @@
 using System.Collections.Generic;
 using AwesomeAssertions;
-using Excise.Core.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// #2386 step 6f: the walker's compositing state (§11.6.4 alpha constants, §11.3.5 blend mode,
@@ -151,11 +150,11 @@ public class WalkerCompositingTests
         using (doc)
         {
             var mask = walker.SoftMask!;
-            mask.Ctm.Should().Be(new Excise.Core.Graphics.ContentTransform(2, 0, 0, 2, 3, 4));
+            mask.Ctm.Should().Be(new Excise.Content.ContentTransform(2, 0, 0, 2, 3, 4));
             mask.Text.CharSpacing.Should().Be(5, "the text state at the gs (#2432)");
 
             var frame = walker.EnterSoftMaskGroup(null, [1, 0, 0, 1, 10, 0]);
-            walker.Ctm.Should().Be(new Excise.Core.Graphics.ContentTransform(2, 0, 0, 2, 23, 4));
+            walker.Ctm.Should().Be(new Excise.Content.ContentTransform(2, 0, 0, 2, 23, 4));
             walker.SoftMask.Should().BeNull("the mask's own group is not masked");
             walker.FillAlpha.Should().Be(1);
             walker.ExitNested(frame);

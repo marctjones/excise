@@ -550,7 +550,7 @@ internal partial class MainWindow : Window
     internal static MenuFlyout SignatureFieldMenu(MainWindowViewModel viewModel, int pageNumber, Excise.Core.Document.PdfField field) =>
         MainWindowSignatureField.SignatureFieldMenu(viewModel, pageNumber, field);
 
-    internal static Excise.Core.Primitives.PdfRectangle ResizedCard(Excise.Core.Primitives.PdfRectangle card, double width, double height, int rotation) =>
+    internal static Excise.Objects.Primitives.PdfRectangle ResizedCard(Excise.Objects.Primitives.PdfRectangle card, double width, double height, int rotation) =>
         MainWindowStickyNoteCard.ResizedCard(card, width, height, rotation);
 
     internal ThumbnailsPaneView Thumbnails => ThumbnailsPanel;

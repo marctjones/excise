@@ -1,10 +1,10 @@
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Text;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// Additional coverage tests for TextExtractor.cs to push coverage from 88.6% to >95%.

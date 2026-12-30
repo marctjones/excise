@@ -1,15 +1,15 @@
 using System.Diagnostics;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Tests.Fixtures;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Authoring;
+namespace Excise.Authoring.Tests;
 
 /// <summary>
 /// Files from <see cref="PdfDocumentBuilder"/> read back (#2945). MuPDF says which text stands

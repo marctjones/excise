@@ -1,10 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Xfa.FormCalc;
+using Excise.Xfa.FormCalc;
 using Xunit;
-using static Excise.Core.Xfa.FormCalc.FormCalcTokenKind;
+using static Excise.Xfa.FormCalc.FormCalcTokenKind;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// FormCalc lexing and parsing (#1570). The expected tokens and trees are the ones pdf.js's own

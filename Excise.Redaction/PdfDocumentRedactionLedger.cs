@@ -1,7 +1,8 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// What redaction removed WHOLE from this document instance, for the callers

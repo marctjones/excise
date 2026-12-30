@@ -109,7 +109,7 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
         {
             documents.DeleteIfEmpty(address);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Could not delete the empty document made for a save");
         }
@@ -137,7 +137,7 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
                 using var content = File.OpenRead(path);
                 documents.Write(source.Address, content, () => opened = true);
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 if (!opened)
                     DeleteIfEmpty(source.Address);
@@ -171,7 +171,7 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
                 Fetch(source.Address, path);
             return true;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Could not read a document from its source again");
             return false;
@@ -194,7 +194,7 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
                 File.WriteAllText(mark, string.Empty);
                 documents.Write(source.Address, content, () => opened = true);
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Never opened for writing, so the source is as it was before.
                 if (!opened && !wasUnfinished)

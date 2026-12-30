@@ -1,11 +1,12 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Tests.Fixtures;
+using Excise.Fonts;
+using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #1148 — a simple font with an embedded CFF program (/FontFile3) but NO

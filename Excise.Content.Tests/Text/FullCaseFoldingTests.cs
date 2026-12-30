@@ -1,9 +1,9 @@
 using System;
 using AwesomeAssertions;
-using Excise.Core.Text;
+using Excise.Content.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// Case-insensitive matching is Unicode FULL case folding (CaseFolding.txt C + F),

@@ -1,10 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Redaction.Recovery;
 using Xunit;
-using static Excise.Core.Redaction.Recovery.RecoveryFindingClassifier;
-using Ch = Excise.Core.Redaction.Recovery.RecoveryScanner.Channels;
+using static Excise.Unredact.RecoveryFindingClassifier;
+using Ch = Excise.Unredact.RecoveryScanner.Channels;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1669 — the classification, pinned against the carriers that actually fired

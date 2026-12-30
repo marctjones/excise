@@ -1,10 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Tests.Content;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #2608: a line of Hebrew ends at its left and goes on at the right of the line below, and the

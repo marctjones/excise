@@ -1,8 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
+using Excise.Objects.Primitives;
+using Excise.Signatures;
 using Excise.Formats.Pictures;
 
 namespace Excise.App.Services;

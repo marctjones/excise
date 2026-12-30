@@ -1,6 +1,7 @@
 using System.Text;
+using Excise.Objects;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// Minimal read-only parser for a TrueType-outline (<c>glyf</c>-based) or CFF-outline

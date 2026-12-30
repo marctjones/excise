@@ -1,9 +1,10 @@
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>Reading order and letter boxes for the forms release (#2802, #2804).</summary>
 public class FormReadingOrderTests

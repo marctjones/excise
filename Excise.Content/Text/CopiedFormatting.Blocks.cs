@@ -1,6 +1,5 @@
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>The two steps from the selected text of a page to its blocks: finding the lines, and joining them.</summary>
 internal static partial class CopiedFormatting

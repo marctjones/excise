@@ -1,7 +1,6 @@
-using Excise.Core.Document;
-using Excise.Core;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Images;
 using SkiaSharp;
 using static Excise.Rendering.Images.DeviceMapping;

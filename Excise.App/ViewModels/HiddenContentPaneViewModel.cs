@@ -11,10 +11,11 @@ using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.HiddenContent;
-using Excise.Core.IO;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
+using Excise.HiddenContent;
+using Excise.Objects.Encryption;
+using Excise.Objects.IO;
+using Excise.Redaction.HiddenContent;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 

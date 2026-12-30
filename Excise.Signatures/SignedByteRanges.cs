@@ -5,7 +5,7 @@ using Org.BouncyCastle.Asn1;
 using Org.BouncyCastle.Asn1.Cms;
 using Org.BouncyCastle.Cms;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>
 /// The parts of a file a signature covers, read from the file each time they are hashed, so a large

@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Excise.App.ViewModels;
+using Excise.App.Services.Input;
 
 namespace Excise.App.Views;
 

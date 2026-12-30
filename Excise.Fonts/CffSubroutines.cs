@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// The subroutines of a CFF program and which glyphs call them. An outline can live in one, so removing a glyph

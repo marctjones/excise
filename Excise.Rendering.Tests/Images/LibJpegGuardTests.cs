@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using BitMiracle.LibJpeg.Classic;
-using Excise.Core.Parsing;
+using Excise.Objects.Parsing;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Images;

@@ -2,10 +2,10 @@ using System.Diagnostics;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.IO;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
 using Excise.Core.Writing;
+using Excise.Objects.Encryption;
+using Excise.Objects.IO;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Writing;

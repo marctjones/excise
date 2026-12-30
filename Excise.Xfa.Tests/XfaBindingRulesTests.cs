@@ -1,10 +1,9 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2035: the data-binding rules the S0 review found missing. Each expectation is written from the XFA

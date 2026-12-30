@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 using Xunit;
 

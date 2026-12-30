@@ -1,11 +1,12 @@
-using Excise.Core.Signatures;
+using Excise.App.Tests.Utilities;
+using Excise.Core.Document;
+using Excise.Signatures;
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Excise.Core.Document;
 using Excise.App.Services;
 using Excise.App.ViewModels;
-using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -104,7 +105,7 @@ public class EncryptedDocumentSaveWarningTests : IDisposable
 
         var encryptedPath = Path.Combine(_tempDir, "generated-encrypted-source.pdf");
         using var doc = PdfDocument.Open(File.ReadAllBytes(plainPath));
-        doc.Save(encryptedPath, new Excise.Core.Encryption.PdfEncryptionOptions
+        doc.Save(encryptedPath, new Excise.Objects.Encryption.PdfEncryptionOptions
         {
             UserPassword = password,
             OwnerPassword = "owner-1768",
@@ -160,7 +161,7 @@ public class EncryptedDocumentSaveWarningTests : IDisposable
 
         // The output must still be protected by the SAME password.
         var withoutPassword = () => PdfDocument.Open(File.ReadAllBytes(outputPath));
-        withoutPassword.Should().Throw<Excise.Core.Parsing.PdfEncryptionNotSupportedException>(
+        withoutPassword.Should().Throw<Excise.Objects.Parsing.PdfEncryptionNotSupportedException>(
             "the saved copy must still require the source's password");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(outputPath), new PdfOpenOptions { UserPassword = EncryptedFixturePassword });

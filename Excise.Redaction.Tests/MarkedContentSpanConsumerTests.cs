@@ -3,16 +3,15 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1830: the three op-list consumers that ask "which marked-content spans
@@ -204,7 +203,7 @@ public class MarkedContentSpanConsumerTests
     [Fact]
     public void Recovery_LocatesASpanAroundAFormOrImageDo()
     {
-        using var doc = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(
+        using var doc = PdfDocument.Open(Excise.TestSupport.Content.ContentStreamFixture.Build(
             "/Span << /ActualText (FORMCARRIER) >> BDC q 1 0 0 1 100 50 cm /Fm0 Do Q EMC " +
             "/Figure << /Alt (IMAGECARRIER) >> BDC q 40 0 0 20 300 400 cm /Im0 Do Q EMC",
             extraObjects: "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 20] /Matrix [2 0 0 1 0 0] /Length 9 >>\n" +

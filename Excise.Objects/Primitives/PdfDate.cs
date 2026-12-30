@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// PDF date strings, ISO 32000-2 §7.9.4: <c>D:YYYYMMDDHHmmSSOHH'mm</c>. Every field after the year is

@@ -1,12 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Content.Text;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// Tests for LetterFinder — the bridge from content-stream text ops to

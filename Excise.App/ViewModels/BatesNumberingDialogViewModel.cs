@@ -1,5 +1,5 @@
 using System.Globalization;
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
 using System;
 using System.Collections.Generic;
 using System.Linq;

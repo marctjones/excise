@@ -1,4 +1,4 @@
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// How a separator INSIDE a search or redaction term matches the text, and

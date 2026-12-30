@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Avalonia;
 using Excise.Avalonia.Controls;
 using Xunit;
+using Excise.Core.Document;
 
 namespace Excise.Avalonia.Tests;
 

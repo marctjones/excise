@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Xml.Linq;
-using Excise.Core.Xfa.FormCalc;
+using Excise.Xfa.FormCalc;
 using Excise.XfaJavaScript;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// #2754: the form as a JavaScript script sees it. What is here is all a script can reach: the form's own

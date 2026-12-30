@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Primitives;

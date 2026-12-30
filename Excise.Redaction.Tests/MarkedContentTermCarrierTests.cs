@@ -3,12 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1854: a marked-content property list whose <c>/ActualText</c>, <c>/Alt</c>
@@ -110,7 +109,7 @@ public class MarkedContentTermCarrierTests
     [InlineData(RedactionProfile.Maximum)]
     public void ACustomKeyOverTheRemovedGlyphs_GoesWithThem(RedactionProfile profile)
     {
-        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(
+        using var document = PdfDocument.Open(Excise.TestSupport.Content.ContentStreamFixture.Build(
             $"/OC /L1 BDC /Span << /MyNote (Harrier note) /Lang (en-GB) >> BDC BT /F1 12 Tf 72 700 Td ({Term}) Tj ET EMC EMC",
             extraObjects: "6 0 obj\n<< /Type /OCG /Name (Heron layer) >>\nendobj\n",
             extraResources: "/Properties << /L1 6 0 R >>"));
@@ -179,7 +178,7 @@ public class MarkedContentTermCarrierTests
         // Drawn, so it stays (a form nothing draws leaves the file, #1873): the
         // page still extracts, and the form is in the file for any tool that
         // can decode it.
-        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(
+        using var document = PdfDocument.Open(Excise.TestSupport.Content.ContentStreamFixture.Build(
             $"BT /F1 12 Tf 72 700 Td ({MarkedContentCarrierFixtures.Painted}) Tj ET q /Fm0 Do Q",
             extraObjects: "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Filter /NoSuchDecode /Length 3 >>\n"
                 + "stream\nabc\nendstream\nendobj\n",

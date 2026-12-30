@@ -2,10 +2,9 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.HiddenContent.Tests;
 
 /// <summary>
 /// #1180 — the certain channel must surface a VISIBLE failed redaction: readable

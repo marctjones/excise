@@ -1,10 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #1205 — the Core-side interpretation boundaries.

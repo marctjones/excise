@@ -1,12 +1,11 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2629: every entry read the form's whole template three times and froze the window. A fill changes only

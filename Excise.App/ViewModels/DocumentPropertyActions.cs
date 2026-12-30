@@ -1,7 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using Excise.App.Services;
-using Excise.Core.Encryption;
+using Excise.Core.Document;
+using Excise.Objects.Encryption;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 

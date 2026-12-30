@@ -4,5 +4,5 @@ Reading and changing the fonts of a PDF: encodings, character maps, widths and f
 
 Most programs refer to `Excise.Core`, which brings this package with it.
 
-The types keep the namespaces they had in Excise.Core up to 3.54.0. MIT licensed. Part of the
+Its namespaces start with `Excise.Fonts`. MIT licensed. Part of the
 [excise](https://github.com/marctjones/excise) project.

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 
 namespace Excise.TestSupport;
 

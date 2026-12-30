@@ -1,6 +1,6 @@
-using Excise.Core.Parsing;
+using Excise.Objects.Parsing;
 
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 /// <summary>
 /// Shared decompression-bomb guard for filter decoders (ISO 32000-2 §7.4). A
@@ -13,7 +13,7 @@ namespace Excise.Core.Filters;
 /// The ceiling is deliberately generous -- far larger than any legitimate
 /// single PDF stream (a content stream, an object stream, an image) needs --
 /// so it exists only to turn an unbounded allocation into a typed, safely
-/// recoverable failure, the same way <see cref="Jbig2.Jbig2Decoder"/> refuses
+/// recoverable failure, the same way <see cref="Excise.Objects.Filters.Jbig2.Jbig2Decoder"/> refuses
 /// an absurd claimed image size before allocating rather than trying to be
 /// exactly right about what "too big" means.
 /// </summary>

@@ -1,5 +1,5 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Redaction;
 
@@ -69,7 +69,7 @@ public static class ImageTextCoverage
                     pages.Add(i);
             }
             // Harmless: a page that can't be read is reported as one that may hold a picture.
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { pages.Add(i); }
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { pages.Add(i); }
         }
         return pages;
     }
@@ -112,7 +112,7 @@ public static class ImageTextCoverage
     {
         byte[] content;
         try { content = read(); }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return true; }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { return true; }
 
         for (var i = 0; i + 1 < content.Length; i++)
         {

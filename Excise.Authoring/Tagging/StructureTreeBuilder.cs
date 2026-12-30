@@ -1,8 +1,8 @@
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Tagging;
+namespace Excise.Authoring.Tagging;
 
 /// <summary>
 /// Builds a PDF logical structure tree (tagged PDF, ISO 32000-2 §14.7-14.8) for

@@ -4,14 +4,13 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1862: a term in an optional-content group's <c>/Name</c> (the layers panel) or

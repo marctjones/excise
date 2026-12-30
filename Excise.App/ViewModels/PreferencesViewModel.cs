@@ -1,5 +1,4 @@
 using Excise.App.Models;
-using Excise.Core.Redaction;
 using ReactiveUI;
 using System;
 using System.Reactive;
@@ -9,10 +8,10 @@ namespace Excise.App.ViewModels;
 
 internal class PreferencesViewModel : ViewModelBase
 {
-    private Excise.Core.Text.ReadingOrderStrategy _readingOrderStrategy =
-        Excise.Core.Text.ReadingOrderStrategy.ColumnAware;
-    private Excise.Core.Text.WhitespaceMode _whitespaceMode =
-        Excise.Core.Text.WhitespaceMode.Smart;
+    private Excise.Content.Text.ReadingOrderStrategy _readingOrderStrategy =
+        Excise.Content.Text.ReadingOrderStrategy.ColumnAware;
+    private Excise.Content.Text.WhitespaceMode _whitespaceMode =
+        Excise.Content.Text.WhitespaceMode.Smart;
     private RedactionPreferences _redactionPreferences = new();
     private Excise.App.Services.Printing.PrintScalingMode _printScaling =
         Excise.App.Services.Printing.PrintScalingMode.ShrinkOversized;
@@ -204,10 +203,10 @@ internal class PreferencesViewModel : ViewModelBase
     // [RequiresDynamicCode] and warns IL3050 under AOT, because it may have to
     // build the array type at runtime. The generic form is resolved statically
     // and is what ships now that macOS and Linux publish Native AOT (#906).
-    public Excise.Core.Text.ReadingOrderStrategy[] ReadingOrderStrategyOptions { get; } =
-        System.Enum.GetValues<Excise.Core.Text.ReadingOrderStrategy>();
+    public Excise.Content.Text.ReadingOrderStrategy[] ReadingOrderStrategyOptions { get; } =
+        System.Enum.GetValues<Excise.Content.Text.ReadingOrderStrategy>();
 
-    public Excise.Core.Text.ReadingOrderStrategy SelectedReadingOrderStrategy
+    public Excise.Content.Text.ReadingOrderStrategy SelectedReadingOrderStrategy
     {
         get => _readingOrderStrategy;
         set => this.RaiseAndSetIfChanged(ref _readingOrderStrategy, value);
@@ -218,10 +217,10 @@ internal class PreferencesViewModel : ViewModelBase
     // [RequiresDynamicCode] and warns IL3050 under AOT, because it may have to
     // build the array type at runtime. The generic form is resolved statically
     // and is what ships now that macOS and Linux publish Native AOT (#906).
-    public Excise.Core.Text.WhitespaceMode[] WhitespaceModeOptions { get; } =
-        System.Enum.GetValues<Excise.Core.Text.WhitespaceMode>();
+    public Excise.Content.Text.WhitespaceMode[] WhitespaceModeOptions { get; } =
+        System.Enum.GetValues<Excise.Content.Text.WhitespaceMode>();
 
-    public Excise.Core.Text.WhitespaceMode SelectedWhitespaceMode
+    public Excise.Content.Text.WhitespaceMode SelectedWhitespaceMode
     {
         get => _whitespaceMode;
         set => this.RaiseAndSetIfChanged(ref _whitespaceMode, value);
@@ -229,16 +228,16 @@ internal class PreferencesViewModel : ViewModelBase
 
     // Per-carrier redaction policy (#1188/#1169). The same AOT-safe
     // Enum.GetValues<T>() form as the two above.
-    public Excise.Core.Redaction.CarrierScrubMode[] CarrierScrubModeOptions { get; } =
-        System.Enum.GetValues<Excise.Core.Redaction.CarrierScrubMode>();
+    public Excise.Redaction.CarrierScrubMode[] CarrierScrubModeOptions { get; } =
+        System.Enum.GetValues<Excise.Redaction.CarrierScrubMode>();
 
     // Redaction output profile (#1586). AOT-safe Enum.GetValues<T>().
-    public Excise.Core.Redaction.RedactionProfile[] RedactionProfileOptions { get; } =
-        System.Enum.GetValues<Excise.Core.Redaction.RedactionProfile>();
+    public Excise.Redaction.RedactionProfile[] RedactionProfileOptions { get; } =
+        System.Enum.GetValues<Excise.Redaction.RedactionProfile>();
 
     // Redaction width / box policy (#1189). AOT-safe Enum.GetValues<T>().
-    public Excise.Core.Redaction.WidthPolicy[] WidthPolicyOptions { get; } =
-        System.Enum.GetValues<Excise.Core.Redaction.WidthPolicy>();
+    public Excise.Redaction.WidthPolicy[] WidthPolicyOptions { get; } =
+        System.Enum.GetValues<Excise.Redaction.WidthPolicy>();
 
     /// <summary>
     /// The dialog's own copy of the redaction preferences (#1840): the controls
@@ -259,19 +258,19 @@ internal class PreferencesViewModel : ViewModelBase
     // they are made a binding into it would never tell anyone; a switch to the
     // Maximum profile would then wait for the close flush alone. Each setter
     // writes into the same record and raises, so the change applies at once.
-    public Excise.Core.Redaction.RedactionProfile RedactionProfile
+    public Excise.Redaction.RedactionProfile RedactionProfile
     {
         get => _redactionPreferences.Profile;
         set { if (_redactionPreferences.Profile == value) return; _redactionPreferences.Profile = value; this.RaisePropertyChanged(); }
     }
 
-    public Excise.Core.Redaction.WidthPolicy RedactionWidth
+    public Excise.Redaction.WidthPolicy RedactionWidth
     {
         get => _redactionPreferences.Width;
         set { if (_redactionPreferences.Width == value) return; _redactionPreferences.Width = value; this.RaisePropertyChanged(); }
     }
 
-    public Excise.Core.Redaction.CarrierScrubMode RedactionLinkUriPolicy
+    public Excise.Redaction.CarrierScrubMode RedactionLinkUriPolicy
     {
         get => _redactionPreferences.LinkUriPolicy;
         set { if (_redactionPreferences.LinkUriPolicy == value) return; _redactionPreferences.LinkUriPolicy = value; this.RaisePropertyChanged(); }
@@ -364,8 +363,8 @@ internal class PreferencesViewModel : ViewModelBase
 
     private void ResetToDefaults()
     {
-        SelectedReadingOrderStrategy = Excise.Core.Text.ReadingOrderStrategy.ColumnAware;
-        SelectedWhitespaceMode = Excise.Core.Text.WhitespaceMode.Smart;
+        SelectedReadingOrderStrategy = Excise.Content.Text.ReadingOrderStrategy.ColumnAware;
+        SelectedWhitespaceMode = Excise.Content.Text.WhitespaceMode.Smart;
         // #2464: the matching and attachment choices are made in the Apply Redactions dialog, not here, so
         // Reset to Defaults leaves them as the user last chose them there.
         var kept = RedactionPreferences;

@@ -2,11 +2,12 @@ using System;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #532 — classification of the PASS_ONE font encoding/metrics residual corpus.

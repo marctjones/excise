@@ -1,4 +1,4 @@
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;

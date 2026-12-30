@@ -1,4 +1,4 @@
-namespace Excise.Core.Parsing;
+namespace Excise.Objects.Parsing;
 
 /// <summary>
 /// Represents a token from the PDF lexer.

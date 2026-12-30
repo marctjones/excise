@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
 /// <summary>
 /// A compiled Type 4 (PostScript calculator) function program, ISO 32000-2 §7.10.5.

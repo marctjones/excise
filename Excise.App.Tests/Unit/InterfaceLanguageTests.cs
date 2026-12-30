@@ -9,7 +9,16 @@ using Avalonia.Controls;
 using AwesomeAssertions;
 using Excise.App.Localization;
 using Excise.App.Tests.Utilities;
+using Excise.Assembly.Localization;
+using Excise.Commands.Localization;
 using Excise.Core.Localization;
+using Excise.HiddenContent.Localization;
+using Excise.Interchange.Localization;
+using Excise.Objects.Localization;
+using Excise.Redaction.Localization;
+using Excise.Safety.Localization;
+using Excise.Signatures.Localization;
+using Excise.Xfa.Localization;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

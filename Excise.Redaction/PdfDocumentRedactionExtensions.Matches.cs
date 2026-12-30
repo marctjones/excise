@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using Excise.Content;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.HiddenContent;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>#2567: the finding half of <c>RedactText</c>, with the same matcher.</summary>
 public static partial class PdfDocumentRedactionExtensions

@@ -1,8 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>The short names of inline images (ISO 32000-2 Tables 91 and 92). "I" means two things.</summary>
 public class InlineImageNamesTests

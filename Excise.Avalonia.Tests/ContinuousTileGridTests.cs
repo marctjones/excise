@@ -4,6 +4,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Avalonia;
 using Excise.Avalonia.Controls;
+using Excise.Core.Document;
 using Excise.TestSupport;
 using Xunit;
 

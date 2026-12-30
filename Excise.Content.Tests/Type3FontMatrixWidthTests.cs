@@ -1,9 +1,10 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// #1103 — a Type3 font's <c>/Widths</c> are in GLYPH SPACE and map to text

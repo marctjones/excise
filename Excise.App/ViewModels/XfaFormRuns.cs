@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using System.Reactive;
 using System.Threading;
 using System.Threading.Tasks;
-using Excise.Core.Document;
-using Excise.Core.Xfa;
+using Excise.Xfa;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

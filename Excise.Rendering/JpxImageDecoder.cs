@@ -1,6 +1,6 @@
-using Excise.Core.ColorSpaces;
-using Excise.Core.Filters;
-using Excise.Core.Filters.Jpx;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Filters;
+using Excise.Objects.Filters.Jpx;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -78,7 +78,7 @@ internal static class JpxImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // #1679: refuse a stream that cannot be decoded; let an
             // out-of-memory reach the caller instead of drawing nothing.
@@ -107,7 +107,7 @@ internal static class JpxImageDecoder
         {
             RunCodec(request, PlanCodecCall(request));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // The draw decodes it again and reports what it reports.
         }
@@ -473,8 +473,8 @@ internal readonly record struct JpxImageDecodeRequest(
     double[]? DecodeArray = null,
     int[]? ColorKeyMask = null,
     int SMaskInData = 0,
-    Excise.Core.Primitives.PdfStream? CacheOwner = null,
-    Excise.Core.Primitives.PdfStream? CacheLookup = null);
+    Excise.Objects.Primitives.PdfStream? CacheOwner = null,
+    Excise.Objects.Primitives.PdfStream? CacheLookup = null);
 
 /// <summary>
 /// The codec output of a JPX image, kept with its stream between renders that
@@ -493,13 +493,13 @@ internal static class JpxCodecOutputCache
     internal const long MaxEntryBytes = 64L * 1024 * 1024;
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
-        Excise.Core.Primitives.PdfStream, Entry> Entries = new();
+        Excise.Objects.Primitives.PdfStream, Entry> Entries = new();
 
     internal readonly record struct Key(bool Bare, int ReduceFactor, int? DesiredComponents);
 
     private sealed record Entry(WeakReference<byte[]> Bytes, Key Key, JpxImage Image);
 
-    public static JpxImage? TryGet(Excise.Core.Primitives.PdfStream? owner, byte[] bytes, Key key)
+    public static JpxImage? TryGet(Excise.Objects.Primitives.PdfStream? owner, byte[] bytes, Key key)
     {
         if (owner == null ||
             !Entries.TryGetValue(owner, out var entry) ||
@@ -513,7 +513,7 @@ internal static class JpxCodecOutputCache
         return Copy(entry.Image);
     }
 
-    public static void Store(Excise.Core.Primitives.PdfStream? owner, byte[] bytes, Key key, JpxImage image)
+    public static void Store(Excise.Objects.Primitives.PdfStream? owner, byte[] bytes, Key key, JpxImage image)
     {
         if (owner == null)
             return;
@@ -530,9 +530,9 @@ internal static class JpxCodecOutputCache
         Entries.AddOrUpdate(owner, new Entry(new WeakReference<byte[]>(bytes), key, Copy(image)));
     }
 
-    public static void Forget(Excise.Core.Primitives.PdfStream stream) => Entries.Remove(stream);
+    public static void Forget(Excise.Objects.Primitives.PdfStream stream) => Entries.Remove(stream);
 
-    internal static bool Contains(Excise.Core.Primitives.PdfStream stream) => Entries.TryGetValue(stream, out _);
+    internal static bool Contains(Excise.Objects.Primitives.PdfStream stream) => Entries.TryGetValue(stream, out _);
 
     // The decoder reassigns ComponentDefinitions on the image it is handed; the
     // sample arrays are only read. A shallow copy keeps the cached image intact.

@@ -1,7 +1,5 @@
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>The place of a cell in a table that was read from the page.</summary>
 internal readonly record struct TablePlace(int Row, int Column, int RowSpan = 1, int ColumnSpan = 1);

@@ -1,12 +1,11 @@
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #1485 moved <see cref="Letter.MarkedContentId"/> off an auto-property's
@@ -79,11 +78,11 @@ public class LetterTests
     [Fact]
     public void FontName_RepeatedTfOperators_ShareOneString()
     {
-        var pdf = Content.ContentStreamFixture.Build(
+        var pdf = Excise.TestSupport.Content.ContentStreamFixture.Build(
             "BT /F1 12 Tf 100 700 Td (A) Tj /F1 12 Tf (B) Tj /F1 12 Tf (C) Tj ET");
         using var doc = PdfDocument.Open(pdf);
 
-        var letters = Content.ContentStreamFixture.ExtractLetters(doc.GetPage(1));
+        var letters = Excise.TestSupport.Content.ContentStreamFixture.ExtractLetters(doc.GetPage(1));
 
         letters.Select(l => l.Value).Should().Equal("A", "B", "C");
         letters.Should().AllSatisfy(l => l.FontName.Should().Be("F1"));
@@ -97,7 +96,7 @@ public class LetterTests
         const string cmap =
             "1 begincodespacerange\n<00> <FF>\nendcodespacerange\n"
           + "1 beginbfchar\n<41> <2019>\nendbfchar\n";
-        var pdf = Content.ContentStreamFixture.Build(
+        var pdf = Excise.TestSupport.Content.ContentStreamFixture.Build(
             "BT /F1 12 Tf 100 700 Td (AA) Tj ET",
             fontObject: "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 6 0 R >>\nendobj\n",
             extraObjects: $"6 0 obj\n<< /Length {cmap.Length} >>\nstream\n{cmap}\nendstream\nendobj\n");
@@ -105,8 +104,8 @@ public class LetterTests
 
         // Each extraction walks the page afresh and re-parses the /ToUnicode
         // map, which is what used to give every page its own copy of a value.
-        var first = Content.ContentStreamFixture.ExtractLetters(doc.GetPage(1));
-        var second = Content.ContentStreamFixture.ExtractLetters(doc.GetPage(1));
+        var first = Excise.TestSupport.Content.ContentStreamFixture.ExtractLetters(doc.GetPage(1));
+        var second = Excise.TestSupport.Content.ContentStreamFixture.ExtractLetters(doc.GetPage(1));
 
         first.Select(l => l.Value).Should().Equal("’", "’");
         second.Select(l => l.Value).Should().Equal("’", "’");

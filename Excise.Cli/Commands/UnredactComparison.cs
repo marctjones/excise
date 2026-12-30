@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
-using Excise.Core;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects;
+using Excise.Unredact;
 
 namespace Excise.Cli.Commands;
 

@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// The cut of an area redaction. It knows only a rectangle, not what is under it, so the field's

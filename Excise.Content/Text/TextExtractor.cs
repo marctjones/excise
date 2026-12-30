@@ -1,13 +1,9 @@
 using System.Text;
 using System.Threading;
-using Excise.Core.Content;
-using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Extracts text and letter information from PDF pages.
@@ -170,7 +166,7 @@ public class TextExtractor
     /// </summary>
     /// <param name="cancellationToken">Cooperatively abandons a runaway
     /// extraction of hostile/huge input (#982), the twin of
-    /// <see cref="Content.ContentStreamParser.Parse"/>'s (#346). Defaults to
+    /// <see cref="Excise.Content.ContentStreamParser.Parse"/>'s (#346). Defaults to
     /// <c>default</c>, so existing callers are unchanged.</param>
     public IReadOnlyList<Letter> ExtractLetters(CancellationToken cancellationToken = default)
     {
@@ -299,7 +295,7 @@ public class TextExtractor
     /// AcroForm/annotation letters (those are the page's, not this stream's).
     /// </summary>
     public IReadOnlyList<Letter> ExtractLettersFrom(
-        byte[] content, Primitives.PdfDictionary? resources, CancellationToken cancellationToken = default)
+        byte[] content, Excise.Objects.Primitives.PdfDictionary? resources, CancellationToken cancellationToken = default)
     {
         _letters.Clear();
         var walker = new ContentStreamWalker(content, _page);

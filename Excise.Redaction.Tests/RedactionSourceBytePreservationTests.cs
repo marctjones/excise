@@ -2,11 +2,10 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1093, end to end: redacting one word must not rewrite the rest of the page.

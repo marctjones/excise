@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 /// <summary>
 /// Who actually implements the decoding for a given PDF stream filter.

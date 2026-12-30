@@ -1,8 +1,8 @@
+using Excise.Core.Document;
 using Excise.TestSupport;
 using System;
 using System.IO;
 using AwesomeAssertions;
-using Excise.Core.Document;
 using Excise.Rendering;
 using SkiaSharp;
 using Xunit;

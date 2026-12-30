@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
+using Excise.Unredact;
 using Excise.Rendering.Verification;
 
 namespace Excise.Cli.Commands;
@@ -144,7 +144,7 @@ internal static class UnredactCommandHandler
         // this handler used to hold the only correct call.
         byte[]? pdfBytes = null;
         try { pdfBytes = File.ReadAllBytes(input.FilePath); }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* ScanInto declares the channel skipped when bytes are absent */ }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { /* ScanInto declares the channel skipped when bytes are absent */ }
         // #1690: the TEXT focus. `--include-deferred` is what brings the image
         // channels back; without it ScanInto declares them skipped WITH their
         // reason, never silently absent.
@@ -255,7 +255,7 @@ internal static class UnredactCommandHandler
     /// </summary>
     private static UnredactRestoreResult? WriteRestoredCopy(
         UnredactCommandInput input,
-        Core.Redaction.Recovery.RecoveryReport report,
+        Excise.Unredact.RecoveryReport report,
         out UnredactCommandOutcome? error)
     {
         error = null;
@@ -275,7 +275,7 @@ internal static class UnredactCommandHandler
             // the analysed document pristine, so nothing the restore does can
             // feed back into what was reported.
             using var document = PdfDocument.Open(input.FilePath);
-            var result = Core.Redaction.Recovery.RestoredCopyBuilder.Apply(document, report, input.RestoreGuesses);
+            var result = Excise.Unredact.RestoredCopyBuilder.Apply(document, report, input.RestoreGuesses);
             document.Save(destination);
             return new UnredactRestoreResult(
                 destination, result.ItemsDrawn, result.DocumentLevelItems, result.SummaryPageAdded, result.UndrawableCharacters);
@@ -301,7 +301,7 @@ internal static class UnredactCommandHandler
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { return null; }
     }
 
     private static List<UnredactResidueFinding> CollectResidue(
@@ -350,7 +350,7 @@ internal static class UnredactCommandHandler
             // anchoring glyph's line -- enough to link it to a mark and to
             // place a note in a restored copy, and no more than the channel
             // actually knows.
-            var gapRect = new Core.Primitives.PdfRectangle(
+            var gapRect = new Excise.Objects.Primitives.PdfRectangle(
                 recovery.Gap.X0, recovery.Gap.Baseline, recovery.Gap.X1, recovery.Gap.Baseline + recovery.Gap.SizePt);
             builder.AddFinding(
                 RecoveredFinding.Candidate(

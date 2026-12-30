@@ -1,11 +1,9 @@
 using System.Collections.Generic;
 using AwesomeAssertions;
-using Excise.Core.Content;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// #2386 step 6g: the walker records the clipping path (§8.5.4). The initial clip is the whole

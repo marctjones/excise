@@ -15,6 +15,7 @@ using global::Avalonia.Threading;
 using Excise.Rendering;
 using SkiaSharp;
 using static Excise.Avalonia.Controls.PdfViewerControl;
+using Excise.Core.Document;
 
 namespace Excise.Avalonia.Controls;
 
@@ -442,7 +443,7 @@ internal sealed class ContinuousViewPipeline
     internal void RecordContinuousImageSamples(
         Excise.Core.Document.PdfDocument renderedDocument,
         int pageNumber,
-        IReadOnlyCollection<Excise.Core.Primitives.PdfStream> streams)
+        IReadOnlyCollection<Excise.Objects.Primitives.PdfStream> streams)
     {
         if (!ReferenceEquals(renderedDocument, _view.Document))
             return;

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Excise.Core.Filters.Jbig2;
+namespace Excise.Objects.Filters.Jbig2;
 
 [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 internal sealed class Jbig2DecodedSymbolDictionary

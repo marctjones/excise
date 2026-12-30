@@ -1,12 +1,12 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Redaction.Tests.Content;
 
 /// <summary>
 /// #2075: drawing several covering boxes on one page parses and rewrites its content stream once, not once per

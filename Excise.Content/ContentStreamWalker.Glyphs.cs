@@ -2,13 +2,11 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Threading;
-using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Parsing;
+using Excise.Fonts;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 partial class ContentStreamWalker
 {
@@ -236,12 +234,12 @@ partial class ContentStreamWalker
     /// Vertical metrics for <paramref name="cid"/> — /W2, else the §9.7.4.3
     /// defaults (w1y from /DW2, v = (w0∕2, DW2[0])).
     /// </summary>
-    private Fonts.CidVerticalMetrics GetVerticalMetrics(int cid)
+    private Excise.Fonts.CidVerticalMetrics GetVerticalMetrics(int cid)
         => _cidMetrics?.GetVerticalMetrics(cid)
-            ?? new Fonts.CidVerticalMetrics(
-                Fonts.CidFontWidths.SpecDefaultVerticalDisplacement,
+            ?? new Excise.Fonts.CidVerticalMetrics(
+                Excise.Fonts.CidFontWidths.SpecDefaultVerticalDisplacement,
                 GetCharWidth(cid) / 2,
-                Fonts.CidFontWidths.SpecDefaultVerticalOriginY);
+                Excise.Fonts.CidFontWidths.SpecDefaultVerticalOriginY);
 
     private (double x, double y) TransformTextPoint(double tx, double ty)
     {
@@ -306,7 +304,7 @@ partial class ContentStreamWalker
         if (gsDict.ContainsKey("CA")) _state.StrokeAlpha = gsDict.ResolveNumber(_page?.Document, "CA", _state.StrokeAlpha);
         // §11.3.5: a name or an array of names, first recognised one wins (#2230).
         if (gsDict.ContainsKey("BM"))
-            _state.BlendMode = ColorSpaces.PdfBlendModes.FromObject(gsDict.GetOptional("BM"), _page?.Document);
+            _state.BlendMode = Excise.Objects.ColorSpaces.PdfBlendModes.FromObject(gsDict.GetOptional("BM"), _page?.Document);
         if (gsDict.ContainsKey("AIS")) _state.AlphaIsShape = gsDict.ResolveBool(_page?.Document, "AIS", _state.AlphaIsShape);
         // Table 58: /OP sets both flags when the same dictionary has no /op; /OPM persists.
         if (gsDict.ContainsKey("OP"))
@@ -323,7 +321,7 @@ partial class ContentStreamWalker
             _state.TransferFunction = Resolve(transfer) is { } function and (PdfDictionary or PdfArray) ? function : null;
         // §8.4.5 Table 58 /RI: the same parameter the `ri` operator sets (#2224).
         if (gsDict.ResolveName(_page?.Document, "RI") is { } ri)
-            _state.RenderingIntent = ColorSpaces.PdfRenderingIntents.FromName(ri);
+            _state.RenderingIntent = Excise.Objects.ColorSpaces.PdfRenderingIntents.FromName(ri);
 
         // §8.4.5 Table 58: /Font [ <font-ref> <size> ] sets exactly the two text
         // state parameters `Tf` sets. SkiaRenderer implemented it and NEITHER
@@ -369,13 +367,13 @@ partial class ContentStreamWalker
     /// so the same font hits.
     /// </summary>
     internal readonly record struct FontState(
-        Fonts.GlyphUnicodeDecoder Decoder,
+        Excise.Fonts.GlyphUnicodeDecoder Decoder,
         bool Is2ByteFont,
         bool IsCidFont,
         PdfDictionary? CidFontDict,
-        Fonts.CidFontWidths? CidMetrics,
+        Excise.Fonts.CidFontWidths? CidMetrics,
         bool IsVerticalWriting,
-        Fonts.CidCMap? RegisteredEncodingCMap,
+        Excise.Fonts.CidCMap? RegisteredEncodingCMap,
         IReadOnlyDictionary<int, string>? RegisteredCidToUnicode);
 
 
@@ -427,7 +425,7 @@ partial class ContentStreamWalker
     {
         if (_page == null) return;
 
-        _decoder = Fonts.GlyphUnicodeDecoder.None;
+        _decoder = Excise.Fonts.GlyphUnicodeDecoder.None;
         _is2ByteFont = false;
         _isCidFont = false;
         _cidFontDict = null;
@@ -452,7 +450,7 @@ partial class ContentStreamWalker
             if (_is2ByteFont)
             {
                 var encObj = _page.Document.Resolve(_currentFont.GetOptional("Encoding") ?? PdfNull.Instance);
-                (_registeredEncodingCMap, _isVerticalWriting) = Fonts.Type0EncodingCMap.Resolve(encObj);
+                (_registeredEncodingCMap, _isVerticalWriting) = Excise.Fonts.Type0EncodingCMap.Resolve(encObj);
 
                 // Type0 font: load descendant CID font. /DescendantFonts is an
                 // INDIRECT REFERENCE in real producers' output, so it must be
@@ -499,24 +497,24 @@ partial class ContentStreamWalker
     /// stream that re-selects the same /Font on every text block does not
     /// re-parse its CMaps and embedded program each time.
     /// </summary>
-    private Fonts.GlyphUnicodeDecoder GetDecoder(PdfDictionary? font)
+    private Excise.Fonts.GlyphUnicodeDecoder GetDecoder(PdfDictionary? font)
     {
         if (font == null || _page == null)
-            return Fonts.GlyphUnicodeDecoder.None;
+            return Excise.Fonts.GlyphUnicodeDecoder.None;
         if (_fonts.Decoders.TryGetValue(font, out var cached))
             return cached;
-        var decoder = Fonts.GlyphUnicodeDecoder.Build(_page.Document.Resolve, font);
+        var decoder = Excise.Fonts.GlyphUnicodeDecoder.Build(_page.Document.Resolve, font);
         _fonts.DecoderBuilds++;
         _fonts.Decoders[font] = decoder;
         return decoder;
     }
 
     /// <summary>The font's effective encoding (#2210), cached per /Font like the decoder.</summary>
-    private Fonts.SimpleFontEncoding? GetSimpleEncoding(PdfDictionary font)
+    private Excise.Fonts.SimpleFontEncoding? GetSimpleEncoding(PdfDictionary font)
     {
         if (_fonts.SimpleEncodings.TryGetValue(font, out var cached))
             return cached;
-        var encoding = Fonts.SimpleFontEncoding.Build(
+        var encoding = Excise.Fonts.SimpleFontEncoding.Build(
             _page != null ? _page.Document.Resolve : static o => o, font);
         _fonts.SimpleEncodings[font] = encoding;
         return encoding;
@@ -535,18 +533,18 @@ partial class ContentStreamWalker
     {
         if (_currentFont == null || _page == null) return null;
         return _page.Document.Resolve(_currentFont.GetOptional("Encoding") ?? PdfNull.Instance)
-            is PdfName encName ? Fonts.PredefinedCMapProvider.GetOrderingForEncodingCMap(encName.Value) : null;
+            is PdfName encName ? Excise.Fonts.PredefinedCMapProvider.GetOrderingForEncodingCMap(encName.Value) : null;
     }
 
     private string? GetToUnicodeRegisteredOrdering()
     {
         if (_currentFont == null || _page == null) return null;
         return _page.Document.Resolve(_currentFont.GetOptional("ToUnicode") ?? PdfNull.Instance)
-            is PdfName name ? Fonts.PredefinedCMapProvider.GetOrderingForEncodingCMap(name.Value) : null;
+            is PdfName name ? Excise.Fonts.PredefinedCMapProvider.GetOrderingForEncodingCMap(name.Value) : null;
     }
 
     private static IReadOnlyDictionary<int, string>? TryLoadOrderingMap(string? ordering)
-        => ordering == null ? null : Fonts.PredefinedCMapProvider.TryGetCidToUnicodeMap(ordering);
+        => ordering == null ? null : Excise.Fonts.PredefinedCMapProvider.TryGetCidToUnicodeMap(ordering);
 
     private void ParseCidWidths()
     {
@@ -558,7 +556,7 @@ partial class ContentStreamWalker
             _cidMetrics = cached;
             return;
         }
-        _cidMetrics = Fonts.CidFontWidths.Parse(
+        _cidMetrics = Excise.Fonts.CidFontWidths.Parse(
             _cidFontDict,
             _page != null ? _page.Document.Resolve : null);
         _fonts.CidMetrics[_cidFontDict] = _cidMetrics;
@@ -587,7 +585,7 @@ partial class ContentStreamWalker
                     ? _page.Document.Resolve(fontDescriptor.GetOptional("FontFile2") ?? PdfNull.Instance)
                     : fontDescriptor.GetOptional("FontFile2");
                 if (ffObj is PdfStream ff)
-                    ttf = Fonts.TrueTypeFontFile.Parse(ff.DecodedData);
+                    ttf = Excise.Fonts.TrueTypeFontFile.Parse(ff.DecodedData);
             }
             // An unparseable program means no embedded advance, as the summary says.
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { ttf = null; }
@@ -629,7 +627,7 @@ partial class ContentStreamWalker
                     ? _page.Document.Resolve(fontDescriptor.GetOptional("FontFile3") ?? PdfNull.Instance)
                     : fontDescriptor.GetOptional("FontFile3");
                 if (ffObj is PdfStream ff)
-                    cff = Fonts.CffParser.Parse(ff.DecodedData);
+                    cff = Excise.Fonts.CffParser.Parse(ff.DecodedData);
             }
             // An unparseable program means no embedded advance, as the summary says.
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { cff = null; }
@@ -659,7 +657,7 @@ partial class ContentStreamWalker
         if (uni.Length != (cp > 0xFFFF ? 2 : 1)) return 0;
 
         var gid = 0;
-        var name = Fonts.AdobeGlyphList.ToGlyphName(cp);
+        var name = Excise.Fonts.AdobeGlyphList.ToGlyphName(cp);
         if (name != null) cff.GlyphNameToIndex.TryGetValue(name, out gid);
         if (gid == 0 && cp <= 0xFFFF) cff.GlyphNameToIndex.TryGetValue($"uni{cp:X4}", out gid);
         if (gid == 0) return 0; // gid 0 is .notdef — treat as a miss.
@@ -785,7 +783,7 @@ partial class ContentStreamWalker
     /// The /BaseFont whose standard-14 metrics price a simple font with no
     /// /Widths: its own name when it is one of the 14 or carries a font
     /// program, else the face a reader substitutes for it
-    /// (<see cref="Fonts.SubstituteStandardFace"/>). Cached per font dictionary.
+    /// (<see cref="Excise.Fonts.SubstituteStandardFace"/>). Cached per font dictionary.
     /// </summary>
     private string? MetricsBaseFont(PdfDictionary font, PdfDictionary? descriptor)
     {
@@ -795,11 +793,11 @@ partial class ContentStreamWalker
         var baseFont = font.ResolveName(_page?.Document, "BaseFont");
         var name = baseFont;
         if (baseFont != null
-            && !Fonts.SimpleFontWidths.HasStandardMetrics(baseFont)
+            && !Excise.Fonts.SimpleFontWidths.HasStandardMetrics(baseFont)
             && font.ResolveName(_page?.Document, "Subtype") != "Type3"
             && (descriptor == null || !HasFontProgram(descriptor)))
         {
-            name = Fonts.SubstituteStandardFace.For(
+            name = Excise.Fonts.SubstituteStandardFace.For(
                 baseFont, descriptor, _page != null ? _page.Document.Resolve : static o => o);
         }
 
@@ -825,13 +823,13 @@ partial class ContentStreamWalker
         get
         {
             if (_is2ByteFont) return true;
-            if (_currentFont == null) return Fonts.SimpleFontWidths.HasStandardMetrics(_fontName ?? "");
+            if (_currentFont == null) return Excise.Fonts.SimpleFontWidths.HasStandardMetrics(_fontName ?? "");
             if (_currentFont.GetOptional("Widths") is not null and not PdfNull) return true;
             var descriptor = _page != null
                 ? _currentFont.ResolveDictionary(_page.Document, "FontDescriptor")
                 : _currentFont.GetDirectDictionaryOrNull("FontDescriptor");
             if (descriptor != null && HasFontProgram(descriptor)) return true;
-            return Fonts.SimpleFontWidths.HasStandardMetrics(_currentFont.ResolveName(_page?.Document, "BaseFont"));
+            return Excise.Fonts.SimpleFontWidths.HasStandardMetrics(_currentFont.ResolveName(_page?.Document, "BaseFont"));
         }
     }
 
@@ -850,7 +848,7 @@ partial class ContentStreamWalker
         {
             _type3LeadingWx ??= new Dictionary<PdfStream, double?>(ReferenceEqualityComparer.Instance);
             if (!_type3LeadingWx.TryGetValue(charProc, out var wx))
-                _type3LeadingWx[charProc] = wx = Fonts.Type3GlyphWidths.LeadingWx(charProc, _page, _cancellationToken);
+                _type3LeadingWx[charProc] = wx = Excise.Content.Type3GlyphWidths.LeadingWx(charProc, _page, _cancellationToken);
             if (wx is { } advance)
                 return advance;
         }
@@ -865,7 +863,7 @@ partial class ContentStreamWalker
     {
         // Type 0 / CIDFont: /W with the /DW fallback (§9.7.4.3).
         if (_is2ByteFont)
-            return _cidMetrics?.GetWidth(charCode) ?? Fonts.CidFontWidths.SpecDefaultWidth;
+            return _cidMetrics?.GetWidth(charCode) ?? Excise.Fonts.CidFontWidths.SpecDefaultWidth;
 
         if (_currentFont != null)
         {
@@ -949,7 +947,7 @@ partial class ContentStreamWalker
             // the renderer's width table (#2216). A non-embedded font that is
             // not one of the 14 is priced by the face readers substitute for
             // it, not a flat 600 (SubstituteStandardFace).
-            return Fonts.SimpleFontWidths.WithoutWidthsArray(
+            return Excise.Fonts.SimpleFontWidths.WithoutWidthsArray(
                 MetricsBaseFont(_currentFont, fontDescriptor),
                 fontDescriptor?.ResolveNumber(_page?.Document, "MissingWidth", 0) ?? 0,
                 GetSimpleEncoding(_currentFont),
@@ -959,8 +957,8 @@ partial class ContentStreamWalker
         // #2435: a Tf name in no /Resources (form-field appearances with an empty
         // /Resources often say /Helvetica 12 Tf). The renderer draws the named
         // standard-14 face for such a name, so price it by that face's metrics.
-        if (Fonts.SimpleFontWidths.HasStandardMetrics(_fontName ?? ""))
-            return Fonts.SimpleFontWidths.WithoutWidthsArray(_fontName ?? "", 0, null, charCode);
+        if (Excise.Fonts.SimpleFontWidths.HasStandardMetrics(_fontName ?? ""))
+            return Excise.Fonts.SimpleFontWidths.WithoutWidthsArray(_fontName ?? "", 0, null, charCode);
 
         return 600; // Default width
     }

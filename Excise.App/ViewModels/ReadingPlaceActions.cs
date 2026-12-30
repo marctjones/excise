@@ -89,7 +89,7 @@ internal sealed class ReadingPlaceActions
             _logger.LogDebug("Document state saved for {FilePath}: Zoom={Zoom}, Page={Page}",
                 _document.WorkingPath, _navigation.ZoomLevel, _navigation.CurrentPageIndex);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Failed to save document state");
         }

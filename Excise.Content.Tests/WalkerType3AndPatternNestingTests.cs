@@ -5,15 +5,13 @@ using System.IO;
 using System.Linq;
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// #2386 step 5 groundwork: <see cref="ContentStreamWalker"/> walks a Type 3

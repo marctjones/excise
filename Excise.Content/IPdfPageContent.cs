@@ -1,9 +1,7 @@
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>
 /// A page as the readers of its content see it: what the operators in it can name, and what the file says about

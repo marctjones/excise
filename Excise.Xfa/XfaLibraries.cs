@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Excise.XfaJavaScript;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// The form's own JavaScript functions and variables (#2878): each <c>variables</c> element's <c>script</c>, by where it

@@ -1,7 +1,7 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// A simple font's effective encoding: character code to glyph name, ISO 32000-2

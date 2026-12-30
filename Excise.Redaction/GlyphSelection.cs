@@ -1,11 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Content;
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Text;
+using Excise.Content;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// A text-showing operator with glyphs to remove: where it is in the stream, the letters it

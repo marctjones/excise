@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text.Search;
 
 /// <summary>Where a match is on its page, to tell whether two matches are the same word.</summary>
 internal static class MatchPlace

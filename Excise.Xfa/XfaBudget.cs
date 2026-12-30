@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Raised when an XFA form cannot be laid out: malformed, unsupported in a way

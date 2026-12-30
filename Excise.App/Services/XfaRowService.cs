@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Excise.App.Models;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
+using Excise.Xfa;
 
 namespace Excise.App.Services;
 

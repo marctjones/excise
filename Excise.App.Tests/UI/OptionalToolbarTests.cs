@@ -13,7 +13,6 @@ using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Views;
-using Excise.Core.Document;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

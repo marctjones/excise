@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>A layer, or a set of layers, that is off on screen, with the content seen in it so far.</summary>
 internal sealed class HiddenLayer(string name, bool prints)

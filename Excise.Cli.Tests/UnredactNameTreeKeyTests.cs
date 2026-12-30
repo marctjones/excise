@@ -2,8 +2,8 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
+using Excise.Unredact;
 using Xunit;
 
 namespace Excise.Cli.Tests;

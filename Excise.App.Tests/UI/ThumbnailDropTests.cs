@@ -16,6 +16,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
+using Excise.App.Controls;
 using Excise.TestSupport;
 using Moq;
 using SkiaSharp;
@@ -291,7 +292,7 @@ public class ThumbnailDropTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(path);
         string Order() => string.Concat(Enumerable.Range(1, 5).Select(p =>
-            (char)('A' - '1' + new Excise.Core.Text.TextExtractor(vm.PdfCoreDocument!.GetPage(p)).ExtractText()["Page ".Length])));
+            (char)('A' - '1' + new Excise.Content.Text.TextExtractor(vm.PdfCoreDocument!.GetPage(p)).ExtractText()["Page ".Length])));
 
         await vm.PageOrganization.MovePagesToAsync(pages, gap);
 
@@ -341,7 +342,7 @@ public class ThumbnailDropTests : IDisposable
 
     private static string Order(MainWindowViewModel vm) =>
         string.Join(",", Enumerable.Range(1, vm.TotalPages).Select(p =>
-            new Excise.Core.Text.TextExtractor(vm.PdfCoreDocument!.GetPage(p)).ExtractText().Split('\n')[0].Split(' ')[1]));
+            new Excise.Content.Text.TextExtractor(vm.PdfCoreDocument!.GetPage(p)).ExtractText().Split('\n')[0].Split(' ')[1]));
 
     private static void Hold(MainWindow window, Point at) => window.MouseMove(at, RawInputModifiers.LeftMouseButton);
 
@@ -442,7 +443,7 @@ public class ThumbnailDropTests : IDisposable
         var height = vm.PdfCoreDocument!.GetPage(1).Height;
         vm.RedactionWorkflow.MarkArea(
             Excise.Core.Document.PdfPageRect.FromContentPoints(
-                1, new Excise.Core.Primitives.PdfRectangle(90, height - 215, 410, height - 180)), "Secret on Page 1");
+                1, new Excise.Objects.Primitives.PdfRectangle(90, height - 215, 410, height - 180)), "Secret on Page 1");
         var draggedOut = false;
         window.ThumbnailsPanel.PagesDrag.RunAsync = (_, _, _) =>
         {

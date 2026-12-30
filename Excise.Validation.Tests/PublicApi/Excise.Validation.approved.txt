@@ -1,4 +1,4 @@
-namespace Excise.Core.Validation
+namespace Excise.Validation
 {
     public enum ConformanceStandard
     {
@@ -8,11 +8,11 @@ namespace Excise.Core.Validation
     }
     public static class PdfAStructuralValidator
     {
-        public static Excise.Core.Validation.ValidationReport Validate(Excise.Core.Document.PdfDocument document, Excise.Core.Authoring.PdfAConformance conformance) { }
+        public static Excise.Validation.ValidationReport Validate(Excise.Core.Document.PdfDocument document, Excise.Core.Document.PdfAConformance conformance) { }
     }
     public static class PdfUaValidator
     {
-        public static Excise.Core.Validation.ValidationReport Validate(Excise.Core.Document.PdfDocument document) { }
+        public static Excise.Validation.ValidationReport Validate(Excise.Core.Document.PdfDocument document) { }
     }
     public enum RuleSeverity
     {
@@ -29,25 +29,25 @@ namespace Excise.Core.Validation
     }
     public sealed class ValidationReport
     {
-        public ValidationReport(Excise.Core.Validation.ConformanceStandard standard, System.Collections.Generic.IReadOnlyList<Excise.Core.Validation.ValidationResult> results, System.Collections.Generic.IReadOnlyList<string> uncoveredCheckpoints) { }
+        public ValidationReport(Excise.Validation.ConformanceStandard standard, System.Collections.Generic.IReadOnlyList<Excise.Validation.ValidationResult> results, System.Collections.Generic.IReadOnlyList<string> uncoveredCheckpoints) { }
         public bool CheckedSubsetConformant { get; }
-        public System.Collections.Generic.IEnumerable<Excise.Core.Validation.ValidationResult> Errors { get; }
-        public System.Collections.Generic.IEnumerable<Excise.Core.Validation.ValidationResult> Failures { get; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Validation.ValidationResult> Results { get; }
-        public Excise.Core.Validation.ConformanceStandard Standard { get; }
+        public System.Collections.Generic.IEnumerable<Excise.Validation.ValidationResult> Errors { get; }
+        public System.Collections.Generic.IEnumerable<Excise.Validation.ValidationResult> Failures { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Validation.ValidationResult> Results { get; }
+        public Excise.Validation.ConformanceStandard Standard { get; }
         public System.Collections.Generic.IReadOnlyList<string> UncoveredCheckpoints { get; }
-        public System.Collections.Generic.IEnumerable<Excise.Core.Validation.ValidationResult> Warnings { get; }
+        public System.Collections.Generic.IEnumerable<Excise.Validation.ValidationResult> Warnings { get; }
         public override string ToString() { }
     }
     public sealed class ValidationResult
     {
-        public ValidationResult(string ruleId, string description, Excise.Core.Validation.RuleSeverity severity, Excise.Core.Validation.RuleStatus status, string? location = null, string? reference = null) { }
+        public ValidationResult(string ruleId, string description, Excise.Validation.RuleSeverity severity, Excise.Validation.RuleStatus status, string? location = null, string? reference = null) { }
         public string Description { get; }
         public string? Location { get; }
         public string? Reference { get; }
         public string RuleId { get; }
-        public Excise.Core.Validation.RuleSeverity Severity { get; }
-        public Excise.Core.Validation.RuleStatus Status { get; }
+        public Excise.Validation.RuleSeverity Severity { get; }
+        public Excise.Validation.RuleStatus Status { get; }
         public override string ToString() { }
     }
 }

@@ -1,9 +1,11 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.Redaction.HiddenContent;
 
 /// <summary>
 /// Removes chosen hidden page and form content. Runs first, because it goes

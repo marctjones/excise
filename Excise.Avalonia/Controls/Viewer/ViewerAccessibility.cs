@@ -1,11 +1,13 @@
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
+using Excise.Core.Localization;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
 
 namespace Excise.Avalonia.Controls;
 
@@ -693,7 +695,7 @@ internal sealed class ViewerAccessibility
                 return null;
             return _viewer.ContinuousPart.PageRectToSlot(page, rect).TransformToAABB(transform);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -819,7 +821,7 @@ internal sealed class ViewerAccessibility
             _a11yLinks = BuildAccessibleLinks(doc, page, links, annots);
             _a11yComments = commentsShown ? BuildAccessibleComments(annots) : Array.Empty<AccessibleComment>();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // A malformed annotation must never take down the viewer; the
             // accessibility tree degrades to the page text.

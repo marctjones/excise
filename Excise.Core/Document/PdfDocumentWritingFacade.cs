@@ -1,8 +1,8 @@
 using System.Text;
-using Excise.Core.IO;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
 using Excise.Core.Writing;
+using Excise.Objects.Encryption;
+using Excise.Objects.IO;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 

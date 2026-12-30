@@ -1,7 +1,6 @@
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Signature blocks that stand next to each other (#2926), as at the end of EU acts and contracts. The selected text

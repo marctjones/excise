@@ -1,6 +1,6 @@
-using Excise.Core.IO;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -69,7 +69,7 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
         => _objectStore.TakeObjects(other._objectStore, first, end);
 
     /// <inheritdoc cref="PdfDocumentObjectStore.Parts"/>
-    internal Writing.PdfFileInParts? Parts
+    internal Excise.Core.Writing.PdfFileInParts? Parts
     {
         get => _objectStore.Parts;
         set => _objectStore.Parts = value;
@@ -112,10 +112,10 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
 
     internal int ObjectTableChanges => _objectStore.ObjectTableChanges;
 
-    internal PdfReference GetOrAddDrawnImage(Graphics.PdfImage image)
+    internal PdfReference GetOrAddDrawnImage(Excise.Core.Graphics.PdfImage image)
         => _authoring.GetOrAddDrawnImage(image);
 
-    /// <summary>The image drawn before with this <see cref="Graphics.PdfImage.Identity"/>; null when there is none, or it was edited since.</summary>
+    /// <summary>The image drawn before with this <see cref="Excise.Core.Graphics.PdfImage.Identity"/>; null when there is none, or it was edited since.</summary>
     internal PdfReference? FindDrawnImage(string identity)
         => _authoring.FindDrawnImage(identity);
 
@@ -249,7 +249,7 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
     /// <summary>
     /// The document's decoded <c>/P</c> permission flags (ISO 32000-2
     /// Table 22) — issue #642. Always non-null:
-    /// <see cref="Excise.Core.Encryption.PdfPermissions.AllAllowed"/> for
+    /// <see cref="Excise.Objects.Encryption.PdfPermissions.AllAllowed"/> for
     /// unencrypted documents (an unencrypted document genuinely has no
     /// restrictions, and callers at the action layer shouldn't have to
     /// null-check), and the decoded <c>/P</c> value for encrypted ones.
@@ -259,11 +259,11 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
     ///
     /// This is the raw document policy; enforcement points should consult
     /// <see cref="EffectivePermissions"/>, which additionally accounts for
-    /// owner-password authority. See <see cref="Excise.Core.Encryption.PdfPermissions"/>
+    /// owner-password authority. See <see cref="Excise.Objects.Encryption.PdfPermissions"/>
     /// for the full enforcement policy (action-layer only, accessibility
     /// carve-out, explicit overrides).
     /// </summary>
-    public Excise.Core.Encryption.PdfPermissions Permissions { get; }
+    public Excise.Objects.Encryption.PdfPermissions Permissions { get; }
 
     /// <summary>
     /// Whether the document was opened with the OWNER password. Per spec
@@ -276,13 +276,13 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
     /// <summary>
     /// The permissions that apply to THIS open of the document: the
     /// decoded <see cref="Permissions"/> for a user-password open, or
-    /// <see cref="Excise.Core.Encryption.PdfPermissions.AllAllowed"/> when the
+    /// <see cref="Excise.Objects.Encryption.PdfPermissions.AllAllowed"/> when the
     /// document is unencrypted or was opened with the owner password.
     /// GUI/CLI/scripting enforcement points consult this, not
     /// <see cref="Permissions"/>.
     /// </summary>
-    public Excise.Core.Encryption.PdfPermissions EffectivePermissions =>
-        OpenedWithOwnerPassword ? Excise.Core.Encryption.PdfPermissions.AllAllowed : Permissions;
+    public Excise.Objects.Encryption.PdfPermissions EffectivePermissions =>
+        OpenedWithOwnerPassword ? Excise.Objects.Encryption.PdfPermissions.AllAllowed : Permissions;
 
     /// <summary>
     /// Information dictionary (metadata). Publicly read-only; created on demand
@@ -722,7 +722,7 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
     /// true</c>), so area-redacting a PDF/A file always produced a file that was
     /// no longer PDF/A — silently, in the core feature, and only discoverable by
     /// validating it later. On a PDF/A-1 input it cost conformance twice over:
-    /// <see cref="Writing.PdfDocumentWriter"/> decides whether to write object
+    /// <see cref="Excise.Core.Writing.PdfDocumentWriter"/> decides whether to write object
     /// streams (which PDF/A-1 forbids) by reading <c>pdfaid:part</c> back out of
     /// that same packet.</para>
     ///
@@ -730,7 +730,7 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
     /// carrier: a redacted name can sit in <c>dc:title</c>, <c>dc:description</c>
     /// or a schema we have never heard of (#608). So the packet still goes; what
     /// replaces it is an identification-ONLY packet built from at most three
-    /// pattern-validated tokens (<see cref="Document.PdfAIdentityXmp"/>).
+    /// pattern-validated tokens (<see cref="Excise.Core.Document.PdfAIdentityXmp"/>).
     /// Nothing else is carried over, so this cannot reintroduce redacted text —
     /// it is the wholesale strip plus a claim, not a selective scrub.</para>
     ///

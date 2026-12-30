@@ -22,7 +22,7 @@ namespace Excise.App.Tests.Unit;
 /// </summary>
 public class MvvmLayeringTests
 {
-    private static readonly Assembly App = typeof(Excise.App.Services.PdfDocumentService).Assembly;
+    private static readonly System.Reflection.Assembly App = typeof(Excise.App.Services.PdfDocumentService).Assembly;
 
     /// <summary>
     /// Avalonia namespaces a view model must not touch. Media (brushes, colours) and

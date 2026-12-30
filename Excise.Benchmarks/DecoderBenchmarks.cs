@@ -1,7 +1,7 @@
 using BenchmarkDotNet.Attributes;
 using BitMiracle.LibJpeg.Classic;
-using Excise.Core.Filters;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 
 namespace Excise.Benchmarks;
 

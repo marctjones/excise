@@ -21,7 +21,6 @@ using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
-using Excise.Core.Document;
 
 namespace Excise.App.SingleView;
 

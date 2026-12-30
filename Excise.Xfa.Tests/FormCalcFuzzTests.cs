@@ -2,11 +2,11 @@ using System.Diagnostics;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
-using Excise.Core.Xfa.FormCalc;
+using Excise.TestSupport;
+using Excise.Xfa.FormCalc;
 using Xunit;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// Deterministic fuzzing of the FormCalc lexer, parser and interpreter (#1570): seeded random programs,

@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
+using Excise.Objects;
+using Excise.Objects.Localization;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>
 /// Whether the signer certificate chains to a trusted root. Kept separate from

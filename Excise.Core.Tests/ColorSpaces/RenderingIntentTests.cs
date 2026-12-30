@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 

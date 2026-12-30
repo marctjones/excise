@@ -1,7 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Tests.Visual;
 using SkiaSharp;
 using Xunit;

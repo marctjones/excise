@@ -1,9 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Fonts;
 using Excise.Core.Graphics;
 using Xunit;
 
-namespace Excise.Core.Tests.Graphics;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// <see cref="PdfFont.MeasureWidth"/> for a standard-14 face must be the face's

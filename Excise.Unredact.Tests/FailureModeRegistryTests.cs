@@ -5,11 +5,10 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using AwesomeAssertions;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1592 — gates <c>tests/unredaction-failure-modes.json</c>, the matrix of

@@ -1,4 +1,6 @@
-namespace Excise.Core.Text;
+using Excise.Objects.Primitives;
+
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Finds the columns of tables that only have lines across: one above the headings, one below them and one at the foot,

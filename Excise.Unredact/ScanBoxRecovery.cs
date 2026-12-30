@@ -1,7 +1,9 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.HiddenContent;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// The words that a scan's searchable text still holds although they are blacked out in its picture. The box is
@@ -46,6 +48,6 @@ internal static class ScanBoxRecovery
             onIncomplete(RecoveryIncomplete.Pages(unreadable, "could not be drawn"));
     }
 
-    private static bool IsSideways(Text.Word word) =>
+    private static bool IsSideways(Excise.Content.Text.Word word) =>
         word.Letters.Count > 0 && Math.Abs(Math.Sin(word.Letters[0].BaselineAngle)) > Math.Sqrt(0.5);
 }

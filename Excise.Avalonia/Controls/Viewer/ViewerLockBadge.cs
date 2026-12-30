@@ -8,6 +8,8 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Excise.Core.Document;
+using Excise.Core.Localization;
+using Excise.Objects.Primitives;
 
 namespace Excise.Avalonia.Controls;
 

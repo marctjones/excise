@@ -1,5 +1,5 @@
 using System.Globalization;
-using Excise.Core.Fonts;
+using Excise.Fonts;
 
 namespace Excise.Rendering;
 
@@ -21,7 +21,7 @@ internal static class AdobeGlyphList
     /// </remarks>
     public static bool TryGetName(char unicode, out string glyphName)
     {
-        glyphName = Excise.Core.Fonts.AdobeGlyphList.ToGlyphName(unicode)
+        glyphName = Excise.Fonts.AdobeGlyphList.ToGlyphName(unicode)
             ?? (unicode >= 0x20 ? "uni" + ((int)unicode).ToString("X4", CultureInfo.InvariantCulture) : string.Empty);
         return glyphName.Length > 0;
     }

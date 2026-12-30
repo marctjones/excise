@@ -1,6 +1,7 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// How a redaction residue's per-character width is handled (#1187 surface for
@@ -173,7 +174,7 @@ public sealed record RedactionOptions
     /// </summary>
     /// <remarks>
     /// <para>The GUI search finds these spellings by default with the same rule
-    /// (<see cref="Excise.Core.Text.SeparatorMatching"/>); what search shows,
+    /// (<see cref="Excise.Content.Text.SeparatorMatching"/>); what search shows,
     /// redaction must remove. Matching more spellings only removes more, so on is
     /// the safe default. Applies to page content and to every carrier scrubbed by
     /// term, together (#896). A term with no separator (<c>opensource</c>,
@@ -202,7 +203,7 @@ public sealed record RedactionOptions
     /// scripts, Thai, Japanese and Korean are part of the letter and always match
     /// exactly; Hebrew points and Arabic vowel marks are ignored whatever this says
     /// (#725). The GUI search finds the same spellings by default with the same rule
-    /// (<see cref="Excise.Core.Text.MatchingKey"/>); what search shows, redaction must
+    /// (<see cref="Excise.Content.Text.MatchingKey"/>); what search shows, redaction must
     /// remove, and matching more spellings only removes more, so on is the safe
     /// default. Applies to page content and to every carrier scrubbed by term,
     /// together (#896).</para>
@@ -231,9 +232,9 @@ public sealed record RedactionOptions
     /// The rules a term is matched by: <see cref="CaseSensitive"/>, <see cref="WholeWord"/>, <see cref="MatchHyphenAsSpace"/>,
     /// <see cref="MatchClosedCompounds"/>, <see cref="IgnoreAccents"/> and <see cref="MatchWordForms"/>.
     /// </summary>
-    internal Excise.Core.Text.MatchRules Rules => new(
+    internal Excise.Content.Text.MatchRules Rules => new(
         CaseSensitive, WholeWord,
-        new Excise.Core.Text.SeparatorMatching(MatchHyphenAsSpace, MatchClosedCompounds, IgnoreAccents, WordForms: MatchWordForms));
+        new Excise.Content.Text.SeparatorMatching(MatchHyphenAsSpace, MatchClosedCompounds, IgnoreAccents, WordForms: MatchWordForms));
 
     /// <summary><paramref name="term"/> under <see cref="Rules"/>.</summary>
     internal TermQuery QueryFor(string term) => new(term, Rules);
@@ -285,15 +286,15 @@ public sealed record RedactionOptions
     public bool ScrubDocumentCarriers { get; init; } = true;
 
     /// <summary>Which document-level text carriers the term scrub touches
-    /// (#1188). Default <see cref="Redaction.RedactionCarriers.All"/> — the safe
+    /// (#1188). Default <see cref="Excise.Redaction.RedactionCarriers.All"/> — the safe
     /// choice; disabling a carrier can leave the term in the document (turn one
     /// off only for the #1169 reveal-risk case). Enforced by: Core.</summary>
-    public Redaction.RedactionCarriers Carriers { get; init; }
-        = Redaction.RedactionCarriers.All;
+    public Excise.Redaction.RedactionCarriers Carriers { get; init; }
+        = Excise.Redaction.RedactionCarriers.All;
 
     /// <summary>
     /// HOW each in-scope carrier is scrubbed (#1188/#1169): cut the term out
-    /// (<see cref="Redaction.CarrierScrubMode.Strip"/>), drop the whole value it
+    /// (<see cref="Excise.Redaction.CarrierScrubMode.Strip"/>), drop the whole value it
     /// was found in, or change nothing and report the hit. By default link
     /// addresses, internal names and scripts go whole and the rest is cut.
     /// Enforced by: Core.
@@ -302,11 +303,11 @@ public sealed record RedactionOptions
     /// ⚠️ Orthogonal to <see cref="Carriers"/>: that says WHETHER a carrier is
     /// looked at, this says what happens when the term is there. A carrier that
     /// is off is not examined at all; a carrier set to
-    /// <see cref="Redaction.CarrierScrubMode.ReportOnly"/> is examined, still
+    /// <see cref="Excise.Redaction.CarrierScrubMode.ReportOnly"/> is examined, still
     /// holds the term, and says so in <see cref="RedactionReport.Carriers"/>.
     /// </remarks>
-    public Redaction.CarrierScrubPolicy CarrierPolicy { get; init; }
-        = Redaction.CarrierScrubPolicy.Default;
+    public Excise.Redaction.CarrierScrubPolicy CarrierPolicy { get; init; }
+        = Excise.Redaction.CarrierScrubPolicy.Default;
 
     /// <summary>
     /// Keep the document's embedded files instead of removing them. Default
@@ -522,9 +523,9 @@ public sealed record RedactionOptions
     /// width closed (<see cref="WidthPolicy.FixedMarker"/>: the line reflows).
     /// </summary>
     /// <remarks>
-    /// The <see cref="CarrierPolicy"/> is <see cref="Redaction.CarrierScrubMode.RemoveWhole"/>
+    /// The <see cref="CarrierPolicy"/> is <see cref="Excise.Redaction.CarrierScrubMode.RemoveWhole"/>
     /// on the carriers that are KEPT under Standard, and left at
-    /// <see cref="Redaction.CarrierScrubMode.Strip"/> on the rest: <c>/Info</c>,
+    /// <see cref="Excise.Redaction.CarrierScrubMode.Strip"/> on the rest: <c>/Info</c>,
     /// XMP, JavaScript, embedded files and XFA are removed wholesale by the
     /// flags above, so asking for RemoveWhole there would only produce refusal
     /// rows (the XFA carrier refuses it by design) about carriers that are
@@ -542,19 +543,19 @@ public sealed record RedactionOptions
         RemoveFieldNames = true,
         FlattenInteractiveContent = true,
         EvenOutLetterShifts = true,
-        CarrierPolicy = Redaction.CarrierScrubPolicy.Default.With(
-            Redaction.RedactionCarriers.Outlines
-            | Redaction.RedactionCarriers.Annotations
-            | Redaction.RedactionCarriers.FormFields
-            | Redaction.RedactionCarriers.StructTree
-            | Redaction.RedactionCarriers.ActionUris
-            | Redaction.RedactionCarriers.MarkedContent
-            | Redaction.RedactionCarriers.PageLabels
-            | Redaction.RedactionCarriers.NameTreeKeys
-            | Redaction.RedactionCarriers.Signatures
-            | Redaction.RedactionCarriers.OptionalContent
-            | Redaction.RedactionCarriers.UnexecutedOperands,
-            Redaction.CarrierScrubMode.RemoveWhole),
+        CarrierPolicy = Excise.Redaction.CarrierScrubPolicy.Default.With(
+            Excise.Redaction.RedactionCarriers.Outlines
+            | Excise.Redaction.RedactionCarriers.Annotations
+            | Excise.Redaction.RedactionCarriers.FormFields
+            | Excise.Redaction.RedactionCarriers.StructTree
+            | Excise.Redaction.RedactionCarriers.ActionUris
+            | Excise.Redaction.RedactionCarriers.MarkedContent
+            | Excise.Redaction.RedactionCarriers.PageLabels
+            | Excise.Redaction.RedactionCarriers.NameTreeKeys
+            | Excise.Redaction.RedactionCarriers.Signatures
+            | Excise.Redaction.RedactionCarriers.OptionalContent
+            | Excise.Redaction.RedactionCarriers.UnexecutedOperands,
+            Excise.Redaction.CarrierScrubMode.RemoveWhole),
     };
 
     // #1755: FixedMarker closes the gap the same way CloseGap does (that is

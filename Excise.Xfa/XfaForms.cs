@@ -1,6 +1,6 @@
 using Excise.Core.Document;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>Connects this library to Excise.Core, which works without it.</summary>
 public static class XfaForms

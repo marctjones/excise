@@ -1,12 +1,12 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Tests.Fixtures;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
 namespace Excise.Core.Tests.Graphics;

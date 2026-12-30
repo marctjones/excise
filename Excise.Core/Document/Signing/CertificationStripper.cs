@@ -1,7 +1,6 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Core.Document.Signing;
 
 /// <summary>
 /// Removes a document's certification on save and records what went (#2024; decisions 12 and

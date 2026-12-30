@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Core.Writing;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 namespace Excise.Core.Tests.Parsing;
@@ -390,9 +391,9 @@ public class ObjectStreamResolutionTests
         compressed.Should().NotBeEmpty("fixture must exercise the /ObjStm path");
 
         var ascending = compressed
-            .ToDictionary(n => n, n => Excise.Core.Writing.PdfObjectWriter.Serialize(docAsc.GetObject(n)));
+            .ToDictionary(n => n, n => Excise.Objects.IO.PdfObjectWriter.Serialize(docAsc.GetObject(n)));
         var descending = ((IEnumerable<int>)compressed).Reverse()
-            .ToDictionary(n => n, n => Excise.Core.Writing.PdfObjectWriter.Serialize(docDesc.GetObject(n)));
+            .ToDictionary(n => n, n => Excise.Objects.IO.PdfObjectWriter.Serialize(docDesc.GetObject(n)));
 
         foreach (var n in compressed)
         {
@@ -514,7 +515,7 @@ public class ObjectStreamResolutionTests
         return ms.ToArray();
     }
 
-    private static IReadOnlyDictionary<int, Excise.Core.Parsing.XRefEntry> GetXRef(PdfDocument doc)
+    private static IReadOnlyDictionary<int, Excise.Objects.Parsing.XRefEntry> GetXRef(PdfDocument doc)
     {
         // This test intentionally inspects xref entry kinds. Keep that
         // diagnostic coupling in tests rather than adding a test-only member
@@ -527,6 +528,6 @@ public class ObjectStreamResolutionTests
         var xrefField = store.GetType().GetField("_xref",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("PdfDocumentObjectStore._xref field not found");
-        return (Dictionary<int, Excise.Core.Parsing.XRefEntry>)xrefField.GetValue(store)!;
+        return (Dictionary<int, Excise.Objects.Parsing.XRefEntry>)xrefField.GetValue(store)!;
     }
 }

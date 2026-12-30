@@ -4,14 +4,13 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Excise.Core.IO;
-using Excise.Core.Primitives;
+using Excise.Core.Document;
+using Excise.Objects.Encryption;
+using Excise.Objects.IO;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.Core.Document;
-using Excise.Core.Encryption;
 using Excise.App.Services.Host;
 
 namespace Excise.App.ViewModels;
@@ -151,7 +150,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         {
             return document.GetEmbeddedFiles();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // A malformed name tree must not stop the document opening.
             _logger.LogError(ex, "Failed to read embedded files");
@@ -316,7 +315,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         for (var i = 0; i < files.Count; i++)
         {
             var file = files[i];
-            var displayName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(file.FileName ?? file.Name);
+            var displayName = Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(file.FileName ?? file.Name);
             if (file.Bytes == null)
             {
                 failed.Add(displayName);

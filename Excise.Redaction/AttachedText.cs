@@ -2,9 +2,10 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Cuts the redacted text out of an attached text file as a reader of that file sees it: XML, HTML and JSON

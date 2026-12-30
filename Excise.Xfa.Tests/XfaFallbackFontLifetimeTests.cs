@@ -1,10 +1,9 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
-using Excise.Core.Xfa;
 using Xunit;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #1921: the XFA fallback font (a system font read for CJK/Cyrillic/etc. text base-14 cannot

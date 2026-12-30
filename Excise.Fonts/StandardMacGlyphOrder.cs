@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// The standard Macintosh glyph ordering (the 258-entry order a TrueType

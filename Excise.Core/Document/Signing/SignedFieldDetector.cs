@@ -1,7 +1,6 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Core.Document.Signing;
 
 /// <summary>
 /// Cheap in-memory check for "does this document have a signed /Sig field" --

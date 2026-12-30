@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Images;
 using Excise.Rendering.Paper;
 using Excise.Rendering.Transparency;
@@ -119,7 +120,7 @@ internal partial class RenderContext
         }
     }
 
-    private bool FillImageMaskOnPaper(Excise.Core.Primitives.PdfStream mask, int width, int height)
+    private bool FillImageMaskOnPaper(Excise.Objects.Primitives.PdfStream mask, int width, int height)
     {
         using var square = new SKPath();
         square.AddRect(new SKRect(0, 0, 1, 1));
@@ -178,7 +179,7 @@ internal partial class RenderContext
     private SKRect? CurrentInkBounds(SKPaint paint) =>
         _canvas.IsCollecting && _currentPath != null ? PageCanvas.PaintBounds(_currentPath, paint) : null;
 
-    private void DrawImageOnPaper(Excise.Core.Primitives.PdfStream image, int width, int height, Action draw)
+    private void DrawImageOnPaper(Excise.Objects.Primitives.PdfStream image, int width, int height, Action draw)
     {
         var unitSquare = new SKRect(0, 0, 1, 1);
         // Its own mask overrides the soft mask in force (§11.6.4.3).
@@ -192,7 +193,7 @@ internal partial class RenderContext
         }
 
         // A mask finer than its picture, as in a scan split into layers, sets how sharp the result is.
-        if (image.GetOptional("Mask") is { } value && _page.Document.Resolve(value) is Excise.Core.Primitives.PdfStream mask &&
+        if (image.GetOptional("Mask") is { } value && _page.Document.Resolve(value) is Excise.Objects.Primitives.PdfStream mask &&
             (mask.ResolveInt(_page.Document, "Width", 0) > width || mask.ResolveInt(_page.Document, "Height", 0) > height))
         {
             _canvas.DrawAsPicture(unitSquare, PaperPage.MaxDpi, () =>
@@ -211,7 +212,7 @@ internal partial class RenderContext
     /// or knockout needs the finished page's pixels.
     /// </summary>
     private void DrawGroupOnPaper(
-        Excise.Core.Primitives.PdfStream form, Excise.Core.Primitives.PdfDictionary? group,
+        Excise.Objects.Primitives.PdfStream form, Excise.Objects.Primitives.PdfDictionary? group,
         InvocationCompositing invocation, SKRect? bounds)
     {
         var isSeeThrough = invocation.FillAlpha < 1f;

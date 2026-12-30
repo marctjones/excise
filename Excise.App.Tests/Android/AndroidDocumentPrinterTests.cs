@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Excise.Android;
 using Excise.App.Services.Printing;
 using Microsoft.Extensions.Logging.Abstractions;
+using Excise.App.Tests.Utilities;
 
 namespace Excise.App.Tests.Unit;
 

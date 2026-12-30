@@ -8,7 +8,7 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        Excise.Core.Xfa.XfaForms.Enable();
+        Excise.Xfa.XfaForms.Enable();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

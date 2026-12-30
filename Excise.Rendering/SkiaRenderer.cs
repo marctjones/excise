@@ -1,20 +1,15 @@
 using System.Threading;
 using BitMiracle.LibJpeg.Classic;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Filters;
-using Excise.Core.Filters.Jpx;
-using Excise.Core.Fonts;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Fonts;
 using Excise.Rendering.Images;
 using Excise.Rendering.Paper;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
-using CoreCffParser = Excise.Core.Fonts.CffParser;
+using CoreCffParser = Excise.Fonts.CffParser;
 
 namespace Excise.Rendering;
 
@@ -256,7 +251,7 @@ public partial class SkiaRenderer
             var colorSpace = PdfColorSpace.Parse(colorSpaceObject, document);
             return colorSpace.Type == PdfColorSpaceType.DeviceCMYK;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return false;
         }
@@ -414,11 +409,11 @@ internal partial class RenderContext : IDisposable
     // /F0) in different /Resources scopes — common in widget annotation
     // appearances where each appearance dict's /Resources defines its
     // own /F0. The typefaces are disposed at the end of Render().
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Fonts.EmbeddedFont> _embeddedFonts = new();
+    private readonly Dictionary<Excise.Objects.Primitives.PdfDictionary, Fonts.EmbeddedFont> _embeddedFonts = new();
 
     // The fonts this render has resolved or taken from the kept fonts (#2519),
     // so a font is checked against the cache once per render, not at every Tf.
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Fonts.ResolvedRenderFont> _fontsThisRender =
+    private readonly Dictionary<Excise.Objects.Primitives.PdfDictionary, Fonts.ResolvedRenderFont> _fontsThisRender =
         new(ReferenceEqualityComparer.Instance);
 
     // Substitutes for font names the resources don't have.
@@ -432,7 +427,7 @@ internal partial class RenderContext : IDisposable
     // appearances and nested Form XObjects can't see the fonts and
     // images defined in their own /Resources, so text in /AP /N streams
     // either rendered with wrong fonts or not at all.
-    private readonly Stack<Excise.Core.Primitives.PdfDictionary?> _resourcesStack = new();
+    private readonly Stack<Excise.Objects.Primitives.PdfDictionary?> _resourcesStack = new();
     private readonly ActiveResources _resources;
     private readonly Shadings.ShadingPainter _shadings;
     private readonly Stack<bool> _optionalContentVisibilityStack = new();
@@ -447,11 +442,11 @@ internal partial class RenderContext : IDisposable
     // both readings hide it.
     private readonly Stack<bool> _unscopedVisibilityStack = new();
     private int _unscopedHiddenDepth;
-    private readonly HashSet<Excise.Core.Primitives.PdfStream> _type3GlyphStack = new();
+    private readonly HashSet<Excise.Objects.Primitives.PdfStream> _type3GlyphStack = new();
     // wx metric declared by each CharProc's leading d0/d1 operator, peeked
     // once per stream (see PeekType3CharProcWx). Reference-keyed like the
     // other per-stream caches.
-    private readonly Dictionary<Excise.Core.Primitives.PdfStream, float?> _type3CharProcWx =
+    private readonly Dictionary<Excise.Objects.Primitives.PdfStream, float?> _type3CharProcWx =
         new(ReferenceEqualityComparer.Instance);
     // Device-space accumulator for the painted coverage of the Type 3 glyph
     // currently executing under a clipping text render mode (Tr 4-7, #514).
@@ -987,7 +982,7 @@ internal partial class RenderContext : IDisposable
     /// span, and that must still hold when the group's own bitmap is done. The §14.6
     /// per-stream stack is not shared; the group's content is a stream of its own.
     /// </summary>
-    private void RenderFormInGroupChild(RenderContext child, Excise.Core.Primitives.PdfStream formStream)
+    private void RenderFormInGroupChild(RenderContext child, Excise.Objects.Primitives.PdfStream formStream)
     {
         CopyUnscopedMarkedContent(this, child);
         // The group's own context draws it, but it is still the invoker's walked content
@@ -1039,7 +1034,7 @@ internal partial class RenderContext : IDisposable
         return IsOptionalContentObjectVisible(propertyObject);
     }
 
-    private Excise.Core.Primitives.PdfObject? ResolveMarkedContentPropertyObject(Excise.Core.Primitives.PdfObject propertyObject)
+    private Excise.Objects.Primitives.PdfObject? ResolveMarkedContentPropertyObject(Excise.Objects.Primitives.PdfObject propertyObject)
     {
         if (propertyObject is PdfName propertyName)
             return ResolvePropertyFromActiveResources(propertyName.Value);
@@ -1047,7 +1042,7 @@ internal partial class RenderContext : IDisposable
         return propertyObject;
     }
 
-    private bool IsOptionalContentObjectVisible(Excise.Core.Primitives.PdfObject optionalContentObject)
+    private bool IsOptionalContentObjectVisible(Excise.Objects.Primitives.PdfObject optionalContentObject)
         => OptionalContentVisibility.IsDrawn(_page.Document, optionalContentObject, _options.PrintIntent);
 
     private bool SuppressHiddenOptionalContentPaint(ContentOperatorKind kind)
@@ -1189,16 +1184,16 @@ internal partial class RenderContext : IDisposable
     /// the soft-mask decoder was handed before this was factored out.
     /// </summary>
     private SoftMaskResolution ResolveSoftMask(
-        Excise.Core.Primitives.PdfObject softMaskSource,
-        out Excise.Core.Primitives.PdfObject maskLookupObject,
-        out Excise.Core.Primitives.PdfStream? maskStream,
-        out Excise.Core.Primitives.PdfDictionary? maskDictionary)
+        Excise.Objects.Primitives.PdfObject softMaskSource,
+        out Excise.Objects.Primitives.PdfObject maskLookupObject,
+        out Excise.Objects.Primitives.PdfStream? maskStream,
+        out Excise.Objects.Primitives.PdfDictionary? maskDictionary)
     {
         var resolvedSoftMask = _page.Document.Resolve(softMaskSource) ?? softMaskSource;
         maskLookupObject = resolvedSoftMask;
         maskStream = null;
         maskDictionary = null;
-        if (resolvedSoftMask is Excise.Core.Primitives.PdfDictionary softMaskDictionary)
+        if (resolvedSoftMask is Excise.Objects.Primitives.PdfDictionary softMaskDictionary)
         {
             maskDictionary = softMaskDictionary;
             var smaskMode = softMaskDictionary.ResolveName(_page.Document, "S");
@@ -1213,7 +1208,7 @@ internal partial class RenderContext : IDisposable
             maskLookupObject = softMaskStreamObj;
         }
 
-        if (resolvedSoftMask is not Excise.Core.Primitives.PdfStream stream)
+        if (resolvedSoftMask is not Excise.Objects.Primitives.PdfStream stream)
             return SoftMaskResolution.Unusable;
 
         maskStream = stream;
@@ -1349,7 +1344,7 @@ internal partial class RenderContext : IDisposable
     }
 
     /// <summary>The soft mask's values, or null when there is nothing to mask with and the content is drawn as it is.</summary>
-    private PreparedSoftMask? PrepareSoftMask(Excise.Core.Primitives.PdfObject softMask, SKRect? preferredBounds)
+    private PreparedSoftMask? PrepareSoftMask(Excise.Objects.Primitives.PdfObject softMask, SKRect? preferredBounds)
     {
         var resolution = ResolveSoftMask(
             softMask,
@@ -1357,7 +1352,7 @@ internal partial class RenderContext : IDisposable
             out var resolvedMaskStream,
             out var maskDictionary);
         if (resolution != SoftMaskResolution.Usable ||
-            resolvedMaskStream is not Excise.Core.Primitives.PdfStream maskStream ||
+            resolvedMaskStream is not Excise.Objects.Primitives.PdfStream maskStream ||
             !TryGetLayerBounds(preferredBounds, out var maskBounds))
         {
             return null;
@@ -1659,14 +1654,14 @@ internal partial class RenderContext : IDisposable
     /// <c>/TR</c> absent, a name (<c>/Identity</c>), or a function that fails to evaluate,
     /// because a mask that silently becomes something else is worse than a mask left alone.
     /// </summary>
-    private byte[]? CreateSoftMaskTransferTable(Excise.Core.Primitives.PdfDictionary? maskDictionary)
+    private byte[]? CreateSoftMaskTransferTable(Excise.Objects.Primitives.PdfDictionary? maskDictionary)
     {
         var transferObj = maskDictionary?.GetOptional("TR");
         if (transferObj == null)
             return null;
 
         var resolved = _page.Document.Resolve(transferObj) ?? transferObj;
-        if (resolved is Excise.Core.Primitives.PdfName)
+        if (resolved is Excise.Objects.Primitives.PdfName)
             return null;   // /Identity (or any name): no transform.
 
         var table = new byte[256];
@@ -1823,7 +1818,7 @@ internal partial class RenderContext : IDisposable
     /// Intersect the canvas clip with the walker's newest clipping path (§8.5.4, #2386 step 6g).
     /// The canvas matrix is still the CTM the path was built in.
     /// </summary>
-    private void ApplyWalkedClip(Excise.Core.Content.ClipSetting clip)
+    private void ApplyWalkedClip(Excise.Content.ClipSetting clip)
     {
         using var path = new SKPath
         {
@@ -1835,15 +1830,15 @@ internal partial class RenderContext : IDisposable
         {
             switch (verb)
             {
-                case Excise.Core.Content.PathVerb.MoveTo:
+                case Excise.Content.PathVerb.MoveTo:
                     path.MoveTo((float)p[at], (float)p[at + 1]);
                     at += 2;
                     break;
-                case Excise.Core.Content.PathVerb.LineTo:
+                case Excise.Content.PathVerb.LineTo:
                     path.LineTo((float)p[at], (float)p[at + 1]);
                     at += 2;
                     break;
-                case Excise.Core.Content.PathVerb.CurveTo:
+                case Excise.Content.PathVerb.CurveTo:
                     path.CubicTo((float)p[at], (float)p[at + 1], (float)p[at + 2], (float)p[at + 3], (float)p[at + 4], (float)p[at + 5]);
                     at += 6;
                     break;
@@ -1892,10 +1887,10 @@ internal partial class RenderContext : IDisposable
             // FlateDecode / RunLength / etc., and EncodedData when it's
             // DCTDecode / JPXDecode (JPEG path stays pass-through).
             if (stream.IsFiltered)
-                new Excise.Core.Filters.StreamDecompressor().Decompress(stream);
+                new Excise.Objects.Filters.StreamDecompressor().Decompress(stream);
             RenderImageXObject(stream);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // Single bad inline image shouldn't kill the page.
         }

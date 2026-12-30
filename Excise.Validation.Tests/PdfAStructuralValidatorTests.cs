@@ -1,13 +1,13 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Tests.Fixtures;
-using Excise.Core.Validation;
+using Excise.Objects.Primitives;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Validation;
+namespace Excise.Validation.Tests;
 
 /// <summary>
 /// Verifies <see cref="PdfAStructuralValidator"/> against excise's own PDF/A
@@ -69,9 +69,9 @@ public class PdfAStructuralValidatorTests
     {
         // ICC v4 is barred by ISO 19005-1 §6.2.2 only; 19005-2 (PDF 1.7) allows it.
         var doc = PdfDocument.Open(EmitPdfA(PdfAConformance.PdfA2B));
-        var intents = (Excise.Core.Primitives.PdfArray)doc.Resolve(doc.Catalog.GetOptional("OutputIntents")!);
-        var oi = (Excise.Core.Primitives.PdfDictionary)doc.Resolve(intents[0]);
-        var profile = (Excise.Core.Primitives.PdfStream)doc.Resolve(oi.GetOptional("DestOutputProfile")!);
+        var intents = (Excise.Objects.Primitives.PdfArray)doc.Resolve(doc.Catalog.GetOptional("OutputIntents")!);
+        var oi = (Excise.Objects.Primitives.PdfDictionary)doc.Resolve(intents[0]);
+        var profile = (Excise.Objects.Primitives.PdfStream)doc.Resolve(oi.GetOptional("DestOutputProfile")!);
         profile.DecodedData[8] = 4;
 
         Status(PdfAStructuralValidator.Validate(doc, PdfAConformance.PdfA1B), "A-OutputIntent")

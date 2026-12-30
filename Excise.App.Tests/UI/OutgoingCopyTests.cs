@@ -4,11 +4,13 @@ using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
+using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Encryption;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.Signatures;
+using Excise.TestSupport;
 using Excise.Rendering.Verification;
 using Xunit;
 

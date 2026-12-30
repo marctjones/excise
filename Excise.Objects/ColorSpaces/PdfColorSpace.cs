@@ -1,8 +1,7 @@
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
 using System.Runtime.CompilerServices;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 /// <summary>
 /// Resolved PDF color space (ISO 32000-2 §8.6).

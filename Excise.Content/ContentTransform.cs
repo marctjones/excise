@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Graphics;
+namespace Excise.Content;
 
 /// <summary>
 /// A PDF transformation matrix [A B C D E F] (§8.3.4), page-space CTM shape:

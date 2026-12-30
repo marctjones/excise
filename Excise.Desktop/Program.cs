@@ -16,7 +16,7 @@ class Program
         if (Excise.App.Workspace.SingleInstanceChannel.TryForwardStartupDocuments(args))
             return;
 
-        Excise.Core.Xfa.XfaForms.Enable();
+        Excise.Xfa.XfaForms.Enable();
         InterfaceLanguages.Start(Excise.App.Models.WindowSettings.Load().Language);
 
         // #2522: list the installed fonts while Avalonia starts, ahead of the

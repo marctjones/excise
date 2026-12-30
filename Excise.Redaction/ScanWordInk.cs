@@ -1,10 +1,9 @@
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>What to blank in the pictures under a word of a scan's searchable text.</summary>
 /// <param name="Parts">One rectangle, or several along turned text. Together they hold the word's letter boxes.</param>

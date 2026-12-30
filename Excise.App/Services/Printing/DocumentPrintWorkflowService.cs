@@ -5,11 +5,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Excise.App.Models;
+using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Encryption;
-using Excise.Core.IO;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Objects.IO;
+using Excise.Redaction;
 using Excise.Rendering.Paper;
 using Microsoft.Extensions.Logging;
 

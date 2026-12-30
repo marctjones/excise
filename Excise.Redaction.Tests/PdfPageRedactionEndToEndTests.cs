@@ -1,14 +1,13 @@
 using System.IO;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// End-to-end tests for PdfPage.RedactArea. These go beyond the per-class
@@ -206,10 +205,10 @@ public class PdfPageRedactionEndToEndTests
     private static List<((double R, double G, double B) Fill, double X, double Y, double W, double H)>
         FilledRectangles(PdfPage page)
     {
-        static double Num(Excise.Core.Primitives.PdfObject o) => o switch
+        static double Num(Excise.Objects.Primitives.PdfObject o) => o switch
         {
-            Excise.Core.Primitives.PdfInteger i => i.Value,
-            Excise.Core.Primitives.PdfReal r => r.Value,
+            Excise.Objects.Primitives.PdfInteger i => i.Value,
+            Excise.Objects.Primitives.PdfReal r => r.Value,
             _ => double.NaN,
         };
         var fill = (0.0, 0.0, 0.0);
@@ -224,7 +223,7 @@ public class PdfPageRedactionEndToEndTests
         return found;
     }
 
-    private static PdfRectangle BoundingBoxOf(IEnumerable<Excise.Core.Graphics.Letter> letters)
+    private static PdfRectangle BoundingBoxOf(IEnumerable<Excise.Content.Text.Letter> letters)
     {
         var list = letters.ToList();
         return new PdfRectangle(

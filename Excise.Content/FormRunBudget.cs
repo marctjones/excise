@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>
 /// How much a page may cost by drawing the same forms again. Forms that each draw the next ten times multiply

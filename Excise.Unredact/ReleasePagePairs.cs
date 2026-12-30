@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Excise.Core.Document;
+using Excise.Objects;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// Finds, for each page of a document, the page of another release that holds the same text. A release can have pages

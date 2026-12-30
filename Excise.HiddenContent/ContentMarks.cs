@@ -1,9 +1,9 @@
-using Excise.Core.Content;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Content;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>One glyph of a text-showing operator, by the bytes that show it.</summary>
 internal sealed class GlyphMark(int @operator, in WalkedGlyph glyph, bool isSpace)

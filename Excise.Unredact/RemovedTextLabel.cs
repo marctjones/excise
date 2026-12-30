@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>What release offices write on a page: labels in place of removed text, and stamps in the margins.</summary>
 internal static partial class RemovedTextLabel

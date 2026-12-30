@@ -1,9 +1,12 @@
 using System.Text;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
+using Excise.Objects;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 using static Excise.Core.Document.PdfAttachmentGraph;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>What a redaction decided for one attachment it keeps, and what is still to be written for it.</summary>
 /// <param name="File">The attachment.</param>

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Excise.TestSupport;
 
 namespace Excise.Core.Tests.Repository;
 

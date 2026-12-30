@@ -1,16 +1,17 @@
 using System.Text;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.App.ViewModels;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Redaction;
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
-using Excise.Core.Document;
 using Microsoft.Extensions.Logging.Abstractions;
 using Avalonia.Controls;
-using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

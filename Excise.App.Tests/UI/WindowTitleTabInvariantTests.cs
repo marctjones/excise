@@ -10,6 +10,7 @@ using Excise.App.Views;
 using Excise.App.Workspace;
 using Xunit;
 using Harness = Excise.App.Tests.UI.MultiDocumentSessionTests.Harness;
+using Excise.App.Tests.Utilities;
 
 namespace Excise.App.Tests.UI;
 

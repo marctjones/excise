@@ -1,12 +1,11 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.HiddenContent;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>The look through a whole redacted file for words that are still in it, wherever they are.</summary>
 public class WholeFileCheckTests
@@ -170,12 +169,12 @@ public class WholeFileCheckTests
         try
         {
             using (var document = PdfDocument.Open(WithCatalog($"/Acme_Client ({Term})").Build()))
-                document.Save(path, password == null ? null : new Excise.Core.Encryption.PdfEncryptionOptions { UserPassword = password });
+                document.Save(path, password == null ? null : new Excise.Objects.Encryption.PdfEncryptionOptions { UserPassword = password });
             var request = RedactedCopySafetyRequest.ForTerms([Term], RedactionOptions.Default);
 
             RedactedCopyWholeFileCheck.OfSavedFile(path, password, request).Should().ContainSingle().Which.Should().Contain("in 1 place");
             if (password != null)
-                RedactedCopyWholeFileCheck.OfSavedFile(path, "wrong", request).Should().Equal(Excise.Core.Localization.RedactionMessages.WholeFileCheckFailed);
+                RedactedCopyWholeFileCheck.OfSavedFile(path, "wrong", request).Should().Equal(Excise.Redaction.Localization.RedactionMessages.WholeFileCheckFailed);
         }
         finally
         {

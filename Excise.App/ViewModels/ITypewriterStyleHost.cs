@@ -1,6 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
 
 namespace Excise.App.ViewModels;
 

@@ -45,7 +45,7 @@ internal sealed class WriteBackActions
         {
             await copies.WriteBackAsync(path);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Could not write the saved document back");
             _editingState.RecordSaveFailure(path, ex);

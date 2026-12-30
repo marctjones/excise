@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
 using System.Xml.Linq;
-using Excise.Core;
 using Excise.Core.Document;
-using Excise.Core.Filters.Jbig2;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Filters.Jbig2;
+using Excise.Objects.Primitives;
 using Excise.Formats.Pictures;
 using Excise.Formats.Shared;
 

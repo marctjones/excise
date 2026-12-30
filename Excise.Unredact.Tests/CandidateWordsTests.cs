@@ -1,11 +1,10 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>Word lists for testing gaps come from files the person gives, and say where each word was found.</summary>
 public class CandidateWordsTests

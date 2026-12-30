@@ -1,8 +1,8 @@
-using Excise.Core.Fonts;
-using Excise.Core.HiddenContent;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>A word of a scan's searchable text.</summary>
 /// <param name="Text">What it says.</param>

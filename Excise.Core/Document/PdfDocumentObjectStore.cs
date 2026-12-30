@@ -1,8 +1,10 @@
-using Excise.Core.Filters;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
 using Excise.Core.Writing;
-using Excise.Core.Encryption;
+using Excise.Objects;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Encryption;
+using Excise.Objects.Filters;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -50,7 +52,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     private const long MinObjectStreamParseBudget = 1024 * 1024;
 
-    private readonly DecodedStreamBudget _decodedBudget = new(Filters.StreamDecodeLimits.MaxDecompressedBytes);
+    private readonly DecodedStreamBudget _decodedBudget = new(Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes);
 
     /// <summary>Decoded bytes of all object streams, which stay in memory for the objects in them.</summary>
     private long _objectStreamBytes;
@@ -850,7 +852,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             }
 
             if (isObjectStream)
-                Filters.StreamDecodeLimits.ThrowIfExceeded(_objectStreamBytes, Filters.StreamDecodeLimits.MaxDecompressedBytes);
+                Excise.Objects.Filters.StreamDecodeLimits.ThrowIfExceeded(_objectStreamBytes, Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes);
 
             DecodeStream(filteredStream);
 
@@ -941,8 +943,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         {
             case PdfName name:
                 {
-                    var cs = ColorSpaces.PdfColorSpace.FromName(name.Value);
-                    return cs.Type is ColorSpaces.PdfColorSpaceType.Unknown or ColorSpaces.PdfColorSpaceType.Pattern ? 0 : cs.Components;
+                    var cs = Excise.Objects.ColorSpaces.PdfColorSpace.FromName(name.Value);
+                    return cs.Type is Excise.Objects.ColorSpaces.PdfColorSpaceType.Unknown or Excise.Objects.ColorSpaces.PdfColorSpaceType.Pattern ? 0 : cs.Components;
                 }
             case PdfArray array when array.Count >= 1 && array[0] is PdfName family:
                 switch (family.Value)
@@ -980,7 +982,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// document open, and a decoder that ATTEMPTED the decode and refused has
     /// something worth saying, which is recorded on the stream (#1396).
     /// </summary>
-    private void DecodeStream(PdfStream stream, long maxBytes = Filters.StreamDecodeLimits.MaxDecompressedBytes)
+    private void DecodeStream(PdfStream stream, long maxBytes = Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes)
     {
         try
         {
@@ -988,14 +990,14 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         }
         // Over what this reader has room for says nothing about the stream: it is told, and nothing is recorded.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)
-            && !(maxBytes < Filters.StreamDecodeLimits.MaxDecompressedBytes && Filters.StreamDecodeLimits.IsResourceGuard(ex)))
+            && !(maxBytes < Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes && Excise.Objects.Filters.StreamDecodeLimits.IsResourceGuard(ex)))
         {
             // Image and unsupported content filters may remain encoded.
             // A decode-ceiling refusal (#1408, #2104) records its reason too:
             // without one the stream reads as "not decoded yet", and a page
             // whose content was refused looked no different from one nobody
             // had got to.
-            if (ex is Filters.PdfFilterDecodeException || Filters.StreamDecodeLimits.IsResourceGuard(ex))
+            if (ex is Excise.Objects.Filters.PdfFilterDecodeException || Excise.Objects.Filters.StreamDecodeLimits.IsResourceGuard(ex))
                 stream.SetDecodeFailureReason(ex.Message);
         }
     }

@@ -5,8 +5,9 @@ using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
+using Excise.App.Workspace;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

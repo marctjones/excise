@@ -1,8 +1,9 @@
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// A form field that stores one text and draws another (#2277): an XFA picture draws a stored

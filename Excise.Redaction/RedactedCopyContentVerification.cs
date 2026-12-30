@@ -1,8 +1,10 @@
 using System.Linq;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
+using Excise.Objects;
+using Excise.Objects.Localization;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Re-reads a redacted copy for unread damaged text, requested terms, and
@@ -177,7 +179,7 @@ internal static class RedactedCopyContentVerification
             parts.AddRange(pageTexts.TryGetValue(number, out var read) ? read : PageTexts(document.GetPage(number)));
         // #1854: a span's /ActualText is page text to every other extractor,
         // also where it encloses no glyphs, so no page text above holds it.
-        parts.AddRange(Excise.Core.Redaction.Recovery.MarkedContentTextRecovery.Scan(document).Select(hit => hit.Text));
+        parts.AddRange(Excise.HiddenContent.MarkedContentTextRecovery.Scan(document).Select(hit => hit.Text));
         return string.Join(" ", parts);
     }
 }

@@ -1,6 +1,7 @@
 using System.Linq;
+using Excise.Core.Document;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// The output-profile removals a redacted-copy report names, including what

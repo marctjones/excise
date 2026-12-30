@@ -1,6 +1,6 @@
 using Excise.Core.Document;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>The Maximum profile's outline removal. The stripper orders this with the other profile removals.</summary>
 internal static class RedactionOutlineRemover

@@ -1,8 +1,8 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Safety;
+namespace Excise.Safety;
 
 /// <summary>
 /// Reads every object of the file: data that doesn't unpack or never ends, content that is in another file, and

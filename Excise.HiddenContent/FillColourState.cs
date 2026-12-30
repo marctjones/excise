@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using Excise.Core.Content;
+using Excise.Content;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// §8.4.2 fill-colour state for the recovery detectors: the current colour and

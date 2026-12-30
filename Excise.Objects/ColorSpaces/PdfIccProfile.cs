@@ -1,4 +1,4 @@
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
 /// <summary>
 /// Minimal ICC v2 evaluator for renderer preview. Supports matrix/TRC RGB

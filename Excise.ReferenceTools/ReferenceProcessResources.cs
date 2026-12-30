@@ -108,7 +108,7 @@ internal readonly record struct ReferenceProcessResources(long? PeakWorkingSetBy
                 System.Globalization.CultureInfo.InvariantCulture, out var kib) && kib > 0
                 ? kib * 1024L : null;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

@@ -1,8 +1,9 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Writing;
@@ -40,7 +41,7 @@ public class ObjectStreamGreppabilityTests
     [Fact]
     public void FontDicts_StayOutOfObjectStreams()
     {
-        var fontBytes = Fixtures.TestFontFixtures.LoadDejaVuSansBytes();
+        var fontBytes = Excise.TestSupport.Fixtures.TestFontFixtures.LoadDejaVuSansBytes();
         var bytes = PdfDocumentBuilder.Create()
             .DefaultFont(PdfFont.FromTrueType(fontBytes, 11))
             .PdfA()

@@ -1,8 +1,7 @@
 using System.Security.Cryptography;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Operations;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
+using Excise.Xfa;
 
 namespace Excise.App.Services;
 

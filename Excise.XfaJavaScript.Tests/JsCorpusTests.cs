@@ -2,8 +2,8 @@ using System.Reflection;
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.XfaJavaScript;
 using Excise.TestSupport;
+using Excise.XfaJavaScript;
 using Xunit;
 
 namespace Excise.XfaJavaScript.Tests;
@@ -80,7 +80,7 @@ public class JsCorpusTests
             files.AddRange(Directory.EnumerateFiles(dir, "*.pdf", SearchOption.AllDirectories));
         }
 
-        var packetsType = typeof(Excise.Core.Xfa.XfaForms).Assembly.GetType("Excise.Core.Xfa.XfaPackets")!;
+        var packetsType = typeof(Excise.Xfa.XfaForms).Assembly.GetType("Excise.Xfa.XfaPackets")!;
         packetsType.Should().NotBeNull("the reader of XFA packets moved; point this test at it");
         var tryRead = packetsType.GetMethod("TryRead", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static,
             [typeof(PdfDocument), packetsType.MakeByRefType(), typeof(string).MakeByRefType()]);

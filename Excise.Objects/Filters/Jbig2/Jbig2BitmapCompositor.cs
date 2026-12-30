@@ -1,6 +1,6 @@
 using System;
 
-namespace Excise.Core.Filters.Jbig2;
+namespace Excise.Objects.Filters.Jbig2;
 
 internal static class Jbig2BitmapCompositor
 {

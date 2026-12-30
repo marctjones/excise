@@ -1,4 +1,4 @@
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// The rules a term is matched by, as one value from the request to the match. Search, redaction and the

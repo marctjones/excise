@@ -1,10 +1,9 @@
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using System.Collections.Generic;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Text;
 using Xunit;
 
 namespace Excise.Avalonia.Tests;

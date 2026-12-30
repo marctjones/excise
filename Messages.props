@@ -12,13 +12,14 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Update="Localization\Messages.resx" StronglyTypedLanguage="CSharp"
-                      StronglyTypedNamespace="Excise.Core.Localization" StronglyTypedClassName="$(MessagesClass)"
-                      StronglyTypedFileName="$(IntermediateOutputPath)Messages.g.cs" LogicalName="Excise.Core.Localization.$(MessagesClass).resources" />
-    <EmbeddedResource Update="Localization\Messages.*.resx" LogicalName="Excise.Core.Localization.$(MessagesClass)$([System.String]::Copy('%(Filename)').Substring(8)).resources" />
-    <Using Include="Excise.Core.Localization" />
+                      StronglyTypedNamespace="$(MSBuildProjectName).Localization" StronglyTypedClassName="$(MessagesClass)"
+                      StronglyTypedFileName="$(IntermediateOutputPath)Messages.g.cs" LogicalName="$(MSBuildProjectName).Localization.$(MessagesClass).resources" />
+    <EmbeddedResource Update="Localization\Messages.*.resx" LogicalName="$(MSBuildProjectName).Localization.$(MessagesClass)$([System.String]::Copy('%(Filename)').Substring(8)).resources" />
+    <Using Include="Excise.Objects.Localization" />
+    <Using Include="$(MSBuildProjectName).Localization" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Excise.Core'">
-    <Using Include="Excise.Core.Localization.$(MessagesClass)" Alias="Messages" />
+    <Using Include="$(MSBuildProjectName).Localization.$(MessagesClass)" Alias="Messages" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Excise.Objects'">
     <Compile Include="$(MSBuildThisFileDirectory)Excise.Objects/Localization/StartInEnglish.cs" Link="Localization/StartInEnglish.cs" />

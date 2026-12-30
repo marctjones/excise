@@ -1,7 +1,6 @@
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Text;
-using Excise.Core.Tests.Content;
+using Excise.TestSupport.Content;
 
 namespace Excise.Copy.Tests;
 

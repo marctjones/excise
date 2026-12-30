@@ -7,7 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;

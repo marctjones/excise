@@ -2,14 +2,10 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Threading;
-using Excise.Core.Content;
-using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Parsing;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>
 /// One glyph, as the walker resolved it: the decoded Unicode, the pen origin
@@ -159,7 +155,7 @@ internal interface IContentStreamSink
 /// THE content-stream state machine: tokenizer, graphics state (§8.4.1 Table
 /// 52, including the text parameters <c>q</c>/<c>Q</c> save and restore), text
 /// state, §9.4.2 line stepping, §9.4.4 glyph advance, the glyph cell transform,
-/// font resolution and the shared <see cref="Fonts.GlyphUnicodeDecoder"/>
+/// font resolution and the shared <see cref="Excise.Fonts.GlyphUnicodeDecoder"/>
 /// cascade. It walks the bytes once and hands each glyph to a sink.
 ///
 /// <para><b>One walk, many sinks — a new consumer adds a sink, never a
@@ -256,12 +252,12 @@ internal sealed partial class ContentStreamWalker
     // The shared code→Unicode cascade (#981) — /ToUnicode, /Differences, the
     // embedded reverse cmap, the Mac glyph order and the symbol cmap all live
     // in this object.
-    private Fonts.GlyphUnicodeDecoder _decoder = Fonts.GlyphUnicodeDecoder.None;
+    private Excise.Fonts.GlyphUnicodeDecoder _decoder = Excise.Fonts.GlyphUnicodeDecoder.None;
     // #1102: parsed embedded TrueType programs, keyed by FontDescriptor, so a
     // font with no /Widths gets its real advances from the program instead of
     // the flat-600 guess. null cached for descriptors with no /FontFile2 or an
     // unparseable one, so a bad font is not re-parsed on every glyph.
-    private readonly Dictionary<PdfDictionary, Fonts.TrueTypeFontFile?> _embeddedTtfCache =
+    private readonly Dictionary<PdfDictionary, Excise.Fonts.TrueTypeFontFile?> _embeddedTtfCache =
         new(ReferenceEqualityComparer.Instance);
     // #1148: parsed embedded CFF/OpenType-CFF programs (/FontFile3), keyed by
     // FontDescriptor — the other half of #1102. A CFF carries no hmtx, so the
@@ -270,7 +266,7 @@ internal sealed partial class ContentStreamWalker
     // unparseable program, or a CID-keyed CFF (its advances are unreachable
     // here — the 2-byte /W+/DW branch returns first), so a bad font is not
     // re-parsed on every glyph.
-    private readonly Dictionary<PdfDictionary, Fonts.CffParser.CffFontInfo?> _embeddedCffCache =
+    private readonly Dictionary<PdfDictionary, Excise.Fonts.CffParser.CffFontInfo?> _embeddedCffCache =
         new(ReferenceEqualityComparer.Instance);
     // #1103: the horizontal scale (FontMatrix[0], the `a` term) that maps a
     // Type3 font's glyph-space /Widths to text space (§9.6.5). NaN cached for a
@@ -297,12 +293,12 @@ internal sealed partial class ContentStreamWalker
     // still CID-keyed.
     private bool _isCidFont;
     private PdfDictionary? _cidFontDict;
-    private Fonts.CidFontWidths? _cidMetrics;
+    private Excise.Fonts.CidFontWidths? _cidMetrics;
     private bool _isVerticalWriting;
     // Registered (predefined) CJK CMap support (#515): the CMap's codespaces
     // drive byte segmentation and its mapping gives the CID for width lookup
     // and CID→Unicode decoding.
-    private Fonts.CidCMap? _registeredEncodingCMap;
+    private Excise.Fonts.CidCMap? _registeredEncodingCMap;
     private IReadOnlyDictionary<int, string>? _registeredCidToUnicode;
     private double _textLeading;
     private double _charSpacing;
@@ -406,11 +402,11 @@ internal sealed partial class ContentStreamWalker
     /// </summary>
     internal sealed class FontCache
     {
-        internal Dictionary<PdfDictionary, Fonts.GlyphUnicodeDecoder> Decoders { get; } =
+        internal Dictionary<PdfDictionary, Excise.Fonts.GlyphUnicodeDecoder> Decoders { get; } =
             new(ReferenceEqualityComparer.Instance);
-        internal Dictionary<PdfDictionary, Fonts.SimpleFontEncoding?> SimpleEncodings { get; } =
+        internal Dictionary<PdfDictionary, Excise.Fonts.SimpleFontEncoding?> SimpleEncodings { get; } =
             new(ReferenceEqualityComparer.Instance);
-        internal Dictionary<PdfDictionary, Fonts.CidFontWidths> CidMetrics { get; } =
+        internal Dictionary<PdfDictionary, Excise.Fonts.CidFontWidths> CidMetrics { get; } =
             new(ReferenceEqualityComparer.Instance);
         internal Dictionary<PdfDictionary, FontState> FontStates { get; } =
             new(ReferenceEqualityComparer.Instance);
@@ -505,9 +501,9 @@ internal sealed partial class ContentStreamWalker
     /// Current rendering intent (§8.6.5.8): set by <c>ri</c> and ExtGState <c>/RI</c>,
     /// saved and restored by <c>q</c>/<c>Q</c>, RelativeColorimetric initially (#2224).
     /// An image's own <c>/Intent</c> overrides it for that image only; see
-    /// <see cref="ColorSpaces.PdfRenderingIntents.ForImage"/>.
+    /// <see cref="Excise.Objects.ColorSpaces.PdfRenderingIntents.ForImage"/>.
     /// </summary>
-    public ColorSpaces.PdfRenderingIntent RenderingIntent => _state.RenderingIntent;
+    public Excise.Objects.ColorSpaces.PdfRenderingIntent RenderingIntent => _state.RenderingIntent;
 
     /// <summary>Current text matrix (§9.4.2).</summary>
     public ContentTransform Tm => new(_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using static Excise.Rendering.Tests.Differential.Conformance.Pdf20.Pdf20Fixture;
+using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Conformance.Pdf20;
 

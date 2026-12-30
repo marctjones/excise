@@ -1,7 +1,8 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Operations;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Xunit;

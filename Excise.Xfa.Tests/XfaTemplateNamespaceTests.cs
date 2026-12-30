@@ -1,8 +1,7 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Xfa;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2636: India's LLP Form 1 holds elements of two template versions, and those of the second were ignored.</summary>
 public class XfaTemplateNamespaceTests

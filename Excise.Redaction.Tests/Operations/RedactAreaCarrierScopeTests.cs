@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +9,7 @@ using System.IO;
 using System.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Operations;
+namespace Excise.Redaction.Tests.Operations;
 
 /// <summary>
 /// #897 — the same carrier question as #896, for the AREA path.

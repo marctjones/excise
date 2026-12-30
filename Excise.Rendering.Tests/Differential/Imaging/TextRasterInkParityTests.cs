@@ -100,7 +100,7 @@ public class TextRasterInkParityTests : IDisposable
 
     private static byte[] LoadInconsolataCff()
     {
-        var asm = Assembly.GetExecutingAssembly();
+        var asm = System.Reflection.Assembly.GetExecutingAssembly();
         var name = asm.GetManifestResourceNames()
             .Single(n => n.EndsWith("Inconsolata.cff", StringComparison.Ordinal));
         using var s = asm.GetManifestResourceStream(name)!;

@@ -1,12 +1,11 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Tests.Fixtures;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Graphics;
+namespace Excise.Redaction.Tests.Graphics;
 
 /// <summary>
 /// Text excise draws with an embedded font (<see cref="PdfFont.FromTrueType(byte[], double)"/>)

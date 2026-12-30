@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// The advance w0 of a simple font that has no <c>/Widths</c> and no embedded

@@ -230,7 +230,7 @@ internal static class SingleInstanceChannel
             {
                 return new Server(pipeName, onPaths, logger);
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 logger?.LogWarning(ex, "Single-instance channel could not start (#1553)");
                 return null;

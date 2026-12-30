@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Excise.TestSupport;
 
 namespace Excise.Repository.Tests;
 

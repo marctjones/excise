@@ -1,4 +1,4 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;

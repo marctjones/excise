@@ -4,9 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Core.Document.Signing;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>What was added to a file after one signature and up to the next, besides the next signature itself.</summary>
 internal enum AdditionBeforeNextSignature
@@ -170,7 +171,7 @@ internal sealed class SignedVersionComparer
         if (_earlier.Resolve(Value(box, "AP")) is not PdfDictionary appearance)
             return false;
         return _earlier.Resolve(Value(appearance, "N")) is PdfStream picture
-            && new Content.ContentStreamParser(picture.DecodedData) { ComputeOperatorMetadata = false }.Parse().Operators
+            && new Excise.Content.ContentStreamParser(picture.DecodedData) { ComputeOperatorMetadata = false }.Parse().Operators
                 .Any(o => o.Name is "Tj" or "TJ" or "'" or "\"" or "Do" or "sh" or "BI" or "EI");
     }
 

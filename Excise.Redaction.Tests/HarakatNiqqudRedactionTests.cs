@@ -3,12 +3,11 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Tests.Text;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
+using Excise.TestSupport.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// Arabic harakat / Hebrew niqqud folding in redaction matching (#725).

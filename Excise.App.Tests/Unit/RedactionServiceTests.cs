@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
 using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;

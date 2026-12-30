@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Text;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>Writes a TrueType or OpenType file from its tables.</summary>
 internal static class SfntWriter

@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// The template packet with prototypes (<c>use</c> / <c>usehref</c>) resolved

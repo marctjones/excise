@@ -1,11 +1,11 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>Every caller reads the same entries of a comment (#2897).</summary>
 public class AnnotationTextTests

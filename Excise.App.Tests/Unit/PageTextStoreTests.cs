@@ -1,10 +1,11 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Redaction;
+using Excise.TestSupport;
 using System.Text;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.Core.Document;
-using Excise.Core.Redaction;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

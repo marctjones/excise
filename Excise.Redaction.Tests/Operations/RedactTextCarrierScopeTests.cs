@@ -1,13 +1,11 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
+using Excise.TestSupport;
 using System.IO;
 using System.Text;
 using Xunit;
-using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Operations;
+namespace Excise.Redaction.Tests.Operations;
 
 /// <summary>
 /// #896 — pins the ACTUAL SCOPE of <see cref="PdfDocumentRedactionExtensions.RedactText"/>,

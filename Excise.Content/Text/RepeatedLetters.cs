@@ -1,6 +1,5 @@
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Leaves out letters painted again over themselves, wherever in the content the copy comes. A word

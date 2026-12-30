@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using Excise.Core;
+using Excise.Objects;
 using Microsoft.Extensions.Logging;
 using Tmds.DBus.Protocol;
 

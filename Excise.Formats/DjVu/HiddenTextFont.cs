@@ -6,8 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 
 namespace Excise.Formats.DjVu;
 

@@ -1,9 +1,9 @@
 using Avalonia.Media;
 using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;

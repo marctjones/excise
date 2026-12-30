@@ -1,7 +1,7 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Core.Document;
 
 /// <summary>
 /// Closes a page's own content off before more is drawn after it, so what is added starts from the page's own

@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using Excise.Core.Graphics;
+using Excise.Objects.Pictures;
 using SkiaSharp;
 
 namespace Excise.Rendering;

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Excise.App.Services.Host;
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
+using Excise.Core.Document;
 using System;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -187,7 +188,7 @@ internal sealed class BatesActions
                 "Applied Bates numbers to {Count} page(s) starting at {Start}",
                 document.Pages.Count, options.StartNumber);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Failed to apply Bates numbers");
             _toastService.ShowError(Strings.CouldNotApplyBatesNumbers, ex.Message);

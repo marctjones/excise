@@ -1,7 +1,6 @@
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>A letter that leaves ink and is set from left to right, and the box it stands in.</summary>
 internal readonly record struct Glyph(Letter Letter, PdfRectangle Box)

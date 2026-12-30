@@ -1,8 +1,7 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Xfa;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2019 / #2033: the picture-clause engine against the XFA 3.3 specification's own worked examples

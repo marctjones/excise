@@ -1,6 +1,6 @@
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Graphics;
 
@@ -45,20 +45,20 @@ public class PdfFont
     /// </summary>
     public static class StandardFonts
     {
-        public const string Helvetica = Fonts.StandardFontNames.Helvetica;
-        public const string HelveticaBold = Fonts.StandardFontNames.HelveticaBold;
-        public const string HelveticaOblique = Fonts.StandardFontNames.HelveticaOblique;
-        public const string HelveticaBoldOblique = Fonts.StandardFontNames.HelveticaBoldOblique;
-        public const string TimesRoman = Fonts.StandardFontNames.TimesRoman;
-        public const string TimesBold = Fonts.StandardFontNames.TimesBold;
-        public const string TimesItalic = Fonts.StandardFontNames.TimesItalic;
-        public const string TimesBoldItalic = Fonts.StandardFontNames.TimesBoldItalic;
-        public const string Courier = Fonts.StandardFontNames.Courier;
-        public const string CourierBold = Fonts.StandardFontNames.CourierBold;
-        public const string CourierOblique = Fonts.StandardFontNames.CourierOblique;
-        public const string CourierBoldOblique = Fonts.StandardFontNames.CourierBoldOblique;
-        public const string Symbol = Fonts.StandardFontNames.Symbol;
-        public const string ZapfDingbats = Fonts.StandardFontNames.ZapfDingbats;
+        public const string Helvetica = Excise.Fonts.StandardFontNames.Helvetica;
+        public const string HelveticaBold = Excise.Fonts.StandardFontNames.HelveticaBold;
+        public const string HelveticaOblique = Excise.Fonts.StandardFontNames.HelveticaOblique;
+        public const string HelveticaBoldOblique = Excise.Fonts.StandardFontNames.HelveticaBoldOblique;
+        public const string TimesRoman = Excise.Fonts.StandardFontNames.TimesRoman;
+        public const string TimesBold = Excise.Fonts.StandardFontNames.TimesBold;
+        public const string TimesItalic = Excise.Fonts.StandardFontNames.TimesItalic;
+        public const string TimesBoldItalic = Excise.Fonts.StandardFontNames.TimesBoldItalic;
+        public const string Courier = Excise.Fonts.StandardFontNames.Courier;
+        public const string CourierBold = Excise.Fonts.StandardFontNames.CourierBold;
+        public const string CourierOblique = Excise.Fonts.StandardFontNames.CourierOblique;
+        public const string CourierBoldOblique = Excise.Fonts.StandardFontNames.CourierBoldOblique;
+        public const string Symbol = Excise.Fonts.StandardFontNames.Symbol;
+        public const string ZapfDingbats = Excise.Fonts.StandardFontNames.ZapfDingbats;
     }
 
     /// <summary>
@@ -360,7 +360,7 @@ public class PdfFont
             if (scalar.Length == 1 && char.IsSurrogate(scalar[0]))
                 return $"an unpaired surrogate (U+{(int)scalar[0]:X4})";
             var value = char.ConvertToUtf32(scalar, 0);
-            var shownText = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(scalar);
+            var shownText = Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(scalar);
             return $"'{shownText}' (U+{value:X4})";
         }
     }
@@ -392,12 +392,12 @@ public class PdfFont
     /// <summary>
     /// Map a char to its WinAnsi (CP1252) byte, if representable.
     ///
-    /// <para>The table moved to <see cref="Fonts.WinAnsiEncoding"/> for #1644:
+    /// <para>The table moved to <see cref="Excise.Fonts.WinAnsiEncoding"/> for #1644:
     /// it was private here, so RestoredCopyBuilder could not reach it and grew
     /// a cruder rule that printed every non-ASCII character as '?'. One table,
     /// two callers.</para>
     /// </summary>
-    private static bool TryMapToWinAnsi(char c, out byte b) => Fonts.WinAnsiEncoding.TryMap(c, out b);
+    private static bool TryMapToWinAnsi(char c, out byte b) => Excise.Fonts.WinAnsiEncoding.TryMap(c, out b);
 
     // The advance of the byte EncodeString writes for c: '?' for a character it cannot encode.
     // The byte names the glyph the font dictionary this font writes gives it (WinAnsi's for
@@ -407,15 +407,15 @@ public class PdfFont
     {
         if (!TryMapToWinAnsi(c, out var code)) code = (byte)'?';
         _encoding ??= IsStandard14Font(BaseFont)
-            ? StandardEncodings.GetOrAdd(BaseFont, _ => Fonts.SimpleFontEncoding.Build(static o => o, CreateFontDictionary()))
-            : Fonts.SimpleFontEncoding.Build(static o => o, CreateFontDictionary());
-        return Fonts.StandardFontMetrics.GetWidth(BaseFont, _encoding?.GlyphName(code));
+            ? StandardEncodings.GetOrAdd(BaseFont, _ => Excise.Fonts.SimpleFontEncoding.Build(static o => o, CreateFontDictionary()))
+            : Excise.Fonts.SimpleFontEncoding.Build(static o => o, CreateFontDictionary());
+        return Excise.Fonts.StandardFontMetrics.GetWidth(BaseFont, _encoding?.GlyphName(code));
     }
 
-    private Fonts.SimpleFontEncoding? _encoding;
+    private Excise.Fonts.SimpleFontEncoding? _encoding;
 
     // One for each standard font, whatever its size (#2629): laying out a form makes a font for every word it measures.
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Fonts.SimpleFontEncoding?> StandardEncodings =
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Excise.Fonts.SimpleFontEncoding?> StandardEncodings =
         new(StringComparer.Ordinal);
 
     private static bool IsStandard14Font(string baseFont)

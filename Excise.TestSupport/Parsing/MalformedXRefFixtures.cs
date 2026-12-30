@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace Excise.Core.Tests.Parsing;
+namespace Excise.TestSupport.Parsing;
 
 /// <summary>
 /// Hand-built PDFs that reproduce the three #884/#869 recovery mechanisms

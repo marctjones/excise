@@ -1,13 +1,13 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Tests.Content;
-using Excise.Core.Text;
 using Excise.TestSupport;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// Layouts where one branch of the redaction code decides the result and no

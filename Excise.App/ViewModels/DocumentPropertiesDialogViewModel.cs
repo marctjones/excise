@@ -5,9 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Reactive;
 using Excise.App.Services;
-using Excise.Core.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

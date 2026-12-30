@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Shadings;
 using Excise.Rendering.Tests.Differential;
 using SkiaSharp;

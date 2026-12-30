@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 using Excise.App.Services;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 
 namespace Excise.App.ViewModels;
 

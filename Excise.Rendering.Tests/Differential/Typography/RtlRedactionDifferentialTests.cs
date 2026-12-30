@@ -2,7 +2,8 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Xunit;
@@ -129,7 +130,7 @@ public class RtlRedactionDifferentialTests : IDisposable
     /// Minimal PDF: Arabic word carried as codes 'DCBA' (visual order — the
     /// common producer encoding) with a /ToUnicode CMap mapping codes
     /// 0x41..0x44 to the logical-order scalars U+0633 U+0644 U+0627 U+0645.
-    /// Same shape as Excise.Core.Tests.Text.RtlPdfFixtures.SingleTj.
+    /// Same shape as Excise.TestSupport.Text.RtlPdfFixtures.SingleTj.
     /// </summary>
     private static byte[] VisualOrderArabicPdf() =>
         BuildVisualOrderPdf(new[] { 0x0633, 0x0644, 0x0627, 0x0645 });

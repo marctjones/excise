@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Xml.Linq;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Objects.Primitives;
 using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;

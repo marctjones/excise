@@ -1,9 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// #1587 — how strongly a finding asserts the redacted material. The
@@ -160,7 +159,7 @@ public sealed record RecoveredFinding
     public IReadOnlyList<RecoveredPart> Parts { get; init; } = [];
 
     /// <summary>The words that a passage is made of, until the report says which marks they are under.</summary>
-    internal IReadOnlyList<HiddenContent.HiddenWord> Words { get; init; } = [];
+    internal IReadOnlyList<Excise.HiddenContent.HiddenWord> Words { get; init; } = [];
 
     /// <summary>The text under one mark: the part of a passage that is there, or all of <see cref="Text"/>.</summary>
     public string? TextUnder(string markId) => Parts.FirstOrDefault(part => part.MarkId == markId)?.Text ?? Text;

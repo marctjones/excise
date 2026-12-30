@@ -1,7 +1,7 @@
 using System.Xml.Linq;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;

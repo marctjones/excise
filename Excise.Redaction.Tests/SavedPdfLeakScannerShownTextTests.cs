@@ -4,8 +4,9 @@ using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
 using Xunit;
+using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #2034 — a value the file DRAWS but never holds in one string. Every positive

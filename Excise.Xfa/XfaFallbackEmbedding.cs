@@ -1,8 +1,8 @@
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// The fallback font (<see cref="XfaFallbackFont"/>) in one document, whose pages every fill lays out again

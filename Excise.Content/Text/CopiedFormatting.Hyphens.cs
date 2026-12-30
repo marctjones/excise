@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Hyphens of the words themselves that stand at a line end (#2790). Search and redaction leave them

@@ -2,6 +2,7 @@ using System;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Excise.App.ViewModels;
+using Excise.App.Controls;
 
 namespace Excise.App.Views;
 

@@ -1,5 +1,5 @@
 using System.Globalization;
-using Excise.Core.Safety;
+using Excise.Safety;
 
 namespace Excise.Cli.Commands;
 

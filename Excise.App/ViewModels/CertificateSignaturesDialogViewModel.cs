@@ -5,7 +5,8 @@ using System.Linq;
 using System.Reactive;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
+using Excise.Signatures;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -30,7 +31,7 @@ internal sealed class CertificateSignatureItem
         CanShow = pageNumber != null;
         CanOpenVersion = result is { SignedLength: > 0, CoversWholeDocument: false };
         // Nothing is left to doubt but who it is. A timestamp service is nobody to telephone.
-        CanTrust = result is { State: Excise.Core.Signatures.SignatureVerificationState.ValidUntrusted, IsTimestamp: false,
+        CanTrust = result is { State: Excise.Signatures.SignatureVerificationState.ValidUntrusted, IsTimestamp: false,
             SignerCertificate: not null, IsForAnotherPurpose: false, IsCertificateCancelled: false, ExpiredOn: null };
         TrustCommand = ReactiveCommand.Create(() => owner.Trust(result.SignerCertificate!));
         ShowCommand = ReactiveCommand.Create(() => owner.Show(pageNumber!.Value));
@@ -62,17 +63,17 @@ internal sealed class CertificateSignatureItem
     };
 
     /// <summary>What the green of a seal with an expired certificate rests on.</summary>
-    private static string? OwnDate(Excise.Core.Signatures.SignatureVerificationResult result) =>
+    private static string? OwnDate(Excise.Signatures.SignatureVerificationResult result) =>
         result.ExpiredAfterSealing is not { } expired ? null
         : UiText.Format(Strings.TheDateIsSOwnIts, result.SealedBy, expired.ToLocalTime());
 
-    private static string? Timestamp(Excise.Core.Signatures.SignatureVerificationResult result) =>
+    private static string? Timestamp(Excise.Signatures.SignatureVerificationResult result) =>
         result.StampedTime is not { } time ? null
         : result.IsStampTrusted ? UiText.Format(Strings.DatedBy, time.ToLocalTime(), result.StampedBy ?? Strings.ATimestampService)
         : UiText.Format(Strings.DatedByATimestampServiceThis, time.ToLocalTime(), result.StampedBy ?? Strings.ATimestampService);
 
     /// <summary>Only for an issuer who is recognised: anyone else's word is worth nothing.</summary>
-    private static string? Cancellation(Excise.Core.Signatures.SignatureVerificationResult result) =>
+    private static string? Cancellation(Excise.Signatures.SignatureVerificationResult result) =>
         !result.IsIssuerRecognised || result.Cancellation is not { } answer ? null
         : answer.CancelledOn is { } cancelled
             ? result.IsCertificateCancelled ? null

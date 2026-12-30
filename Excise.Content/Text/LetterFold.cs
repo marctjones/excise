@@ -1,7 +1,7 @@
 using System;
 using System.Text;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>Which characters a fold replaces, and with what.</summary>
 internal interface ILetterFold

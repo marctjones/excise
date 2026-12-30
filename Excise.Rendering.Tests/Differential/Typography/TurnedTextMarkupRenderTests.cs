@@ -3,9 +3,9 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.ReferenceTools;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
 

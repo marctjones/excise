@@ -1,8 +1,8 @@
 using System.Text;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Text;
+using Excise.Objects.Parsing;
 
 namespace Excise.Fuzz;
 

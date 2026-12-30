@@ -1,5 +1,5 @@
 using System.CommandLine;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 
 namespace Excise.Cli.Commands;
 
@@ -80,14 +80,14 @@ internal static class RedactCommand
     /// </summary>
     internal static void PrintNotes(IReadOnlyList<string> notes, bool verbose, TextWriter writer)
     {
-        foreach (var note in Excise.Core.Redaction.RedactionNoteSummary.Condense(
+        foreach (var note in Excise.Redaction.RedactionNoteSummary.Condense(
                      notes, verbose, "Run with --verbose to list every line."))
             writer.WriteLine($"  note: {note}");
     }
 
     /// <summary>
     /// Parse repeated <c>carrier=mode</c> specs into a
-    /// <see cref="Excise.Core.Redaction.CarrierScrubPolicy"/> (#1188/#1169).
+    /// <see cref="Excise.Redaction.CarrierScrubPolicy"/> (#1188/#1169).
     /// An unrecognised carrier or mode is an ERROR, never a silently ignored
     /// spec: a user who thinks they asked for remove-whole and got strip has a
     /// leak they cannot see. <paramref name="baseline"/> is what an unnamed
@@ -96,11 +96,11 @@ internal static class RedactCommand
     /// </summary>
     internal static bool TryParseCarrierPolicy(
         IReadOnlyList<string> specs,
-        out Excise.Core.Redaction.CarrierScrubPolicy policy,
+        out Excise.Redaction.CarrierScrubPolicy policy,
         out string? error,
-        Excise.Core.Redaction.CarrierScrubPolicy? baseline = null)
+        Excise.Redaction.CarrierScrubPolicy? baseline = null)
     {
-        policy = baseline ?? Excise.Core.Redaction.CarrierScrubPolicy.Default;
+        policy = baseline ?? Excise.Redaction.CarrierScrubPolicy.Default;
         error = null;
 
         foreach (var raw in specs)
@@ -137,28 +137,28 @@ internal static class RedactCommand
     /// Why a <c>report-only</c> in <paramref name="specs"/> can't take effect, or null. Some places are
     /// removed whole before the policy is read, so nothing is left there to keep and report.
     /// </summary>
-    internal static string? ReportOnlyWithoutEffect(IReadOnlyList<string> specs, Excise.Core.Redaction.RedactionOptions options)
+    internal static string? ReportOnlyWithoutEffect(IReadOnlyList<string> specs, Excise.Redaction.RedactionOptions options)
     {
         foreach (var spec in specs.Where(s => !string.IsNullOrWhiteSpace(s)))
         {
             var parts = spec.Split('=');
             if (!TryParseCarrierName(parts[0].Trim(), out var carrier)
                 || !TryParseCarrierMode(parts[1].Trim(), out var mode)
-                || mode != Excise.Core.Redaction.CarrierScrubMode.ReportOnly)
+                || mode != Excise.Redaction.CarrierScrubMode.ReportOnly)
                 continue;
 
             var reason = carrier switch
             {
-                Excise.Core.Redaction.RedactionCarriers.Info or Excise.Core.Redaction.RedactionCarriers.Xmp
+                Excise.Redaction.RedactionCarriers.Info or Excise.Redaction.RedactionCarriers.Xmp
                     when options.StripDocumentMetadata => "a redaction always removes the document's metadata",
-                Excise.Core.Redaction.RedactionCarriers.JavaScript
+                Excise.Redaction.RedactionCarriers.JavaScript
                     when options.RemoveScripts => "a redaction always removes scripts",
-                Excise.Core.Redaction.RedactionCarriers.Xfa => "a redaction always removes the XFA form",
-                Excise.Core.Redaction.RedactionCarriers.EmbeddedFiles
+                Excise.Redaction.RedactionCarriers.Xfa => "a redaction always removes the XFA form",
+                Excise.Redaction.RedactionCarriers.EmbeddedFiles
                     when !options.KeepAttachments => "attachments are removed unless you add --keep-attachments",
-                Excise.Core.Redaction.RedactionCarriers.Outlines
+                Excise.Redaction.RedactionCarriers.Outlines
                     when options.RemoveBookmarks => "--profile maximum removes all bookmarks",
-                Excise.Core.Redaction.RedactionCarriers.FormFields
+                Excise.Redaction.RedactionCarriers.FormFields
                     when options.FlattenInteractiveContent => "--profile maximum removes all form fields",
                 _ => null,
             };
@@ -171,39 +171,39 @@ internal static class RedactCommand
 
     /// <summary>
     /// The one table behind <c>--carrier-policy</c>: the name a user types for
-    /// each <see cref="Excise.Core.Redaction.RedactionCarriers"/> flag. The
+    /// each <see cref="Excise.Redaction.RedactionCarriers"/> flag. The
     /// parser, the help text and the unknown-carrier error all read it, so a
     /// carrier the engine can scrub cannot be absent from the list a user sees
     /// (#1896). A test reflects the engine's carrier set against it.
     /// </summary>
-    internal static readonly (string Name, Excise.Core.Redaction.RedactionCarriers Flag)[] CarrierNames =
+    internal static readonly (string Name, Excise.Redaction.RedactionCarriers Flag)[] CarrierNames =
     {
-        ("info", Excise.Core.Redaction.RedactionCarriers.Info),
-        ("xmp", Excise.Core.Redaction.RedactionCarriers.Xmp),
-        ("xfa", Excise.Core.Redaction.RedactionCarriers.Xfa),
-        ("outlines", Excise.Core.Redaction.RedactionCarriers.Outlines),
-        ("annotations", Excise.Core.Redaction.RedactionCarriers.Annotations),
-        ("form-fields", Excise.Core.Redaction.RedactionCarriers.FormFields),
-        ("struct-tree", Excise.Core.Redaction.RedactionCarriers.StructTree),
-        ("javascript", Excise.Core.Redaction.RedactionCarriers.JavaScript),
-        ("embedded-files", Excise.Core.Redaction.RedactionCarriers.EmbeddedFiles),
-        ("uri", Excise.Core.Redaction.RedactionCarriers.ActionUris),
-        ("marked-content", Excise.Core.Redaction.RedactionCarriers.MarkedContent),
-        ("page-labels", Excise.Core.Redaction.RedactionCarriers.PageLabels),
-        ("name-tree-keys", Excise.Core.Redaction.RedactionCarriers.NameTreeKeys),
-        ("signatures", Excise.Core.Redaction.RedactionCarriers.Signatures),
-        ("optional-content", Excise.Core.Redaction.RedactionCarriers.OptionalContent),
-        ("unexecuted-operands", Excise.Core.Redaction.RedactionCarriers.UnexecutedOperands),
-        ("all", Excise.Core.Redaction.RedactionCarriers.All),
+        ("info", Excise.Redaction.RedactionCarriers.Info),
+        ("xmp", Excise.Redaction.RedactionCarriers.Xmp),
+        ("xfa", Excise.Redaction.RedactionCarriers.Xfa),
+        ("outlines", Excise.Redaction.RedactionCarriers.Outlines),
+        ("annotations", Excise.Redaction.RedactionCarriers.Annotations),
+        ("form-fields", Excise.Redaction.RedactionCarriers.FormFields),
+        ("struct-tree", Excise.Redaction.RedactionCarriers.StructTree),
+        ("javascript", Excise.Redaction.RedactionCarriers.JavaScript),
+        ("embedded-files", Excise.Redaction.RedactionCarriers.EmbeddedFiles),
+        ("uri", Excise.Redaction.RedactionCarriers.ActionUris),
+        ("marked-content", Excise.Redaction.RedactionCarriers.MarkedContent),
+        ("page-labels", Excise.Redaction.RedactionCarriers.PageLabels),
+        ("name-tree-keys", Excise.Redaction.RedactionCarriers.NameTreeKeys),
+        ("signatures", Excise.Redaction.RedactionCarriers.Signatures),
+        ("optional-content", Excise.Redaction.RedactionCarriers.OptionalContent),
+        ("unexecuted-operands", Excise.Redaction.RedactionCarriers.UnexecutedOperands),
+        ("all", Excise.Redaction.RedactionCarriers.All),
     };
 
     /// <summary>The names accepted by <c>--carrier-policy</c>, as shown in help and errors.</summary>
     internal static string CarrierNameList => string.Join(", ", CarrierNames.Select(c => c.Name));
 
     private static bool TryParseCarrierName(
-        string name, out Excise.Core.Redaction.RedactionCarriers carriers)
+        string name, out Excise.Redaction.RedactionCarriers carriers)
     {
-        var c = Excise.Core.Redaction.RedactionCarriers.None;
+        var c = Excise.Redaction.RedactionCarriers.None;
         var key = name.ToLowerInvariant();
         if (key == "action-uris") key = "uri";   // long-standing alias, not listed
         foreach (var (listed, flag) in CarrierNames)
@@ -212,25 +212,25 @@ internal static class RedactCommand
         }
 
         carriers = c;
-        return c != Excise.Core.Redaction.RedactionCarriers.None;
+        return c != Excise.Redaction.RedactionCarriers.None;
     }
 
     private static bool TryParseCarrierMode(
-        string name, out Excise.Core.Redaction.CarrierScrubMode mode)
+        string name, out Excise.Redaction.CarrierScrubMode mode)
     {
         switch (name.ToLowerInvariant())
         {
             case "strip":
-                mode = Excise.Core.Redaction.CarrierScrubMode.Strip;
+                mode = Excise.Redaction.CarrierScrubMode.Strip;
                 return true;
             case "remove-whole":
-                mode = Excise.Core.Redaction.CarrierScrubMode.RemoveWhole;
+                mode = Excise.Redaction.CarrierScrubMode.RemoveWhole;
                 return true;
             case "report-only":
-                mode = Excise.Core.Redaction.CarrierScrubMode.ReportOnly;
+                mode = Excise.Redaction.CarrierScrubMode.ReportOnly;
                 return true;
             default:
-                mode = Excise.Core.Redaction.CarrierScrubMode.Strip;
+                mode = Excise.Redaction.CarrierScrubMode.Strip;
                 return false;
         }
     }

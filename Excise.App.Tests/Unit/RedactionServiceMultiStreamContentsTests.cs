@@ -4,8 +4,8 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
@@ -38,7 +38,7 @@ public class RedactionServiceMultiStreamContentsTests
     /// <summary>
     /// A one-page PDF whose <c>/Contents</c> is an ARRAY of streams (ISO
     /// 32000-2 §7.7.3.3), mirroring
-    /// <c>Excise.Core.Tests.Content.MultiStreamContentsArrayTests.BuildMultiStreamPdf</c>.
+    /// <c>Excise.Content.Tests.MultiStreamContentsArrayTests.BuildMultiStreamPdf</c>.
     /// </summary>
     private static byte[] BuildMultiStreamPdf(params string[] streamContents)
     {

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Excise.Content.Text.Search;
+using Excise.Core.Document;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>What happened to a term on one page.</summary>
 public enum RedactionOutcome

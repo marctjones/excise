@@ -1,5 +1,5 @@
 using System.Text;
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>A placed run inside a laid-out line; <see cref="X"/> is the offset from the line start.</summary>
 internal readonly record struct XfaPlacedRun(string Text, XfaFontSpec Font, double X, double Width);

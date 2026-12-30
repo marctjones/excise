@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Excise.Core.Redaction.Recovery;
+using Excise.Unredact;
 
 namespace Excise.Rendering.Tests.Differential;
 

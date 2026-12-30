@@ -1,8 +1,7 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Xfa;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2888: finding a data node and creating one read a path the same way, and differ only in what they accept.</summary>
 public class XfaSomTests

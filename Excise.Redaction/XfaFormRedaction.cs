@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Xfa;
+using Excise.Xfa;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Takes the XFA form out of a document that is being redacted.</summary>
 internal static class XfaFormRedaction

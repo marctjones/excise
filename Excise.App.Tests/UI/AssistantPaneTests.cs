@@ -7,6 +7,7 @@ using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
+using Excise.App.Models;
 
 namespace Excise.App.Tests.UI;
 

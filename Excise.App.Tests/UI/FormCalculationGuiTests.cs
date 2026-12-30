@@ -13,9 +13,11 @@ using Excise.App.Models;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
+using Excise.App.Controls;
+using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
-using Excise.Rendering.Verification;
 using Excise.TestSupport;
+using Excise.Rendering.Verification;
 using Xunit;
 using F = Excise.TestSupport.FormScriptFixtures;
 

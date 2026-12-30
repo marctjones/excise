@@ -1,10 +1,9 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>The guesses for one mark: which words, in which order, and what speaks for each.</summary>
 public sealed class MarkGuessesTests

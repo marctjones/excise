@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Excise.XfaJavaScript;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// Scripts that a word was cut out of: what is left is no longer JavaScript, is almost a name JavaScript or Acrobat has,

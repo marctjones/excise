@@ -4,9 +4,7 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Encryption;
-using Excise.Core.Tests.TestSupport;
+using Excise.Objects.Encryption;
 using Excise.TestSupport;
 using Xunit;
 

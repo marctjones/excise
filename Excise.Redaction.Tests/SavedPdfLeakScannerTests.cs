@@ -5,8 +5,10 @@ using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
 using Xunit;
+using Excise.Core.Document;
+using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1049 — proves the instrument, once, so the migration that converts ~20

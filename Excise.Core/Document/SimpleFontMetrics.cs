@@ -1,4 +1,4 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -75,7 +75,7 @@ internal sealed class SimpleFontMetrics
                 if (baseEncoding == "WinAnsiEncoding") winAnsi = true;
                 else if (baseEncoding is null or "StandardEncoding" or "MacRomanEncoding") asciiOnly = true;
                 else return false;
-                differences.UnionWith(Fonts.EncodingDifferences.Read(document.Resolve, encoding).Entries.Select(e => e.Code));
+                differences.UnionWith(Excise.Fonts.EncodingDifferences.Read(document.Resolve, encoding).Entries.Select(e => e.Code));
                 break;
             default:
                 return false;
@@ -110,7 +110,7 @@ internal sealed class SimpleFontMetrics
             byte code;
             if (_winAnsi)
             {
-                if (!Fonts.WinAnsiEncoding.TryMap(c, out code)) return false;
+                if (!Excise.Fonts.WinAnsiEncoding.TryMap(c, out code)) return false;
             }
             else if (_asciiOnlyStandard)
             {
@@ -154,8 +154,8 @@ internal sealed class SimpleFontMetrics
 
         // No /Widths: only a standard-14 font has metrics a viewer agrees on.
         return _winAnsi
-            ? Fonts.StandardFontMetrics.TryGetWidthByGlyphName(_baseFont, Fonts.WinAnsiEncoding.Names[code], out width)
-            : Fonts.StandardFontMetrics.TryGetWidth(_baseFont, code, out width);
+            ? Excise.Fonts.StandardFontMetrics.TryGetWidthByGlyphName(_baseFont, Excise.Fonts.WinAnsiEncoding.Names[code], out width)
+            : Excise.Fonts.StandardFontMetrics.TryGetWidth(_baseFont, code, out width);
     }
 
     private static string StripSubset(string baseFont)

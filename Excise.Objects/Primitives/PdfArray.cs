@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// PDF array object. Arrays are one-dimensional collections of objects.

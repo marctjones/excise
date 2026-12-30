@@ -1,13 +1,13 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Tests.Fixtures;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// Placement and text of dynamic XFA forms, on shapes reduced from public forms that Excise laid out

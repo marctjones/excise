@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Core.Document;
 
 /// <summary>
 /// #2030: what the form overlay shows about a field excise generated for a dynamic XFA form. A

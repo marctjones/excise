@@ -1,4 +1,4 @@
-using Excise.Core.ColorSpaces;
+using Excise.Objects.ColorSpaces;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -22,7 +22,7 @@ internal partial class RenderContext
     private WalkedFormEntry _walkedFormEntry;
 
     /// <summary>Render <paramref name="formStream"/> as a transparency group's content.</summary>
-    private void RenderFormXObjectAsGroup(Excise.Core.Primitives.PdfStream formStream, WalkedFormEntry entry = WalkedFormEntry.TransparencyGroup)
+    private void RenderFormXObjectAsGroup(Excise.Objects.Primitives.PdfStream formStream, WalkedFormEntry entry = WalkedFormEntry.TransparencyGroup)
     {
         _walkedFormEntry = entry;
         try
@@ -53,7 +53,7 @@ internal partial class RenderContext
     /// at the invocation: it applies once, to the finished group, not inside it.
     /// </summary>
     private sealed record InvocationCompositing(
-        Excise.Core.Primitives.PdfObject? SoftMask,
+        Excise.Objects.Primitives.PdfObject? SoftMask,
         float FillAlpha,
         SKBlendMode BlendMode,
         (SKMatrix DeviceMatrix, SKMatrix? UserTransform)? SoftMaskSpace);
@@ -65,7 +65,7 @@ internal partial class RenderContext
     private sealed record SoftMaskCapture(SKMatrix DeviceMatrix, RenderContext Owner);
 
     // A stroke pattern's mask is applied once, to the finished stroke (RenderStrokePattern).
-    private Excise.Core.Primitives.PdfObject? CurrentSoftMask => _walker is { } w
+    private Excise.Objects.Primitives.PdfObject? CurrentSoftMask => _walker is { } w
         ? (_paintsStrokePattern ? null : w.SoftMask?.Mask)
         : null;
 

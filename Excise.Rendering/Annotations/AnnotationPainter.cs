@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Paper;
 using SkiaSharp;
 using static Excise.Rendering.Annotations.AnnotationPaints;
@@ -33,7 +34,7 @@ internal sealed class AnnotationPainter
     internal void DrawFieldHighlight(PdfAnnotation annot) => _widgets.DrawFieldHighlight(annot);
 
     /// <inheritdoc cref="WidgetPainter.DrawRowsLeftToReader"/>
-    internal void DrawRowsLeftToReader(PdfAnnotation annot, Excise.Core.Primitives.PdfStream drawing)
+    internal void DrawRowsLeftToReader(PdfAnnotation annot, Excise.Objects.Primitives.PdfStream drawing)
         => _widgets.DrawRowsLeftToReader(annot, drawing);
 
     /// <inheritdoc cref="NotePainter.RenderOpenPopupWindow"/>

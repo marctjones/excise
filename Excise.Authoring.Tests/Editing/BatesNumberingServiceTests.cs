@@ -1,8 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
+using Excise.Core.Document;
 using Xunit;
 
-namespace Excise.Core.Tests.Editing;
+namespace Excise.Authoring.Tests.Editing;
 
 /// <summary>
 /// Unit tests for BatesNumberingService.

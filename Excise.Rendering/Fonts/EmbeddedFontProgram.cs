@@ -1,6 +1,6 @@
 using Excise.Core.Document;
-using Excise.Core.Filters;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 
 namespace Excise.Rendering.Fonts;
 
@@ -76,7 +76,7 @@ internal sealed record EmbeddedFontProgram(
                 ? new EmbeddedFontProgram(format, bytes, descriptor)
                 : null;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null; // undecodable font file: the substitute font is used
         }

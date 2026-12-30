@@ -1,4 +1,8 @@
-namespace Excise.Core.Redaction;
+using Excise.Core.Document;
+using Excise.Objects;
+using Excise.Objects.Localization;
+
+namespace Excise.Redaction;
 
 /// <summary>
 /// Surgical carrier scrub of the terms the caller named or captured, after

@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>
 /// Serializes a ContentStream to PDF content stream bytes.

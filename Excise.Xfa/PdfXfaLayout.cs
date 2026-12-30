@@ -1,11 +1,10 @@
 using System.Xml.Linq;
-using Excise.Core.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>The outcome of <see cref="PdfXfaLayout.ApplyXfaLayout"/>.</summary>
 public enum XfaLayoutStatus

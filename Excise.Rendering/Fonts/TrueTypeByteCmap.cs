@@ -1,7 +1,7 @@
 using System.Text;
-using Excise.Core.Fonts;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering.Fonts;
@@ -126,7 +126,7 @@ internal static class TrueTypeByteCmap
 
         TrueTypeFontFile ttf;
         try { ttf = TrueTypeFontFile.Parse(fontBytes); }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { return null; }
 
         var map = new ushort[256];
         bool any = false;

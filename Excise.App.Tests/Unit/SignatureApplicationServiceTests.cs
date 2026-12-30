@@ -1,8 +1,9 @@
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
 using Excise.Core.Document;
+using Excise.Core.Document.Signing;
+using Excise.Objects.Primitives;
+using Excise.Signatures;
 using Excise.ReferenceTools;
 using SkiaSharp;
 using System;
@@ -407,7 +408,7 @@ public class SignatureApplicationServiceTests : IDisposable
         _tempFiles.Add(encryptedPath);
         using (var plain = PdfDocument.Open(basePath))
         {
-            plain.Save(encryptedPath, new Excise.Core.Encryption.PdfEncryptionOptions
+            plain.Save(encryptedPath, new Excise.Objects.Encryption.PdfEncryptionOptions
             {
                 UserPassword = "user-pw",
                 OwnerPassword = "owner-pw"

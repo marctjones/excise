@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using Excise.Core.Primitives;
-using Excise.Core.Writing;
+using Excise.Objects.IO;
+using Excise.Objects.Primitives;
 using System.Text;
 using Xunit;
 

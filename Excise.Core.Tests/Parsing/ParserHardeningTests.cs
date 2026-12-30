@@ -2,10 +2,10 @@ using System;
 using System.Text;
 using System.Threading;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 

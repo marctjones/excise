@@ -1,6 +1,6 @@
-using Excise.Core.Graphics;
+using Excise.Content.Text;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// #1625 — the geometric thresholds that decide whether a drawn rectangle is a

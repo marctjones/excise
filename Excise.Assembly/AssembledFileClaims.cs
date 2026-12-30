@@ -1,9 +1,9 @@
 using System.Text;
 using System.Xml.Linq;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Operations;
+namespace Excise.Assembly;
 
 /// <summary>
 /// Takes out of a combined, extracted or split file's metadata what the first source said about itself and the

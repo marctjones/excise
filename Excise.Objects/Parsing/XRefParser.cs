@@ -2,10 +2,10 @@ using System.Buffers;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text;
-using Excise.Core.Filters;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Parsing;
+namespace Excise.Objects.Parsing;
 
 /// <summary>
 /// Parser for PDF cross-reference tables and streams.

@@ -1,4 +1,4 @@
-namespace Excise.Core.Redaction;
+namespace Excise.Content.Text.Search;
 
 /// <summary>
 /// Which gaps of a line without a blank read as a space in the text that is searched.
@@ -13,7 +13,7 @@ internal enum WordSpacing
     /// <summary>Only gaps that can't be inside a word (<see cref="PageLines.IsInferredWordGapAt"/>).</summary>
     Fewest,
 
-    /// <summary>The gaps between words (<see cref="Text.WordSpaces"/>), as copied text and word lists have them.</summary>
+    /// <summary>The gaps between words (<see cref="Excise.Content.Text.WordSpaces"/>), as copied text and word lists have them.</summary>
     Words,
 
     /// <summary>Every gap that can be a word space (<see cref="PageLines.IsLooseWordGapAt"/>).</summary>

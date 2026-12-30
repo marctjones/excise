@@ -1,9 +1,8 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.TestSupport;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Excise.Core.Document;
 using Excise.App.Services;
-using Excise.TestSupport;
 using Xunit;
 namespace Excise.App.Tests.Integration;
 

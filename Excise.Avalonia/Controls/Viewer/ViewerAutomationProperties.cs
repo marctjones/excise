@@ -1,6 +1,9 @@
 using System;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
+using Excise.Avalonia.Automation;
+using Excise.Core.Localization;
+using Excise.Objects.Localization;
 
 namespace Excise.Avalonia.Controls;
 
@@ -119,7 +122,7 @@ internal sealed class ViewerAutomationProperties
 
             return text[..maxLength] + "...";
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return string.Empty;
         }

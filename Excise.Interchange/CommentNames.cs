@@ -2,8 +2,9 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Interchange;
+namespace Excise.Interchange;
 
 /// <summary>The names (<c>/NM</c>, ISO 32000-2 Table 166) that tell a page's comments apart in a data file.</summary>
 internal static class CommentNames

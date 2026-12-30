@@ -14,9 +14,10 @@ using Excise.App.Services.Host;
 using Excise.App.SingleView;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 using static Excise.App.Tests.UI.SingleMainViewPagesAndFindTests;
 

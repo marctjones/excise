@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Xunit;
-using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential;
 

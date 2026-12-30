@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>What a TrueType font is, and which of its carriers the scrub owns.</summary>
 internal static class FontGlyphTrueTypeDescriptor

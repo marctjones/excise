@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Excise.App.Models;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
+using Excise.Signatures;
 
 namespace Excise.App.Services;
 
@@ -129,7 +130,7 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
                 SignatureFinding.DoesNotMatch =>
                     Signer == null ? Strings.TheFileChangedAfterItWas
                     : UiText.Format(Strings.TheFileChangedAfterSignedIt, Signer),
-                _ => UiText.Format(Strings.ExciseCouldNotCheckIt, Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(Result.StatusMessage).TrimEnd('.')),
+                _ => UiText.Format(Strings.ExciseCouldNotCheckIt, Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(Result.StatusMessage).TrimEnd('.')),
             };
             return string.Join(' ', new[] { sentence, isSeal ? Strings.TheSealDoesNotShowWho : "", BrokenLimit, Answers(changed: false, Result.BeforeNext.FilledIn),
                 Answers(changed: true, Result.BeforeNext.ChangedAnswers) }.Where(s => s.Length > 0));
@@ -142,7 +143,7 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
     {
         if (fields.Count == 0)
             return "";
-        var names = string.Join(", ", fields.Take(NamesShown).Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay));
+        var names = string.Join(", ", fields.Take(NamesShown).Select(Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay));
         if (fields.Count > NamesShown)
             names = UiText.Format(Strings.AndMore, names, fields.Count - NamesShown);
         return changed ? UiText.Format(Strings.TheNextSignerChanged, names) : UiText.Format(Strings.TheNextSignerFilledIn, names);

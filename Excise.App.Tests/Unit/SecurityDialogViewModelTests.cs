@@ -3,7 +3,7 @@ using System.Reactive.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using AwesomeAssertions;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using Excise.App.ViewModels;
 using Xunit;
 

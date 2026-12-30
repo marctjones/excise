@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// One limit for all the scripts an entry or the opening of a form sets off, over every layout that takes

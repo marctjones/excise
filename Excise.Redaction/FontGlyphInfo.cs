@@ -1,8 +1,7 @@
-using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// What the glyph scrub knows about one font: its program, maps, codes

@@ -3,14 +3,13 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Tests.Redaction.Recovery;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
-using Obj = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder.Obj;
+using Obj = Excise.TestSupport.Redaction.Recovery.RecoveryFixtureBuilder.Obj;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// CLAUDE.md rule 6 for the output-profile stripper: a carrier the strip cannot
@@ -207,7 +206,7 @@ public class StripperReachRegressionTests
         using var doc = PdfDocument.Open(input);
         RedactionReport report;
         try { report = doc.GetPage(1).RedactAreaWithReport(VisibleBox, RedactionOptions.Default); }
-        catch (Excise.Core.Parsing.PdfParseException) { return; }   // refused loudly: no saved copy
+        catch (Excise.Objects.Parsing.PdfParseException) { return; }   // refused loudly: no saved copy
         NeverLeakAndClean(doc.SaveToBytes(), "UNTREEDPAGESECRET", report);
     }
 

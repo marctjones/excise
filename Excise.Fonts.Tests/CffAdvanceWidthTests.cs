@@ -1,9 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Tests.Fixtures;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// #1148 — <see cref="CffParser"/> now reads per-glyph advance widths from the

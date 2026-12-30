@@ -1,13 +1,14 @@
 using System.Linq;
 using System.Text;
-using Excise.Core;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Core.Forms;
 
 /// <summary>
 /// Letters that are not in the page content stream: AcroForm field values,
@@ -341,7 +342,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor, PdfPage pag
         return words.Distinct(StringComparer.Ordinal).All(Find);
 
         bool Find(string term) =>
-            Redaction.PageTermSearch.FindTextMatches(drawn, term, MatchRules.Literal).Count > 0;
+            Excise.Content.Text.Search.PageTermSearch.FindTextMatches(drawn, term, MatchRules.Literal).Count > 0;
     }
 
     /// <summary>
@@ -454,13 +455,13 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor, PdfPage pag
     /// </summary>
     public void EmitMarkupAnnotationLetters()
     {
-        IReadOnlyList<Document.PdfAnnotation> annotations;
+        IReadOnlyList<Excise.Core.Document.PdfAnnotation> annotations;
         try { annotations = _page.GetAnnotations(); }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return; }
 
         foreach (var annot in annotations)
         {
-            if (_e.OnlyAsDrawn && annot.Subtype != Document.PdfAnnotationSubtype.Widget)
+            if (_e.OnlyAsDrawn && annot.Subtype != Excise.Core.Document.PdfAnnotationSubtype.Widget)
             {
                 if (IsHidden(annot.RawDictionary)) continue;
                 var drawn = ReadWidgetAppearanceLetters(annot.RawDictionary, $"Annotation:{annot.Subtype}");
@@ -468,7 +469,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor, PdfPage pag
                 if (drawn.Count > 0) continue;
             }
 
-            if (annot.Subtype == Document.PdfAnnotationSubtype.FreeText && !string.IsNullOrEmpty(annot.Contents))
+            if (annot.Subtype == Excise.Core.Document.PdfAnnotationSubtype.FreeText && !string.IsNullOrEmpty(annot.Contents))
                 EmitMultiLineLettersInRect(annot.Contents, annot.Rect, "Annotation:FreeText");
 
             // #1428: an annotation's /AP /N appearance stream is genuine drawn
@@ -486,7 +487,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor, PdfPage pag
             // not a new one. Deliberately excludes Widget (its /AP is already
             // extracted via the AcroForm field-value path, EmitFormFieldLetters
             // -- extracting it again here would double-emit).
-            if (annot.Subtype == Document.PdfAnnotationSubtype.Widget) continue;
+            if (annot.Subtype == Excise.Core.Document.PdfAnnotationSubtype.Widget) continue;
 
             var apText = ExtractWidgetAppearanceText(annot.RawDictionary);
             if (!string.IsNullOrEmpty(apText))
@@ -496,7 +497,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor, PdfPage pag
 
     /// <summary>
     /// Like <see cref="EmitLettersInRect"/> but word-wraps across multiple
-    /// lines within the rect (via the shared <see cref="Graphics.TextWrapper"/>)
+    /// lines within the rect (via the shared <see cref="Excise.Core.Graphics.TextWrapper"/>)
     /// instead of truncating to one line. FreeText comments are commonly
     /// multi-line and can be much longer than a single-line form-field value
     /// — a single-line truncation would drop most of a real fixture's content
@@ -512,11 +513,11 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor, PdfPage pag
         var fontSize = Math.Min(rect.Height, 10.0);
         if (fontSize <= 0) return;
 
-        var font = Graphics.PdfFont.Helvetica(fontSize);
+        var font = Excise.Core.Graphics.PdfFont.Helvetica(fontSize);
         var advance = fontSize * 0.55; // same flat-advance approximation as EmitLettersInRect
         var lineHeight = fontSize * 1.2;
 
-        var lines = Graphics.TextWrapper.Wrap(text, font, rect.Width);
+        var lines = Excise.Core.Graphics.TextWrapper.Wrap(text, font, rect.Width);
 
         var y = rect.Top - fontSize;
         foreach (var line in lines)

@@ -5,6 +5,7 @@ using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using Excise.Core.Document;
 
 namespace Excise.App.Tests.Unit;
 

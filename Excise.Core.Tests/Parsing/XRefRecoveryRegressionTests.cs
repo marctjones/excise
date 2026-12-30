@@ -2,10 +2,12 @@ using System;
 using System.IO;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.TestSupport.Parsing;
 using Xunit;
 
 namespace Excise.Core.Tests.Parsing;
@@ -251,7 +253,7 @@ public class XRefRecoveryRegressionTests
         W("\nendstream\nendobj\n");
 
         ms.Position = 0;
-        using var parser = new Excise.Core.Parsing.PdfParser(ms.ToArray());
+        using var parser = new Excise.Objects.Parsing.PdfParser(ms.ToArray());
         var parsed = parser.ParseIndirectObject().Value.Should().BeOfType<PdfStream>().Subject;
 
         parsed.EncodedData.Should().Equal(payload,

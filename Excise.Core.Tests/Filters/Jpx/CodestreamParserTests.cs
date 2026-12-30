@@ -1,7 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Filters.Jpx;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters.Jpx;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Filters.Jpx;
@@ -174,7 +175,7 @@ public class CodestreamParserTests
 
         var decode = () => JpxDecoder.TryDecodeManaged(data);
 
-        decode.Should().Throw<Excise.Core.Parsing.PdfParseException>().Where(ex => ex.IsResourceGuard);
+        decode.Should().Throw<Excise.Objects.Parsing.PdfParseException>().Where(ex => ex.IsResourceGuard);
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(50_000_000);
     }
 

@@ -1,4 +1,4 @@
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>The words of JavaScript and the names Acrobat gives scripts, to recognise what is left of one.</summary>
 internal static class ScriptNames

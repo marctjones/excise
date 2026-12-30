@@ -1,8 +1,8 @@
 using System.IO;
-using Excise.Core.Filters.Ccitt;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters.Ccitt;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 internal sealed class PdfFilterRegistry
 {
@@ -122,7 +122,7 @@ internal sealed class JpxFilterDecoder : AliasedFilterDecoder
     {
         try
         {
-            return Jpx.JpxDecoder.Decode(data).Pixels;
+            return Excise.Objects.Filters.Jpx.JpxDecoder.Decode(data).Pixels;
         }
         catch (Exception ex) when (IsExpectedCodecFallback(ex))
         {
@@ -159,7 +159,7 @@ internal sealed class Jbig2FilterDecoder : AliasedFilterDecoder
 
         try
         {
-            return Jbig2.Jbig2Decoder.Decode(data, TryGetGlobals(context.DecodeParms), width, height);
+            return Excise.Objects.Filters.Jbig2.Jbig2Decoder.Decode(data, TryGetGlobals(context.DecodeParms), width, height);
         }
         catch (Exception ex) when (IsExpectedCodecFallback(ex))
         {

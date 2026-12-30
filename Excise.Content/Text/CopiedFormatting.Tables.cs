@@ -1,9 +1,6 @@
-using Excise.Core.Content;
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Tables in copied text (#2621, #2776). A table that the PDF's own tags mark is one

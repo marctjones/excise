@@ -1,5 +1,5 @@
 using System.Xml.Linq;
-using Excise.Core.Graphics;
+using Excise.Content;
 using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;

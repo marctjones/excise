@@ -2,9 +2,9 @@ using System;
 using System.IO;
 using System.Threading;
 using AwesomeAssertions;
-using Excise.Core.Parsing;
+using Excise.Objects.Parsing;
 
-namespace Excise.Core.Tests;
+namespace Excise.Objects.Tests;
 
 /// <summary>#2365: the one filter every broad catch in Excise.Core uses.</summary>
 public class ExceptionPolicyTests

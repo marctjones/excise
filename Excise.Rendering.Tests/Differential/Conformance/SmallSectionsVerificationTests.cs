@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Excise.ReferenceTools;
 using Xunit;
 

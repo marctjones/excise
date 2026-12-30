@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.Diagnostics;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
 using Excise.Rendering;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;

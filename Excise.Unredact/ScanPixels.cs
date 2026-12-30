@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>A rectangle of pixels, the top row first. The right and bottom edges are outside.</summary>
 internal readonly record struct PixelArea(int Left, int Top, int Right, int Bottom)

@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Primitives;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.ColorSpaces;
+namespace Excise.Objects.Tests.ColorSpaces;
 
 public class PdfFunctionEvaluatorTests
 {

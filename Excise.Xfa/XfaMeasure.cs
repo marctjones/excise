@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// XFA measurements ("0.25in", "12.7mm", "10pt") converted to PDF points.

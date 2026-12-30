@@ -1,8 +1,9 @@
 using System.Xml.Linq;
-using Excise.Core;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 using Excise.Formats.Pictures;
 using Excise.Formats.Pictures.JpegXr;
 using Excise.Formats.Shared;

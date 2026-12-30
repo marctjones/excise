@@ -1,10 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Excise.Core.Content;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>Lists in copied text (#2621), found by their markers: bullets, and numbers or letters that count on.</summary>
 internal static partial class CopiedFormatting

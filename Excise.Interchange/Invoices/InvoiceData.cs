@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Excise.Core.Invoices;
+namespace Excise.Interchange.Invoices;
 
 /// <summary>An amount as the data writes it, and as a number when it is one.</summary>
 internal sealed record InvoiceAmount(string Written, decimal? Value, string? Currency)

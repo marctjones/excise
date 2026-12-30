@@ -2,12 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// Words blacked out in the picture of a scan, on pictures painted here: every letter is a thin upright stroke, so a

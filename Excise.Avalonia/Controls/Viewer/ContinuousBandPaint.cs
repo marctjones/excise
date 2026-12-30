@@ -19,7 +19,7 @@ internal static class ContinuousBandPaint
         int dpi,
         double exactDpi,
         SKRect clip,
-        List<Excise.Core.Primitives.PdfStream> imageSamples,
+        List<Excise.Objects.Primitives.PdfStream> imageSamples,
         List<DrawnPicture> photos,
         CancellationToken token)
     {

@@ -1,16 +1,15 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Excise.Core;
 using Excise.Core.Document;
-using Excise.Core.IO;
-using Excise.Core.Parsing;
-using Excise.Core.Redaction;
-using Excise.Core.Signatures;
-using Excise.Core.Text;
+using Excise.Objects;
+using Excise.Objects.IO;
+using Excise.Objects.Parsing;
+using Excise.Redaction;
+using Excise.Signatures;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 
 namespace Excise.Fuzz;
 

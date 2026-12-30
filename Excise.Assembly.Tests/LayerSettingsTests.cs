@@ -1,10 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Operations;
+namespace Excise.Assembly.Tests;
 
 /// <summary>
 /// Pages taken into another file keep their layers' settings, so what the original hides stays hidden (#2720).

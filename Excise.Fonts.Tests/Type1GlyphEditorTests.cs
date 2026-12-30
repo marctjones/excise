@@ -1,9 +1,8 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// #2167: <see cref="Type1GlyphEditor"/> on Type 1 programs built here from

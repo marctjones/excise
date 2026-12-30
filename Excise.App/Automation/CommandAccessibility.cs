@@ -3,7 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
-using Excise.Core.Automation;
+using Excise.Commands;
 using System;
 
 namespace Excise.App.Automation;

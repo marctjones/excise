@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.ReferenceTools;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
 
@@ -17,7 +17,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// draws Normal there (it blends the same array inside a transparency group, issue11279).</item>
 /// <item><c>[/Bogus /Multiply]</c>: only pdftocairo follows the spec; mutool takes the first
 /// entry and draws Normal. The spec reading is pinned renderer-free in
-/// <c>Excise.Core.Tests.ColorSpaces.BlendModeNameTests</c>.</item>
+/// <c>Excise.Objects.Tests.ColorSpaces.BlendModeNameTests</c>.</item>
 /// </list></para>
 /// </summary>
 [Trait("Kind", "Oracle")]

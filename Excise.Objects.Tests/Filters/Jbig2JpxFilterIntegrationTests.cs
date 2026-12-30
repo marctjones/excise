@@ -1,10 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Filters;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Filters;
+namespace Excise.Objects.Tests.Filters;
 
 /// <summary>
 /// Integration tests for wiring JBIG2Decode/JPXDecode into StreamDecompressor (#325).

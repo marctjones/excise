@@ -8,8 +8,6 @@
     <IsAotCompatible>true</IsAotCompatible>
     <!-- LibraryImport's generated stubs are unsafe code: libc xattr calls (#1802). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- Files keep the namespaces they had in Excise.Core, so that code that uses them still compiles. -->
-    <RootNamespace>Excise.Core</RootNamespace>
     <PackageId>Excise.Objects</PackageId>
     <Authors>Marc Jones</Authors>
     <Description>The parts that a PDF file is made of: objects, the parser, stream filters, encryption and color spaces. Part of Excise, a pure-managed PDF library for .NET.</Description>

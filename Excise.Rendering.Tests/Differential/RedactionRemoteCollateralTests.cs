@@ -4,10 +4,10 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Xunit;
-using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential;
 

@@ -1,9 +1,9 @@
 using System.CommandLine;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.IO;
-using Excise.Core.Primitives;
-using Excise.Core.Safety;
+using Excise.Objects.Encryption;
+using Excise.Objects.IO;
+using Excise.Objects.Primitives;
+using Excise.Safety;
 
 namespace Excise.Cli.Commands;
 

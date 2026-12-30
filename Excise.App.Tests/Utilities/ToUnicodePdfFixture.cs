@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using Excise.TestSupport;
 
 namespace Excise.App.Tests.Utilities;
 
@@ -9,7 +10,7 @@ namespace Excise.App.Tests.Utilities;
 /// Unicode scalar. Lets search tests store EXACT code points — ligatures,
 /// combining marks, harakat, zero-width characters, fullwidth forms — and
 /// prove what extraction yields versus what a typed needle must match.
-/// Same shape as <c>Excise.Core.Tests.Text.RtlPdfFixtures.SingleTj</c>.
+/// Same shape as <c>Excise.TestSupport.Text.RtlPdfFixtures.SingleTj</c>.
 /// </summary>
 internal static class ToUnicodePdfFixture
 {

@@ -1,8 +1,8 @@
 using System.Xml.Linq;
-using Excise.Core.Xfa.FormCalc;
+using Excise.Xfa.FormCalc;
 using Excise.XfaJavaScript;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Runs a dynamic form's <c>initialize</c>, <c>calculate</c> and <c>ready</c> scripts against the merged form,

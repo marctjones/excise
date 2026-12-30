@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Encryption;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Xunit;
-using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Conformance;
 

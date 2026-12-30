@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
 using Xunit;
+using Excise.Objects.Primitives;
 
 namespace Excise.Rendering.Tests.Images;
 
@@ -131,9 +132,9 @@ public class ImageLevelBudgetTests
     [Fact]
     public void TheSharedCache_ChargesWhatItStores_AndUnchargesWhatItForgets()
     {
-        var image = new Excise.Core.Primitives.PdfStream(new Excise.Core.Primitives.PdfDictionary(), new byte[64]);
+        var image = new Excise.Objects.Primitives.PdfStream(new Excise.Objects.Primitives.PdfDictionary(), new byte[64]);
         var request = new RawSampleImageDecodeRequest(
-            new byte[64], 8, 8, 8, Excise.Core.ColorSpaces.PdfColorSpace.DeviceGray, 1, null, null);
+            new byte[64], 8, 8, 8, Excise.Objects.ColorSpaces.PdfColorSpace.DeviceGray, 1, null, null);
         var levels = RawSampleImageDecoder.BuildLevels(request, 1)!;
         var key = ImageLevelCache.KeyFor(image, request, "DeviceGray")!;
         var slot = ImageLevelCache.SlotFor(image);
@@ -165,10 +166,10 @@ public class ImageLevelBudgetTests
     private static ImageLevelCache.Entry BuildEntry()
     {
         var request = new RawSampleImageDecodeRequest(
-            new byte[16], 4, 4, 8, Excise.Core.ColorSpaces.PdfColorSpace.DeviceGray, 1, null, null);
+            new byte[16], 4, 4, 8, Excise.Objects.ColorSpaces.PdfColorSpace.DeviceGray, 1, null, null);
         return new ImageLevelCache.Entry(
             new WeakReference<byte[]>([]), new WeakReference<byte[]>([]), false,
-            ImageLevelCache.KeyFor(new Excise.Core.Primitives.PdfStream(new Excise.Core.Primitives.PdfDictionary(), []), request, "DeviceGray")!,
+            ImageLevelCache.KeyFor(new Excise.Objects.Primitives.PdfStream(new Excise.Objects.Primitives.PdfDictionary(), []), request, "DeviceGray")!,
             RawSampleImageDecoder.BuildLevels(request, 1)!);
     }
 }

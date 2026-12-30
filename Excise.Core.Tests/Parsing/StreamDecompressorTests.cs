@@ -2,9 +2,10 @@ using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Filters;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Parsing;
@@ -494,10 +495,10 @@ public class StreamDecompressorTests
     {
         const long ceiling = 81_920 + 163_840 + 327_680 + 655_360;
         var compressed = CompressWithZlib(new byte[64 * 1024 * 1024]);
-        Excise.Core.Filters.FlateFilterDecoder.DecodeFlateData(CompressWithZlib(new byte[16]), ceiling); // warm up
+        Excise.Objects.Filters.FlateFilterDecoder.DecodeFlateData(CompressWithZlib(new byte[16]), ceiling); // warm up
 
         var before = GC.GetAllocatedBytesForCurrentThread();
-        var act = () => Excise.Core.Filters.FlateFilterDecoder.DecodeFlateData(compressed, ceiling);
+        var act = () => Excise.Objects.Filters.FlateFilterDecoder.DecodeFlateData(compressed, ceiling);
         act.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 

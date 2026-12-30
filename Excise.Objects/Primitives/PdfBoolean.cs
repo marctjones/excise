@@ -1,4 +1,4 @@
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// PDF boolean object (true or false).

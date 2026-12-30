@@ -4,7 +4,7 @@ using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
-using Excise.Core.Writing;
+using Excise.Assembly;
 using Excise.TestSupport;
 using Xunit;
 

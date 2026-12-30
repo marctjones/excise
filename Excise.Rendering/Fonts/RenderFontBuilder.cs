@@ -1,7 +1,6 @@
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering.Fonts;
@@ -313,7 +312,7 @@ internal static class RenderFontBuilder
         {
             return Type0EncodingCMap.Resolve(document.Resolve(fontDict.GetOptional("Encoding") ?? PdfNull.Instance));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return (null, false);
         }

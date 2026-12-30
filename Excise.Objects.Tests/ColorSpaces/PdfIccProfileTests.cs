@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
+using Excise.Objects.ColorSpaces;
+using Excise.TestSupport;
 using Xunit;
 using static Excise.TestSupport.IccProfiles;
 
-namespace Excise.Core.Tests.ColorSpaces;
+namespace Excise.Objects.Tests.ColorSpaces;
 
 /// <summary>
 /// Direct tests for the internal ICC profile evaluator (#603). excise cannot

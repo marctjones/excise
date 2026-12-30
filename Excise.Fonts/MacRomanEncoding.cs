@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// MacRomanEncoding, ISO 32000-2 Annex D, Table D.2: the one table the text

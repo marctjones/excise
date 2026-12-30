@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>What the tables of a TrueType font say about single glyphs.</summary>
 internal static class TrueTypeGlyphData

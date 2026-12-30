@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Recovery;
 using Excise.App.SingleView;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 

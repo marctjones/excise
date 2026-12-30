@@ -1,8 +1,8 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 using Xunit;
 

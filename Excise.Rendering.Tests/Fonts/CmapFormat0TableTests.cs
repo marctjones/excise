@@ -1,3 +1,5 @@
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.Rendering.Fonts;
@@ -181,11 +183,11 @@ public class CmapFormat0TableTests
                 if (fontDict == null) continue;
                 var descObj = fontDict.GetOptional("FontDescriptor");
                 if (descObj == null) continue;
-                if (doc.Resolve(descObj) is not Excise.Core.Primitives.PdfDictionary desc)
+                if (doc.Resolve(descObj) is not Excise.Objects.Primitives.PdfDictionary desc)
                     continue;
                 var ff2Obj = desc.GetOptional("FontFile2");
                 if (ff2Obj == null) continue;
-                if (doc.Resolve(ff2Obj) is not Excise.Core.Primitives.PdfStream s)
+                if (doc.Resolve(ff2Obj) is not Excise.Objects.Primitives.PdfStream s)
                     continue;
                 return s.DecodedData;
             }

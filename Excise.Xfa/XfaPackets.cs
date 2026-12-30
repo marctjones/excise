@@ -1,8 +1,8 @@
 using System.Xml.Linq;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// The XFA packets excise lays out, read from <c>/AcroForm /XFA</c>.

@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Conformance;

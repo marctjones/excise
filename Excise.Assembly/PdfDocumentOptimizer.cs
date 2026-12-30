@@ -1,13 +1,15 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Filters;
-using Excise.Core.Graphics;
-using Excise.Core.IO;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
+using Excise.Core.Writing;
+using Excise.Objects;
+using Excise.Objects.Encryption;
+using Excise.Objects.Filters;
+using Excise.Objects.IO;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Writing;
+namespace Excise.Assembly;
 
 /// <summary>
 /// Reduce File Size (#1550): rewrite a document so it takes fewer bytes.
@@ -170,7 +172,7 @@ public static class PdfDocumentOptimizer
                 continue;
             bool droppedAny = true;
             var kept = TryResolve(document, entry) is PdfDictionary pieceInfo
-                ? Xfa.PdfXfaLayout.KeepOwnPieceInfo(document, pieceInfo, out droppedAny)
+                ? Excise.Xfa.PdfXfaLayout.KeepOwnPieceInfo(document, pieceInfo, out droppedAny)
                 : null;
             if (kept == null)
             {
@@ -252,7 +254,7 @@ public static class PdfDocumentOptimizer
     /// <summary>
     /// The lowest effective resolution each page-level image is drawn at, by
     /// object number. Reads the CTM the one content-stream walker records on
-    /// every <c>Do</c> (<see cref="Content.ContentOperator.GraphicsTransform"/>);
+    /// every <c>Do</c> (<see cref="Excise.Content.ContentOperator.GraphicsTransform"/>);
     /// it does not track graphics state itself.
     /// </summary>
     private static Dictionary<int, double> MeasurePlacements(
@@ -274,7 +276,7 @@ public static class PdfDocumentOptimizer
                 continue;
             pageXObjectDicts.Add(xobjects);
 
-            IReadOnlyList<Content.ContentOperator> operators;
+            IReadOnlyList<Excise.Content.ContentOperator> operators;
             try
             {
                 operators = page.GetContentStream().Operators;
@@ -322,7 +324,7 @@ public static class PdfDocumentOptimizer
         return lowest;
     }
 
-    private static double? EffectiveDpi(PdfDocument document, PdfStream image, Graphics.ContentTransform ctm, double userUnit)
+    private static double? EffectiveDpi(PdfDocument document, PdfStream image, Excise.Content.ContentTransform ctm, double userUnit)
     {
         var width = image.ResolveInt(document, "Width", 0);
         var height = image.ResolveInt(document, "Height", 0);

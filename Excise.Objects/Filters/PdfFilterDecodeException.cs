@@ -1,4 +1,4 @@
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 /// <summary>
 /// Why a filter could not decode a stream. The distinction is user-facing: an

@@ -1,10 +1,10 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1587 — each recovery channel against a fixture whose ground truth is known

@@ -1,10 +1,10 @@
 using AwesomeAssertions;
-using Excise.Core.Filters;
-using Excise.Core.Filters.Ccitt;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Filters.Ccitt;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Filters;
+namespace Excise.Objects.Tests.Filters;
 
 /// <summary>
 /// CCITT fax streams encoded by hand from ITU-T T.4 and T.6 code tables. Each expected

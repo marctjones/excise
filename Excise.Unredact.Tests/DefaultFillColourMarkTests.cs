@@ -1,11 +1,11 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Redaction.Recovery;
+using Excise.HiddenContent;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1617 — a redaction bar drawn with NO colour operator in scope.

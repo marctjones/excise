@@ -1,11 +1,10 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// What an area redaction does with lines, shapes and shadings. The coordinates inside the area are looked for in the

@@ -3,9 +3,10 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Primitives;
 using Excise.Core.Writing;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Writing;

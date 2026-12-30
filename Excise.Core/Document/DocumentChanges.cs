@@ -1,8 +1,8 @@
 using System.Text;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
-using Excise.Core.Writing;
+using Excise.Core.Document.Signing;
+using Excise.Objects.IO;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 

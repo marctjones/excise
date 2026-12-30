@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// #2167: remove glyphs from an embedded Type 1 program (<c>/FontFile</c>).

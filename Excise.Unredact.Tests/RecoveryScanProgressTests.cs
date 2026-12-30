@@ -1,10 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>What the Redactions pane needs from a scan (#2962): how far it is, and stopping on the way.</summary>
 public sealed class RecoveryScanProgressTests

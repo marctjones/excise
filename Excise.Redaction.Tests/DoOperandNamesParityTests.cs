@@ -1,10 +1,9 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
-using Excise.Core.Redaction;
+using Excise.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1626: the undrawn-XObject prune reads the <c>Do</c> names through a

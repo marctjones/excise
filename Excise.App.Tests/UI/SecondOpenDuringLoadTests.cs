@@ -4,6 +4,8 @@ using Excise.App.Models;
 using Excise.App.Views;
 using Excise.App.Workspace;
 using Xunit;
+using Excise.App.Tests.Utilities;
+using Excise.App.ViewModels;
 
 namespace Excise.App.Tests.UI;
 

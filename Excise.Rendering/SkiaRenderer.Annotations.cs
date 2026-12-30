@@ -1,8 +1,8 @@
 using System.Text;
-using Excise.Core;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Annotations;
 using SkiaSharp;
 using static Excise.Rendering.Annotations.AnnotationTextLayout;

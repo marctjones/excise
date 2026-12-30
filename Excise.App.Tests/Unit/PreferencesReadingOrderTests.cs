@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
-using Excise.Core.Text;
+using Excise.Content.Text;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

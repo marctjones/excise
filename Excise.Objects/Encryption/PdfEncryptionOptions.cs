@@ -1,4 +1,4 @@
-namespace Excise.Core.Encryption;
+namespace Excise.Objects.Encryption;
 
 /// <summary>
 /// Standard Security Handler algorithm variant to encrypt with.
@@ -10,7 +10,7 @@ namespace Excise.Core.Encryption;
 /// handler). R=4 additionally derives a fresh AES key per object (ISO
 /// 32000-1 §7.6.2 Algorithm 1), unlike R=6's single file-wide key — see
 /// <c>PdfDocumentWriter</c> and
-/// <c>Excise.Core.Encryption.PdfStandardSecurityEncryptor</c> (internal) for the
+/// <c>Excise.Objects.Encryption.PdfStandardSecurityEncryptor</c> (internal) for the
 /// writer-side implementation of each.
 /// </remarks>
 public enum PdfEncryptionAlgorithm

@@ -9,9 +9,10 @@ using Excise.App.Models;
 using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
-using Excise.Core.Operations;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.App.Views;
+using Excise.Content.Text;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

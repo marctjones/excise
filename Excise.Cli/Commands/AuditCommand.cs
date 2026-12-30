@@ -1,10 +1,10 @@
 using System.CommandLine;
 using System.Text.Json.Serialization;
-using Excise.Core.Document;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 
 using Excise.Cli;
-using Excise.Core.Primitives;
-using Excise.Redaction;
 
 namespace Excise.Cli.Commands;
 

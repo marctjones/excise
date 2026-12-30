@@ -1,10 +1,10 @@
 using System.Text;
 using Excise.App.Services;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
-using Excise.Core.Xfa;
+using Excise.Fonts;
+using Excise.Redaction;
+using Excise.Xfa;
 using Excise.Formats.Pictures;
 
 namespace Excise.Fuzz;

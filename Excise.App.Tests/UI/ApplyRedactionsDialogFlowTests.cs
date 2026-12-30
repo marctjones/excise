@@ -10,9 +10,8 @@ using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -41,8 +40,8 @@ public class ApplyRedactionsDialogFlowTests
         {
             Redaction = new RedactionPreferences
             {
-                Profile = Excise.Core.Redaction.RedactionProfile.Maximum,
-                LinkUriPolicy = Excise.Core.Redaction.CarrierScrubMode.ReportOnly,
+                Profile = Excise.Redaction.RedactionProfile.Maximum,
+                LinkUriPolicy = Excise.Redaction.CarrierScrubMode.ReportOnly,
             },
         };
         var store = new InMemorySettingsStore(seed);
@@ -73,7 +72,7 @@ public class ApplyRedactionsDialogFlowTests
         options.WholeWord.Should().BeTrue("the choice made in the dialog applies to this copy");
         options.IgnoreAccents.Should().BeFalse();
         options.KeepAttachments.Should().BeTrue();
-        options.Profile.Should().Be(Excise.Core.Redaction.RedactionProfile.Maximum,
+        options.Profile.Should().Be(Excise.Redaction.RedactionProfile.Maximum,
             "the dialog must not loosen the profile chosen in Settings");
 
         var saved = store.Load().Redaction;
@@ -81,8 +80,8 @@ public class ApplyRedactionsDialogFlowTests
         saved.IgnoreAccents.Should().BeFalse();
         saved.KeepAttachments.Should().BeTrue();
         saved.MatchHyphenAsSpace.Should().BeTrue("an untouched choice keeps its value");
-        saved.Profile.Should().Be(Excise.Core.Redaction.RedactionProfile.Maximum);
-        saved.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.ReportOnly);
+        saved.Profile.Should().Be(Excise.Redaction.RedactionProfile.Maximum);
+        saved.LinkUriPolicy.Should().Be(Excise.Redaction.CarrierScrubMode.ReportOnly);
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -153,13 +152,13 @@ public class ApplyRedactionsDialogFlowTests
                 WholeWord = true,
                 MatchWordForms = true,
                 KeepAttachments = true,
-                Profile = Excise.Core.Redaction.RedactionProfile.Maximum,
+                Profile = Excise.Redaction.RedactionProfile.Maximum,
             },
         };
 
         prefs.ResetToDefaultsCommand.Execute().Subscribe();
 
-        prefs.RedactionPreferences.Profile.Should().Be(Excise.Core.Redaction.RedactionProfile.Standard,
+        prefs.RedactionPreferences.Profile.Should().Be(Excise.Redaction.RedactionProfile.Standard,
             "what Preferences shows is reset");
         prefs.RedactionPreferences.WholeWord.Should().BeTrue(
             "Preferences no longer shows the matching choices, so it must not reset them unseen");

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Excise.Core.Xfa.FormCalc;
+namespace Excise.Xfa.FormCalc;
 
 /// <summary>
 /// FormCalc's loose values: a value is a double, a string, null, an object or a list of objects.

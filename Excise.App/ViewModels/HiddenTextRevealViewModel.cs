@@ -1,8 +1,8 @@
-using Excise.Core.Redaction;
+using Excise.Core.Document;
+using Excise.HiddenContent;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
-using Excise.Core.Document;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
@@ -155,7 +155,7 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         var highlights = new List<HiddenTextHighlight>();
 
         // Structural — fast, exact characters, never wrong.
-        foreach (var h in Excise.Core.Redaction.HiddenTextDetector.ScanPage(page, includeVisibleFailedRedactions: true))
+        foreach (var h in Excise.HiddenContent.HiddenTextDetector.ScanPage(page, includeVisibleFailedRedactions: true))
         {
             cancellationToken.ThrowIfCancellationRequested();
             highlights.Add(new HiddenTextHighlight(

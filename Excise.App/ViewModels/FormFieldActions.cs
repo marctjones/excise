@@ -1,11 +1,12 @@
-using Excise.Core.Content;
-using Excise.Core.Primitives;
+using Excise.Core.Document;
+using Excise.Core.Forms;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.Xfa;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
-using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Signatures;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
@@ -13,7 +14,6 @@ using System.IO;
 using System.Linq;
 using System.Reactive;
 using Excise.Avalonia.Controls;
-using Excise.Core.Xfa;
 using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
@@ -112,7 +112,7 @@ internal sealed class FormFieldActions : ViewModelBase
             {
                 return OverlayFields(_host.PdfCoreDocument.GetPage(_host.CurrentPageIndex + 1));
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 return Array.Empty<PdfField>();
             }
@@ -143,7 +143,7 @@ internal sealed class FormFieldActions : ViewModelBase
                 {
                     _hasFormFields = document.GetAcroForm()?.Fields.Count > 0;
                 }
-                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+                catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
                 {
                     _hasFormFields = false;
                 }
@@ -182,7 +182,7 @@ internal sealed class FormFieldActions : ViewModelBase
         {
             return OverlayFields(_host.PdfCoreDocument.GetPage(pageNumber));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return Array.Empty<PdfField>();
         }
@@ -199,12 +199,12 @@ internal sealed class FormFieldActions : ViewModelBase
     internal static IReadOnlyList<PdfField> OverlayFields(PdfPage page)
     {
         var fields = page.GetFormFields().Where(f => !f.IsHidden).ToList();
-        var generated = Excise.Core.Xfa.PdfXfaLayout.GeneratedXfaWidgets(page);
+        var generated = Excise.Xfa.PdfXfaLayout.GeneratedXfaWidgets(page);
         if (generated.Count == 0)
             return fields;
         return fields
             .Where(f => !f.WidgetDictionaries.Any(generated.Contains)
-                || Excise.Core.Xfa.XfaDynamicFill.OffersInput(page.Document, f))
+                || Excise.Xfa.XfaDynamicFill.OffersInput(page.Document, f))
             .ToList();
     }
 
@@ -237,7 +237,7 @@ internal sealed class FormFieldActions : ViewModelBase
         }
         if (_host.RefusalToFill(now) is { } refusal)
             throw new InvalidOperationException(refusal);
-        Excise.Core.Xfa.XfaDynamicFill.Check(session, name, value);
+        Excise.Xfa.XfaDynamicFill.Check(session, name, value);
         return FillXfaAsync(document, name, value);
     }
 
@@ -255,7 +255,7 @@ internal sealed class FormFieldActions : ViewModelBase
                 {
                     // Read when its turn comes: the scripts of an entry before it may have set this field.
                     oldValue = document.GetAcroForm()?.FindField(name)?.Value;
-                    return Excise.Core.Xfa.XfaFormWork.Fill(document, name, value);
+                    return Excise.Xfa.XfaFormWork.Fill(document, name, value);
                 },
                 async _ =>
                 {
@@ -267,7 +267,7 @@ internal sealed class FormFieldActions : ViewModelBase
         {
             // The document was closed, and its count of edits with it.
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount - 1);
             NotifyFormDirtyStateChanged();
@@ -296,7 +296,7 @@ internal sealed class FormFieldActions : ViewModelBase
         try
         {
             await XfaRuns.RunAsync(
-                () => Excise.Core.Xfa.XfaFormWork.Press(document, name),
+                () => Excise.Xfa.XfaFormWork.Press(document, name),
                 async done =>
                 {
                     if (document.XfaFillSession?.LastChange == null)
@@ -320,10 +320,10 @@ internal sealed class FormFieldActions : ViewModelBase
         {
             // The document was closed.
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "A button of the XFA form did not run");
-            _toastService.ShowError(ButtonProblemToastTitle, Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(ex.Message));
+            _toastService.ShowError(ButtonProblemToastTitle, Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(ex.Message));
             await _host.RefreshAfterContentChangeAsync();
         }
         finally
@@ -351,7 +351,7 @@ internal sealed class FormFieldActions : ViewModelBase
 
     private void RecordXfaFill(PdfDocument document, string name, string? value, string? oldValue)
     {
-        var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(name);
+        var shownName = Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(name);
         // #2690: the form's own scripts changed more than this field, so the step puts all of the form's data back.
         var scripted = document.XfaFillSession?.LastChange;
         _history.Push(
@@ -372,7 +372,7 @@ internal sealed class FormFieldActions : ViewModelBase
         if (_host.PdfCoreDocument is not { } document)
             return;
         if (document.GetAcroForm()?.FindField(name) is { } field && !string.Equals(field.Value, value, StringComparison.Ordinal))
-            await XfaRuns.RunAsync(() => Excise.Core.Xfa.XfaFormWork.Fill(document, name, value, held), _ => Task.CompletedTask);
+            await XfaRuns.RunAsync(() => Excise.Xfa.XfaFormWork.Fill(document, name, value, held), _ => Task.CompletedTask);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
         await ShowXfaChangeAsync(document);
@@ -404,7 +404,7 @@ internal sealed class FormFieldActions : ViewModelBase
         _fileState.FormFieldEditsCount++;
         NotifyFormDirtyStateChanged();
         _host.ReportFieldsChanged(PagesOf(linked.Select(c => c.Field).Prepend(field)));
-        var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName);
+        var shownName = Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName);
         _history.Push(
             UiText.Format(Strings.EditField, shownName),
             undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1,
@@ -467,7 +467,7 @@ internal sealed class FormFieldActions : ViewModelBase
             OnFormFieldEdited(field, field.Value, before);
             return null;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return ex.Message;
         }
@@ -500,7 +500,7 @@ internal sealed class FormFieldActions : ViewModelBase
     /// document saves (p383 recommends letting the user move on).
     /// </summary>
     private static IReadOnlyList<string> ValidationWarnings(PdfDocument document, string fullName, string? value) =>
-        [.. Excise.Core.Xfa.XfaDynamicFill.ValidationWarnings(document, fullName, value).Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay)];
+        [.. Excise.Xfa.XfaDynamicFill.ValidationWarnings(document, fullName, value).Select(Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay)];
 
     // ------------------------------------------------------------ XFA rows (#2032)
 
@@ -532,7 +532,7 @@ internal sealed class FormFieldActions : ViewModelBase
         {
             XfaRowSections = XfaRowService.Describe(_host.PdfCoreDocument);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // The panel must never stop a document opening or a fill.
             _logger.LogWarning(ex, "Listing the XFA form's repeating sections failed");
@@ -554,7 +554,7 @@ internal sealed class FormFieldActions : ViewModelBase
     /// </summary>
     internal async Task AddXfaRowAsync(Excise.App.Models.XfaRowSection section)
     {
-        if (!await ChangeXfaRowsAsync(UiText.Format(Strings.AddARowTo2, section.Title), document => Excise.Core.Xfa.XfaFormWork.ChangeRow(document, section.Expression, add: true)))
+        if (!await ChangeXfaRowsAsync(UiText.Format(Strings.AddARowTo2, section.Title), document => Excise.Xfa.XfaFormWork.ChangeRow(document, section.Expression, add: true)))
             return;
         // A section with no rows yet is named without an index, and one with rows by its first row.
         var name = WithoutIndex(section.Expression);
@@ -576,7 +576,7 @@ internal sealed class FormFieldActions : ViewModelBase
 
     /// <summary>Remove <paramref name="row"/> and its values (#2032).</summary>
     internal Task RemoveXfaRowAsync(Excise.App.Models.XfaRow row)
-        => ChangeXfaRowsAsync(UiText.Format(Strings.RemoveOf2, row.Label, row.SectionTitle), document => Excise.Core.Xfa.XfaFormWork.ChangeRow(document, row.SomPath, add: false));
+        => ChangeXfaRowsAsync(UiText.Format(Strings.RemoveOf2, row.Label, row.SectionTitle), document => Excise.Xfa.XfaFormWork.ChangeRow(document, row.SomPath, add: false));
 
     /// <summary>
     /// One row change, as a field fill of the form is made: the /P fill gate, the engine's change and
@@ -584,7 +584,7 @@ internal sealed class FormFieldActions : ViewModelBase
     /// changes nothing and says why. Undo and redo put the form data back exactly as it was before and
     /// after the change. Returns whether the rows changed.
     /// </summary>
-    private async Task<bool> ChangeXfaRowsAsync(string description, Func<PdfDocument, Excise.Core.Xfa.XfaFormWork> change)
+    private async Task<bool> ChangeXfaRowsAsync(string description, Func<PdfDocument, Excise.Xfa.XfaFormWork> change)
     {
         if (_host.PdfCoreDocument is not { } document)
             return false;
@@ -620,11 +620,11 @@ internal sealed class FormFieldActions : ViewModelBase
     }
 
     /// <summary>Undo or redo of a row change, or of a fill whose scripts changed other fields (#2690).</summary>
-    private async Task RestoreXfaDataAsync(PdfDocument document, Excise.Core.Xfa.XfaDataSnapshot snapshot, int dirtyDelta)
+    private async Task RestoreXfaDataAsync(PdfDocument document, Excise.Xfa.XfaDataSnapshot snapshot, int dirtyDelta)
     {
         if (!ReferenceEquals(_host.PdfCoreDocument, document))
             throw new InvalidOperationException(Strings.TheFormHasBeenClosedOr);
-        await XfaRuns.RunAsync(() => Excise.Core.Xfa.XfaFormWork.Restore(document, snapshot), _ => Task.CompletedTask);
+        await XfaRuns.RunAsync(() => Excise.Xfa.XfaFormWork.Restore(document, snapshot), _ => Task.CompletedTask);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
         await ShowXfaChangeAsync(document);
@@ -670,7 +670,7 @@ internal sealed class FormFieldActions : ViewModelBase
     internal static IReadOnlyList<string> Shown(IReadOnlyList<string>? lines)
     {
         const int shown = 5;
-        var safe = (lines ?? []).Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay).ToList();
+        var safe = (lines ?? []).Select(Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay).ToList();
         return safe.Count > shown ? [.. safe.Take(shown), UiText.Format(Strings.AndMore2, safe.Count - shown)] : safe;
     }
 
@@ -714,7 +714,7 @@ internal sealed class FormFieldActions : ViewModelBase
 
             // #1811: undo removes the field again; redo authors the same field under the same name.
             var authoredType = FormAuthoringFieldType;
-            _history.Push(UiText.Format(Strings.AddFormField, Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(name)),
+            _history.Push(UiText.Format(Strings.AddFormField, Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(name)),
                 () => RemoveAuthoredFieldsAsync(new[] { name }),
                 () => ReauthorFieldAsync(authoredType, pageNumber, rect, name));
             _logger.LogInformation("Added {Type} field '{Name}' to page {Page}",
@@ -877,7 +877,7 @@ internal sealed class FormFieldActions : ViewModelBase
     public void OnFormFieldEditRejected(string fieldName, string message)
     {
         _logger.LogWarning("Form field '{Field}' refused an edit: {Message}",
-            Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(fieldName), message);
+            Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(fieldName), message);
         var shownName = ShownFieldName(fieldName);
         _toastService.ShowError(
             UiText.Format(Strings.ValueForWasNOTSaved, shownName),
@@ -892,12 +892,12 @@ internal sealed class FormFieldActions : ViewModelBase
     {
         PdfField? field = null;
         try { field = _host.PdfCoreDocument?.GetAcroForm()?.FindField(fullName); }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* The name alone will do. */ }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { /* The name alone will do. */ }
         var name = !string.IsNullOrWhiteSpace(field?.Tooltip) ? field.Tooltip.Trim()
             : field?.XfaEditInfo?.Label
             ?? System.Text.RegularExpressions.Regex.Replace(
                 string.IsNullOrWhiteSpace(field?.PartialName) ? fullName : field.PartialName, @"\[\d+\]", string.Empty);
-        return Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(name.Length > 0 ? name : fullName);
+        return Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(name.Length > 0 ? name : fullName);
     }
 
     /// <summary>The engine's refusal without the field's path and the XFA terms (#2641).</summary>
@@ -953,7 +953,7 @@ internal sealed class FormFieldActions : ViewModelBase
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
             _logger.LogWarning(ex, "Failed to set form field '{Field}'",
-                Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName));
+                Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName));
 
             // #1671: an ArgumentException here is the field refusing text it
             // cannot represent — the saved file will hold the OLD value, and a
@@ -964,7 +964,7 @@ internal sealed class FormFieldActions : ViewModelBase
     }
 
     private bool IsDynamicXfaField(PdfField field) =>
-        _host.PdfCoreDocument is { } document && Excise.Core.Xfa.XfaDynamicFill.IsSessionField(document, field);
+        _host.PdfCoreDocument is { } document && Excise.Xfa.XfaDynamicFill.IsSessionField(document, field);
 
     /// <summary><see cref="ApplyFormFieldValue"/>, throwing when the field refuses the value.</summary>
     private static void SetFormFieldValue(PdfField field, string? value, FieldValueSource source)
@@ -1067,7 +1067,7 @@ internal sealed class FormFieldActions : ViewModelBase
         // #2028: fields excise generated for a dynamic XFA form are stamped from their own appearance first.
         // An /AcroForm without fields is not a form: a FreeText annotation keeps its /DR there (#2504).
         var isForm = flattenedCopy.GetAcroForm() is { Fields.Count: > 0 };
-        isForm |= Excise.Core.Xfa.PdfXfaLayout.FlattenGeneratedXfaFields(flattenedCopy, forRedaction: false) != null;
+        isForm |= Excise.Xfa.PdfXfaLayout.FlattenGeneratedXfaFields(flattenedCopy, forRedaction: false) != null;
         // Before the form goes: the flattened copy cannot match a signature, and its box is no use without a form.
         var signatures = VoidedSignatures.Remove(flattenedCopy, keepsBoxes: false, []);
         if (isForm)

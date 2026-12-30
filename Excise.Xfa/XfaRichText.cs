@@ -1,8 +1,9 @@
 using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
+using Excise.Content;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>One run of styled text inside a rich-text paragraph.</summary>
 internal sealed record XfaTextRun(string Text, XfaFontSpec Font)

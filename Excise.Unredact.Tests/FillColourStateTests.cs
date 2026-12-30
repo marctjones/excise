@@ -1,9 +1,11 @@
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
+using Excise.HiddenContent;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1624 — §8.4.2: <c>q</c> and <c>Q</c> save and restore the fill colour.
@@ -93,7 +95,7 @@ public class FillColourStateTests
         state.Current.R.Should().BeApproximately(0.5, 1e-9);
     }
 
-    private static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.ContentOperator> Ops(string content)
+    private static System.Collections.Generic.IReadOnlyList<Excise.Content.ContentOperator> Ops(string content)
     {
         using var document = PdfDocument.Open(PageWith(content));
         return document.GetPage(1).GetContentStream().Operators;

@@ -1,6 +1,6 @@
 using System;
 
-namespace Excise.Core.Filters.Jbig2;
+namespace Excise.Objects.Filters.Jbig2;
 
 /// <summary>
 /// Decodes JBIG2 generic regions (ISO 14492 Section 6.2).

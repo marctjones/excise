@@ -1,7 +1,7 @@
-using Excise.Core.Primitives;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using AwesomeAssertions;
-using Excise.Core.Document;
 using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
@@ -171,7 +171,7 @@ public class CheckboxAppearanceStateTests
     /// 2,827-test annotation suite missed this entirely.
     /// </summary>
     private static int DarkInside(
-        SKBitmap b, IEnumerable<Excise.Core.Primitives.PdfRectangle> rects, double pageHeight)
+        SKBitmap b, IEnumerable<Excise.Objects.Primitives.PdfRectangle> rects, double pageHeight)
     {
         double scale = Dpi / 72.0;
         int total = 0;

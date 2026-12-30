@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SkiaSharp;
 using static Excise.Avalonia.Controls.PdfViewerControl;
+using Excise.Core.Document;
 
 namespace Excise.Avalonia.Controls;
 

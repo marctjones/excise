@@ -10,8 +10,9 @@ using AwesomeAssertions;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
+using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 using F = Excise.TestSupport.FormScriptFixtures;
 

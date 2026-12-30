@@ -1,4 +1,4 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using static Excise.Core.Document.RemovedPageReferenceScrubber;
 
 namespace Excise.Core.Document;

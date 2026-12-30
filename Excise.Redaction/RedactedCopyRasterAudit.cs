@@ -1,8 +1,10 @@
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Raster images that still overlap a redaction area.</summary>
 internal static class RedactedCopyRasterAudit

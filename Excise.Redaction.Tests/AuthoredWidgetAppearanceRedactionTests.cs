@@ -1,13 +1,12 @@
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Tests.Fixtures;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1444 adds a text carrier to every authored form field: the widget's

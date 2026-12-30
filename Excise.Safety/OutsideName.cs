@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Safety;
+namespace Excise.Safety;
 
 /// <summary>Reads the names of files and addresses that a PDF points at.</summary>
 internal static class OutsideName

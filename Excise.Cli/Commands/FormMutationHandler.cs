@@ -1,9 +1,9 @@
 using System.Globalization;
-using Excise.Core.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
-using Excise.Core.Xfa;
+using Excise.Core.Forms;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.Xfa;
 
 namespace Excise.Cli.Commands;
 
@@ -33,10 +33,10 @@ internal static class FormMutationHandler
         // does, its scripts included, so its fields exist to be filled; each value
         // set then writes the form's datasets and lays it out again. Any other document: one catalog read.
         var layoutNotes = new List<string>();
-        var layout = Excise.Core.Xfa.PdfXfaLayout.ApplyXfaLayout(document, cancellationToken: cancellationToken);
-        if (layout.Status == Excise.Core.Xfa.XfaLayoutStatus.Failed)
+        var layout = Excise.Xfa.PdfXfaLayout.ApplyXfaLayout(document, cancellationToken: cancellationToken);
+        if (layout.Status == Excise.Xfa.XfaLayoutStatus.Failed)
             throw new InvalidOperationException($"The dynamic XFA form could not be laid out, so it cannot be filled: {layout.FailureReason}");
-        if (layout.Status == Excise.Core.Xfa.XfaLayoutStatus.LaidOut)
+        if (layout.Status == Excise.Xfa.XfaLayoutStatus.LaidOut)
             layoutNotes.AddRange(layout.Omissions.Select(o => $"XFA layout: {o}"));
 
         if (document.GetAcroForm() == null)
@@ -45,9 +45,9 @@ internal static class FormMutationHandler
         // #2032: repeating subforms of a dynamic XFA form, before the values so that a value can name an
         // added instance. Removals first, all at once: their indices name the instances the form has on open.
         cancellationToken.ThrowIfCancellationRequested();
-        Excise.Core.Xfa.XfaDynamicFill.RemoveInstances(document, removeInstances);
+        Excise.Xfa.XfaDynamicFill.RemoveInstances(document, removeInstances);
         cancellationToken.ThrowIfCancellationRequested();
-        Excise.Core.Xfa.XfaDynamicFill.AddInstances(document, addInstances);
+        Excise.Xfa.XfaDynamicFill.AddInstances(document, addInstances);
 
         var updated = 0;
         var formNotes = new List<string>();
@@ -70,7 +70,7 @@ internal static class FormMutationHandler
             var form = document.GetAcroForm()
                 ?? throw new InvalidOperationException("Document has no /AcroForm — nothing to fill.");
             var field = form.FindField(name)
-                ?? (Excise.Core.Xfa.XfaDynamicFill.ResolveSomPath(document, name) is { } somName ? form.FindField(somName) : null)
+                ?? (Excise.Xfa.XfaDynamicFill.ResolveSomPath(document, name) is { } somName ? form.FindField(somName) : null)
                 ?? throw new KeyNotFoundException($"Field '{name}' not found in document.");
             field.Fill(value);
             // Only the last fill's totals are what the saved form holds (#2369).
@@ -89,8 +89,8 @@ internal static class FormMutationHandler
         if (request.Flatten)
         {
             // #2028: fields excise generated for a dynamic XFA form are stamped from their own appearance first.
-            Excise.Core.Xfa.PdfXfaLayout.FlattenGeneratedXfaFields(document, forRedaction: false);
-            if (Excise.Core.Signatures.VoidedSignatures.Remove(document, keepsBoxes: false, []) is > 0 and var signatures)
+            Excise.Xfa.PdfXfaLayout.FlattenGeneratedXfaFields(document, forRedaction: false);
+            if (Excise.Redaction.VoidedSignatures.Remove(document, keepsBoxes: false, []) is > 0 and var signatures)
                 formNotes.Add($"{signatures} certificate signature(s) removed: they do not match a flattened copy.");
             document.FlattenAcroForm();
         }
@@ -105,13 +105,13 @@ internal static class FormMutationHandler
                 ?? Enumerable.Empty<string>())
             // #2689: as the form is after the last fill; an earlier one may have left a formula without its values.
             .Concat((document.XfaFillSession?.CalculationProblems ?? [])
-                .Select(p => p.StartsWith(Excise.Core.Xfa.XfaReport.LimitNote, StringComparison.Ordinal) ? $"XFA: {p}" : $"XFA: a script of the form failed: {p}"))
+                .Select(p => p.StartsWith(Excise.Xfa.XfaReport.LimitNote, StringComparison.Ordinal) ? $"XFA: {p}" : $"XFA: a script of the form failed: {p}"))
             // #2754: what the form's scripts tell the person who fills it.
             .Concat(layout.ScriptMessages.Concat(document.XfaFillSession?.TakeNewMessages() ?? []).Select(m => $"The form says: {m}"))
             .Concat(checkNotes)
             .Concat(formNotes)
             .Distinct()
-            .Concat(Excise.Core.Signatures.CertificationStripper.Describe(document.CertificationRemovals))
+            .Concat(Excise.Core.Document.Signing.CertificationStripper.Describe(document.CertificationRemovals))
             .ToArray();
         return new FillFormResult(input.FullName, outputPath, updated, request.Flatten, notes);
     }

@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

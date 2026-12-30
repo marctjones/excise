@@ -1,4 +1,4 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using System.Collections.Generic;
 
 namespace Excise.Core.Document;
@@ -67,7 +67,7 @@ public static class PdfOutlineParser
         var items = new List<PdfDictionary>();
         var visited = new HashSet<PdfDictionary>();
         var stack = new Stack<PdfObject>(
-            Redaction.RedactionObjectGraph.ReachableDictionaries(document)
+            Excise.Core.Document.RedactionObjectGraph.ReachableDictionaries(document)
                 .Where(d => d.ContainsKey("Title") && (d.ContainsKey("Parent") || d.ContainsKey("Prev") || d.ContainsKey("Next"))));
         if (document.Catalog?.ResolveDictionary(document, "Outlines") is { } outlines
             && outlines.GetOptional("First") is { } first)

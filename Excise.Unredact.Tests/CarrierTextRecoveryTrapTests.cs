@@ -3,12 +3,12 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
 using Excise.TestSupport;
 using Xunit;
-using Kind = Excise.Core.Redaction.CarrierTextRecovery.CarrierFindingKind;
+using Kind = Excise.HiddenContent.CarrierTextRecovery.CarrierFindingKind;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// The unredact CERTAIN channel against one synthetic trap per carrier

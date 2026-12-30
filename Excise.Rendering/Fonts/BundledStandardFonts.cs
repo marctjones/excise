@@ -71,7 +71,7 @@ internal static class BundledStandardFonts
 
             Attempted[index] = true;
             var resourceName = $"StandardFonts/{FamilyFilePrefix[(int)family]}-{StyleFileSuffix[style]}.ttf";
-            using var stream = typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly.GetManifestResourceStream(resourceName);
+            using var stream = typeof(Excise.Fonts.AdobeGlyphList).Assembly.GetManifestResourceStream(resourceName);
             if (stream == null)
                 return null;
 

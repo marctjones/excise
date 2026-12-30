@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
 using AwesomeAssertions;
 using CoreJ2K.Configuration;
-using Excise.Core.Filters.Jpx;
+using Excise.Objects.Filters.Jpx;
 using Xunit;
 
-namespace Excise.Core.Tests.Filters.Jpx;
+namespace Excise.Objects.Tests.Filters.Jpx;
 
 /// <summary>
 /// A codestream cut down to its lower resolutions holds the very samples CoreJ2K gives when it is asked for

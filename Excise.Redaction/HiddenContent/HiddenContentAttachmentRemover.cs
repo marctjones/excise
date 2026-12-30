@@ -1,7 +1,8 @@
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.Redaction.HiddenContent;
 
 /// <summary>Removes attachments from a cleaned copy, or reports a portfolio.</summary>
 internal static class HiddenContentAttachmentRemover

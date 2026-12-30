@@ -11,13 +11,14 @@ using Excise.App.Automation;
 using Excise.App.Services.Input;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
-using Excise.Core.Automation;
+using Excise.App.ViewModels;
+using Excise.Commands;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;
 
 /// <summary>
-/// #1640 keyboard-shortcut audit, headless. The registry (Excise.Core.Automation), the window's
+/// #1640 keyboard-shortcut audit, headless. The registry (Excise.Commands), the window's
 /// resolver and the menu gestures are three statements of the same shortcut table; this holds them
 /// to one another instead of to a human's memory of the Keyboard Shortcuts sheet.
 /// </summary>

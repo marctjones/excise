@@ -1,7 +1,9 @@
+using Excise.App.Models;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
 using Excise.Core.Writing;
+using Excise.Objects.Primitives;
+using Excise.Signatures;
 using System;
 using System.Collections.Generic;
 using System.IO;

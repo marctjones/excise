@@ -1,7 +1,7 @@
 using BenchmarkDotNet.Attributes;
-using Excise.Core.Authoring;
+using Excise.Authoring;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
 using Excise.Rendering;
 
 namespace Excise.Benchmarks;

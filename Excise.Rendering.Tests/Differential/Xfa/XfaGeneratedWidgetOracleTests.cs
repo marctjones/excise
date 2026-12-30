@@ -1,14 +1,14 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
-using Excise.Core.Redaction;
-using Excise.Core.Writing;
-using Excise.Core.Xfa;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
+using Excise.Xfa;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
@@ -200,9 +200,9 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
         var lost = new List<string>();
         for (int page = 1; page <= s1.PageCount; page++)
         {
-            var after = Characters(new Excise.Core.Text.TextExtractor(s1.GetPage(page)).ExtractText(TestContext.Current.CancellationToken));
+            var after = Characters(new Excise.Content.Text.TextExtractor(s1.GetPage(page)).ExtractText(TestContext.Current.CancellationToken));
             var missing = new StringBuilder();
-            foreach (var (ch, count) in Characters(new Excise.Core.Text.TextExtractor(phase2.GetPage(page)).ExtractText(TestContext.Current.CancellationToken)))
+            foreach (var (ch, count) in Characters(new Excise.Content.Text.TextExtractor(phase2.GetPage(page)).ExtractText(TestContext.Current.CancellationToken)))
             {
                 int now = after.TryGetValue(ch, out var n) ? n : 0;
                 if (now < count)

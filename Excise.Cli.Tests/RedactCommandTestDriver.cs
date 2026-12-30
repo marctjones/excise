@@ -1,4 +1,5 @@
 using Excise.Cli.Commands;
+using Excise.Redaction;
 
 namespace Excise.Cli.Tests;
 

@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Reading order for text with short notes in its margin, as US public laws have (#2794). A note stands

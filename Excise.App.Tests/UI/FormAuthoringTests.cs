@@ -6,11 +6,13 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using AwesomeAssertions;
+using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Excise.Avalonia.Controls;
 using Excise.App.ViewModels;
 using Excise.App.Views;
-using Excise.Core.Primitives;
 using Xunit;
 namespace Excise.App.Tests.UI;
 

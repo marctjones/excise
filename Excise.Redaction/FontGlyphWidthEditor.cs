@@ -1,9 +1,9 @@
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <param name="Owner">The font, or the CID font of a Type0 font.</param>
 /// <param name="FirstChar">The code of the first width, for a simple font.</param>

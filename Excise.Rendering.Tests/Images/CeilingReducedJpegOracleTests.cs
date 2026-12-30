@@ -2,7 +2,7 @@ using System.Text;
 using AwesomeAssertions;
 using BitMiracle.LibJpeg.Classic;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.ReferenceTools;
 using Xunit;
 

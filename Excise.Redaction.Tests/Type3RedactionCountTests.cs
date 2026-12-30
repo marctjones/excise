@@ -1,12 +1,13 @@
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1190 — Type3 fonts. The glyph cell's ascent was built from the raw Tf size

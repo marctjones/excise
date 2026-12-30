@@ -2,13 +2,13 @@ using System;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
-using Xunit;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #515 slice 4 — CMap codespace edge cases, end-to-end.

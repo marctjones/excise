@@ -1,10 +1,9 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// Tests for ContentStreamWriter round-trip serialization.

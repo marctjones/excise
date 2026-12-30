@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Excise.Core.Parsing;
+namespace Excise.Objects.Parsing;
 
 /// <summary>
 /// Tokenizer for PDF syntax.

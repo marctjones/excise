@@ -1,4 +1,4 @@
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Copying with every line as it is on the page. It looks for no tables, lists or paragraphs, because it is also what

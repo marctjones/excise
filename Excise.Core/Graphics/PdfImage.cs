@@ -1,7 +1,8 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Pictures;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Graphics;
 

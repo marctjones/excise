@@ -2,12 +2,12 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Tests.Text;
-using Excise.Core.Redaction;
-using Xunit;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.TestSupport.Text;
+using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// Redacting an RTL (Arabic/Hebrew) word given in LOGICAL order must remove
@@ -41,8 +41,8 @@ public class RtlRedactionTests
     /// </summary>
     internal static void PinDeterministicId(PdfDocument doc)
     {
-        var zeroId = new Excise.Core.Primitives.PdfString(new byte[16], isHex: true);
-        doc.Trailer["ID"] = new Excise.Core.Primitives.PdfArray(zeroId, zeroId);
+        var zeroId = new Excise.Objects.Primitives.PdfString(new byte[16], isHex: true);
+        doc.Trailer["ID"] = new Excise.Objects.Primitives.PdfArray(zeroId, zeroId);
     }
 
     private static readonly int[] ArabicScalars = { 0x0633, 0x0644, 0x0627, 0x0645 };

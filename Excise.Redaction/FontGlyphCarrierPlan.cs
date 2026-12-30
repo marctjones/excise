@@ -1,8 +1,8 @@
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Every carrier edit a glyph scrub would make, computed before any is

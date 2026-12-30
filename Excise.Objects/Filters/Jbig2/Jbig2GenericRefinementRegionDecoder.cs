@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Excise.Core.Filters.Jbig2;
+namespace Excise.Objects.Filters.Jbig2;
 
 /// <summary>
 /// Generic refinement regions (T.88 §6.3). The template 0 context follows Apache PDFBox's

@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Tests.Content;
-using Excise.Core.Text;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>Tables without tags, read from the lines and dots between their cells (#2621).</summary>
 public class CopiedDrawnTablesTests

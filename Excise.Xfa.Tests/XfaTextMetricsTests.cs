@@ -1,11 +1,9 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Document;
+using Excise.Content;
 using Excise.Core.Graphics;
-using Excise.Core.Xfa;
-using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#1824: where XFA text wraps and which of it survives, on shapes taken from IRCC's IMM 1344.</summary>
 public class XfaTextMetricsTests

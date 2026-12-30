@@ -4,8 +4,8 @@ using System.Globalization;
 using System.Linq;
 using Excise.App.Localization;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects.Primitives;
+using Excise.Unredact;
 
 namespace Excise.App.ViewModels;
 

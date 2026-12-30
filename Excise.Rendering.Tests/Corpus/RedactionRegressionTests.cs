@@ -1,10 +1,9 @@
-using Excise.Core.Graphics;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

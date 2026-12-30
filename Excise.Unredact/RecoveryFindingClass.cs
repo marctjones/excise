@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Text;
+using Excise.Content.Text;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// #1669 — how strongly a finding indicates a FAILED REDACTION, as opposed to

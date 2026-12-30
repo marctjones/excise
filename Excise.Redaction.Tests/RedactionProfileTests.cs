@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Tests.Redaction.Recovery;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
-using Excise.Core.Tests.Content;
+using Excise.TestSupport.Content;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1586 — the Standard and Maximum output profiles.
@@ -113,15 +113,15 @@ public class RedactionProfileTests
 
         foreach (var kept in new[]
                  {
-                     Excise.Core.Redaction.RedactionCarriers.Outlines,
-                     Excise.Core.Redaction.RedactionCarriers.Annotations,
-                     Excise.Core.Redaction.RedactionCarriers.FormFields,
-                     Excise.Core.Redaction.RedactionCarriers.StructTree,
-                     Excise.Core.Redaction.RedactionCarriers.ActionUris,
+                     Excise.Redaction.RedactionCarriers.Outlines,
+                     Excise.Redaction.RedactionCarriers.Annotations,
+                     Excise.Redaction.RedactionCarriers.FormFields,
+                     Excise.Redaction.RedactionCarriers.StructTree,
+                     Excise.Redaction.RedactionCarriers.ActionUris,
                  })
         {
             policy.ModeFor(kept).Should().Be(
-                Excise.Core.Redaction.CarrierScrubMode.RemoveWhole,
+                Excise.Redaction.CarrierScrubMode.RemoveWhole,
                 "#1169: cutting a term out of a KNOWN string can reveal it, and " +
                 "Maximum is the profile that takes that seriously");
         }
@@ -129,8 +129,8 @@ public class RedactionProfileTests
         // NOT RemoveWhole on the carriers the flags delete outright: asking for
         // it there would only produce refusal rows (XFA refuses RemoveWhole by
         // design) about carriers that are already gone.
-        policy.ModeFor(Excise.Core.Redaction.RedactionCarriers.Xfa)
-            .Should().Be(Excise.Core.Redaction.CarrierScrubMode.Strip);
+        policy.ModeFor(Excise.Redaction.RedactionCarriers.Xfa)
+            .Should().Be(Excise.Redaction.CarrierScrubMode.Strip);
     }
 
     // ── scripts and external actions (#1581) ────────────────────────────────
@@ -681,8 +681,8 @@ public class RedactionProfileTests
         byte[] input;
         using (var doc = PdfDocument.Open(CarrierTrapFixtures.Field(null, $"/FT /Tx /T (name) /V ({secret})")))
         {
-            ((Excise.Core.Primitives.PdfDictionary)doc.Catalog.GetOptional("AcroForm")!)["Fields"] =
-                new Excise.Core.Primitives.PdfArray();
+            ((Excise.Objects.Primitives.PdfDictionary)doc.Catalog.GetOptional("AcroForm")!)["Fields"] =
+                new Excise.Objects.Primitives.PdfArray();
             input = doc.SaveToBytes();
         }
 
@@ -744,8 +744,8 @@ public class RedactionProfileTests
             $"/FT /Tx /V (Keep {secret} here) /AP << /N 7 0 R >>",
             CarrierTrapFixtures.AppearanceStream($"BT /F1 10 Tf 2 4 Td (Keep {secret} here) Tj ET", compress: true))))
         {
-            ((Excise.Core.Primitives.PdfDictionary)doc.Catalog.GetOptional("AcroForm")!)["Fields"] =
-                new Excise.Core.Primitives.PdfArray();
+            ((Excise.Objects.Primitives.PdfDictionary)doc.Catalog.GetOptional("AcroForm")!)["Fields"] =
+                new Excise.Objects.Primitives.PdfArray();
             input = doc.SaveToBytes();
         }
 
@@ -768,8 +768,8 @@ public class RedactionProfileTests
         using var doc = PdfDocument.CreateNew();
         doc.Pages.AddBlank();
         doc.AddTextField(1, new PdfRectangle(100, 600, 300, 620), "name").SetValue(secret);
-        doc.GetPage(1).Dictionary["Contents"] = new Excise.Core.Primitives.PdfStream(
-            new Excise.Core.Primitives.PdfDictionary { ["Filter"] = new Excise.Core.Primitives.PdfName("NoSuchDecode") },
+        doc.GetPage(1).Dictionary["Contents"] = new Excise.Objects.Primitives.PdfStream(
+            new Excise.Objects.Primitives.PdfDictionary { ["Filter"] = new Excise.Objects.Primitives.PdfName("NoSuchDecode") },
             new byte[] { 1, 2, 3 });
 
         var report = RedactedCopySafetyPolicy.Evaluate(doc,

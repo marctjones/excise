@@ -4,7 +4,7 @@ using Excise.Core.Document;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #899 — reading order on dense MULTI-COLUMN pages. The extraction-parity gate

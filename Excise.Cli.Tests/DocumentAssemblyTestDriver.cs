@@ -1,6 +1,6 @@
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using Xunit;
 
 namespace Excise.Cli.Tests;

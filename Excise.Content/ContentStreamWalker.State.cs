@@ -2,13 +2,9 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Threading;
-using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Parsing;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 partial class ContentStreamWalker
 {
@@ -58,7 +54,7 @@ partial class ContentStreamWalker
         public PdfObject? TransferFunction;
 
         // Rendering intent (§8.6.5.8); the enum's zero value is the initial RelativeColorimetric.
-        public ColorSpaces.PdfRenderingIntent RenderingIntent;
+        public Excise.Objects.ColorSpaces.PdfRenderingIntent RenderingIntent;
 
         // Colour as the stream set it (#2386 step 6e); converting it is the consumer's job.
         public ColorSetting FillColor = ColorSetting.Initial;

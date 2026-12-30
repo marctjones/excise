@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Document-level term scrub of structure-tree text carriers (#1151, #1583).</summary>
 internal static class StructTreeCarrierScrubber
@@ -20,7 +20,7 @@ internal static class StructTreeCarrierScrubber
         // An element can outlive its tree: with a missing or damaged root it is still
         // reached from its parent, its kids or an outline item's /SE, and is saved.
         var stack = new Stack<PdfObject>(
-            Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
+            Excise.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
                 .Where(d => d.ResolveName(document, "Type") == "StructElem"));
         if (document.Catalog?.GetOptional("StructTreeRoot") is { } root) stack.Push(root);
         while (stack.Count > 0)

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Platform.Storage;
-using Excise.Core.Interchange;
+using Excise.Interchange;
 
 namespace Excise.App.Services;
 

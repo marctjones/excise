@@ -8,7 +8,7 @@ using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Asn1.X9;
 using Org.BouncyCastle.Crypto;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>
 /// Signs for BouncyCastle's CMS generator with a certificate's private key, which stays where it is:

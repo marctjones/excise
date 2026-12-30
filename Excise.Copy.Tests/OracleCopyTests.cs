@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using AwesomeAssertions;
-using Excise.TestSupport;
 
 namespace Excise.Copy.Tests;
 

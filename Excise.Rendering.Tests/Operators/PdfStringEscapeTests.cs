@@ -1,8 +1,8 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Operators;

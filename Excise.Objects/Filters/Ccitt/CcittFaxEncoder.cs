@@ -1,7 +1,7 @@
 using System.Numerics;
-using Tables = Excise.Core.Filters.Ccitt.CcittFaxFilterDecoder.CcittTables;
+using Tables = Excise.Objects.Filters.Ccitt.CcittFaxFilterDecoder.CcittTables;
 
-namespace Excise.Core.Filters.Ccitt;
+namespace Excise.Objects.Filters.Ccitt;
 
 /// <summary>Writes Group 4 fax data (ITU-T T.6), PDF's CCITTFaxDecode with a K of -1 (#2766).</summary>
 internal static class CcittFaxEncoder

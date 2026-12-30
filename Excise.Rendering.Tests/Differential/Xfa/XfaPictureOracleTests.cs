@@ -1,11 +1,11 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Xfa;
+using Excise.Redaction;
+using Excise.TestSupport;
+using Excise.Xfa;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Xfa;

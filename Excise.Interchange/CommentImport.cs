@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Interchange;
+namespace Excise.Interchange;
 
 /// <summary>A comment on a page, found again by its name after the document was saved and read again.</summary>
 internal readonly record struct CommentPlace(int PageNumber, string Name);

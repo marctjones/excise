@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Authoring;
+namespace Excise.Authoring.Tests;
 
 /// <summary>Tests for bulleted/numbered lists in the builder (#407).</summary>
 public class ListTests

@@ -2,8 +2,8 @@ using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Primitives;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 
 namespace Excise.App.ViewModels;
 

@@ -1,7 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Excise.Assembly.Localization;
+using Excise.Commands.Localization;
 using Excise.Core.Localization;
+using Excise.HiddenContent.Localization;
+using Excise.Interchange.Localization;
+using Excise.Objects.Localization;
+using Excise.Redaction.Localization;
+using Excise.Safety.Localization;
+using Excise.Signatures.Localization;
+using Excise.Xfa.Localization;
 
 namespace Excise.App.Localization;
 

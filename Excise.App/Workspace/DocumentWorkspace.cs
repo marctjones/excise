@@ -11,7 +11,7 @@ using Excise.App.Models;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Excise.App.Views;
-using Excise.Core.Interchange;
+using Excise.Interchange;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System.Reactive;
@@ -759,7 +759,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         {
             return Path.GetFullPath(path);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

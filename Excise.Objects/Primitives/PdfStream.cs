@@ -1,4 +1,4 @@
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// PDF stream object. A stream consists of a dictionary followed by byte data.
@@ -52,7 +52,7 @@ public class PdfStream : PdfDictionary
     /// or 0 when unknown (#1207, #1468 — F1). Set by the object store at resolve
     /// time for a deferred-decode image, from /Width, /Height, /BitsPerComponent
     /// and the component count of /ColorSpace (plus the PNG-predictor row byte
-    /// when /DecodeParms says so). <see cref="Filters.FlateFilterDecoder"/> uses
+    /// when /DecodeParms says so). <see cref="Excise.Objects.Filters.FlateFilterDecoder"/> uses
     /// it to allocate the decoded array ONCE at the right size instead of
     /// growing a chunk list and copying it into an exact-size result — which
     /// held both live at the end and made a 92 MiB image cost ~184 MiB at its
@@ -168,7 +168,7 @@ public class PdfStream : PdfDictionary
                 return null;
             var encoded = _encodedData;
             if (_readable is not { } known || !ReferenceEquals(known.Encoded, encoded))
-                _readable = known = new Readable(encoded, new Filters.StreamDecompressor().DecodeUntilDamage(this));
+                _readable = known = new Readable(encoded, new Excise.Objects.Filters.StreamDecompressor().DecodeUntilDamage(this));
             return known.Data;
         }
     }
@@ -219,7 +219,7 @@ public class PdfStream : PdfDictionary
             byte[]? compressed = null;
             if (value.Length > 0 && GetDirectNameOrNull("Type") != "Metadata")
             {
-                compressed = Excise.Core.Filters.BasicStreamFilters.EncodeFlate(value);
+                compressed = Excise.Objects.Filters.BasicStreamFilters.EncodeFlate(value);
                 if (compressed.Length >= value.Length)
                     compressed = null;
             }
@@ -371,7 +371,7 @@ public class PdfStream : PdfDictionary
     /// F2: a forward-only stream of this stream's decoded bytes, or null when the
     /// filter pipeline is not exactly one Flate stage or carries predictor parameters
     /// the row-by-row unfilter does not take on. A <c>/Predictor</c> is undone one row
-    /// at a time with only the previous row held (#1677, <see cref="Filters.PdfPredictor.TryOpenDecodeStream"/>).
+    /// at a time with only the previous row held (#1677, <see cref="Excise.Objects.Filters.PdfPredictor.TryOpenDecodeStream"/>).
     /// Never caches, never writes <c>_decodedData</c>: the point is that the decoded
     /// array never exists. The caller owns the returned stream.
     /// </summary>
@@ -381,8 +381,8 @@ public class PdfStream : PdfDictionary
         if (filters.Count != 1 || filters[0] is not ("FlateDecode" or "Fl"))
             return null;
         var parms = DecodeParams.Count > 0 ? DecodeParams[0] : null;
-        var inflated = global::Excise.Core.Filters.FlateFilterDecoder.OpenDecodeStream(_encodedData);
-        var decoded = global::Excise.Core.Filters.PdfPredictor.TryOpenDecodeStream(inflated, parms);
+        var inflated = Excise.Objects.Filters.FlateFilterDecoder.OpenDecodeStream(_encodedData);
+        var decoded = Excise.Objects.Filters.PdfPredictor.TryOpenDecodeStream(inflated, parms);
         if (decoded == null)
             inflated.Dispose();
         return decoded;
@@ -393,7 +393,7 @@ public class PdfStream : PdfDictionary
 
     /// <summary>
     /// As the overload, with a decode that takes the most bytes it may produce. It throws the resource
-    /// guard when the stream has more and that is under <see cref="Filters.StreamDecodeLimits.MaxDecompressedBytes"/>.
+    /// guard when the stream has more and that is under <see cref="Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes"/>.
     /// <paramref name="verifyRedecode"/>: as <see cref="MarkReleasable"/> does for what a page draws and redaction reads.
     /// </summary>
     internal void DeferDecode(Action<PdfStream, long> decode, bool verifyRedecode = false)
@@ -472,7 +472,7 @@ public class PdfStream : PdfDictionary
         {
             return (_decodedData ?? DecodeOnDemand(maxBytes))?.LongLength > maxBytes;
         }
-        catch (Parsing.PdfParseException ex) when (ex.IsResourceGuard)
+        catch (Excise.Objects.Parsing.PdfParseException ex) when (ex.IsResourceGuard)
         {
             return true;
         }
@@ -493,7 +493,7 @@ public class PdfStream : PdfDictionary
     /// then looked at the field again would see null and report a refusal that
     /// never happened (#1468).
     /// </remarks>
-    private byte[]? DecodeOnDemand(long maxBytes = global::Excise.Core.Filters.StreamDecodeLimits.MaxDecompressedBytes)
+    private byte[]? DecodeOnDemand(long maxBytes = Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes)
     {
         var deferral = _deferral;
         if (deferral == null)

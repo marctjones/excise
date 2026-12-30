@@ -1,8 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.Redaction;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// The #1044 blanking flag is per async context, not process-wide. As a static global it leaked from the

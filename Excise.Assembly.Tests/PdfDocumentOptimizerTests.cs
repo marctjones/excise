@@ -4,14 +4,13 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
-using Excise.Core.Writing;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
-using static Excise.Core.Tests.Writing.OptimizerFixtures;
+using static Excise.TestSupport.Writing.OptimizerFixtures;
 
-namespace Excise.Core.Tests.Writing;
+namespace Excise.Assembly.Tests;
 
 /// <summary>
 /// #1550 — Reduce File Size. What each pass changes, and what it must leave

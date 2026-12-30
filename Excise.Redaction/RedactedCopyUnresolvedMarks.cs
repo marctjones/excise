@@ -1,6 +1,7 @@
 using Excise.Core.Document;
+using Excise.Objects;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Incoming <c>/Redact</c> annotations. Counted before any mutation so a

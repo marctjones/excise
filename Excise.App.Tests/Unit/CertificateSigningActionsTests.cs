@@ -11,7 +11,7 @@ using Excise.App.Services.Host;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

@@ -4,11 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1156 — redaction must not duplicate a ligature glyph in SURVIVING text.

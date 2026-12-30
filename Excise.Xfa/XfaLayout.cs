@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>A page or content-area break requested by a container.</summary>
 internal sealed record XfaBreak(string TargetType, string? Target, bool StartNew);

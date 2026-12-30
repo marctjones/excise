@@ -1,6 +1,6 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -386,7 +386,7 @@ public partial class PdfPage
     /// x increasing right, y increasing <b>down</b>, sized
     /// <see cref="VisualWidth"/>×<see cref="VisualHeight"/> — into
     /// content-stream space (PDF default: MediaBox origin at the bottom-left,
-    /// y increasing up), which is what <see cref="Excise.Core.Redaction.PdfPageRedactionExtensions.RedactArea(PdfPage, PdfRectangle, Excise.Core.Redaction.RedactionOptions)"/>
+    /// y increasing up), which is what <see cref="Excise.Redaction.PdfPageRedactionExtensions.RedactArea(PdfPage, PdfRectangle, Excise.Redaction.RedactionOptions)"/>
     /// and the rest of the engine operate in.
     /// </summary>
     /// <remarks>
@@ -961,7 +961,7 @@ internal readonly record struct ContentStreamReadWarning(
     internal static ContentStreamReadWarning TooMuchContent(int objectNumber, int generationNumber)
         => new(
             TooMuchContentCode,
-            $"The page's content is over the {Filters.StreamDecodeLimits.MaxDecompressedBytes:N0}-byte limit from stream {FormatObjectId(objectNumber, generationNumber)} on; the rest was skipped for best-effort rendering.",
+            $"The page's content is over the {Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes:N0}-byte limit from stream {FormatObjectId(objectNumber, generationNumber)} on; the rest was skipped for best-effort rendering.",
             objectNumber,
             generationNumber);
 

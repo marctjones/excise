@@ -1,7 +1,7 @@
 using System;
 using System.Reactive;
 using Excise.App.Models;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

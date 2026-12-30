@@ -1,12 +1,10 @@
 using System.Threading;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.HiddenContent;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// Whether letters are the searchable text of a scan, whose visible form is ink in a picture: text that is invisible,

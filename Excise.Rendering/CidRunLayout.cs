@@ -1,4 +1,4 @@
-using Excise.Core.Fonts;
+using Excise.Fonts;
 using Excise.Rendering.Fonts;
 using SkiaSharp;
 

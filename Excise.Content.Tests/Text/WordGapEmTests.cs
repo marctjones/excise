@@ -1,12 +1,12 @@
-using Excise.Core.Text;
-using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Tests.Content;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Excise.TestSupport.Content;
+using AwesomeAssertions;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #2242: joined page text breaks words where MuPDF and poppler do on the

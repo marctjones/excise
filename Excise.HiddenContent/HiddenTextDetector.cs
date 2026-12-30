@@ -3,15 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Graphics;
-using Excise.Core.HiddenContent;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
+using Excise.Fonts;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// A piece of text that is present in the PDF content stream but
@@ -40,7 +39,7 @@ public sealed record HiddenTextRecord(
     /// <summary>The searchable text of a scanned page, with no dark box over it (#1669).</summary>
     public bool IsScanText { get; init; }
 
-    internal IReadOnlyList<HiddenContent.HiddenWord> Words { get; init; } = [];
+    internal IReadOnlyList<Excise.HiddenContent.HiddenWord> Words { get; init; } = [];
 }
 
 /// <summary>
@@ -49,8 +48,8 @@ public sealed record HiddenTextRecord(
 /// away, or painted in an invisible render mode.
 /// </summary>
 /// <remarks>
-/// Visibility comes from <see cref="HiddenContent.PageContentWalk"/>, a sink
-/// on <see cref="Content.ContentStreamWalker"/>, so form XObjects, clipping,
+/// Visibility comes from <see cref="Excise.HiddenContent.PageContentWalk"/>, a sink
+/// on <see cref="Excise.Content.ContentStreamWalker"/>, so form XObjects, clipping,
 /// transparency and layers are read as the renderer and text extraction read
 /// them. Reveal-hidden-text, unredact, audit and redaction matching all use
 /// this scan.

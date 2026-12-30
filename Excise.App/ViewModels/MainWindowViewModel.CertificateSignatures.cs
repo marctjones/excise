@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

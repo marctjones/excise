@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// The #983 gate: <c>q</c> saves and <c>Q</c> restores the §8.4.1 Table 52

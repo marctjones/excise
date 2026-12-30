@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.Avalonia.Controls;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 
 namespace Excise.App.ViewModels;
 

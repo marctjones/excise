@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Xunit;
 using Excise.Formats.DjVu;
+using Excise.Formats.DjVu.Mask;
 
 namespace Excise.Formats.Tests.DjVu;
 

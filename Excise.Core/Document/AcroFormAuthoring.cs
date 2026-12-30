@@ -1,5 +1,7 @@
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Core.Localization;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -67,7 +69,7 @@ public static class AcroFormAuthoring
         string? tooltip = null,
         int? maxLength = null,
         bool comb = false,
-        Graphics.PdfFont? appearanceFont = null)
+        Excise.Core.Graphics.PdfFont? appearanceFont = null)
     {
         ValidatePlacement(document, pageNumber, rect, fieldName);
         if (maxLength is < 1)
@@ -139,7 +141,7 @@ public static class AcroFormAuthoring
         string? defaultValue = null,
         bool required = false,
         string? tooltip = null,
-        Graphics.PdfFont? appearanceFont = null)
+        Excise.Core.Graphics.PdfFont? appearanceFont = null)
     {
         ValidatePlacement(document, pageNumber, rect, fieldName);
         EnsureDefaultValueDrawable(appearanceFont, defaultValue, fieldName);
@@ -220,7 +222,7 @@ public static class AcroFormAuthoring
         string? defaultValue = null,
         bool readOnly = false,
         string? tooltip = null,
-        Graphics.PdfFont? appearanceFont = null)
+        Excise.Core.Graphics.PdfFont? appearanceFont = null)
     {
         ValidatePlacement(document, pageNumber, rect, fieldName);
         EnsureDefaultValueDrawable(appearanceFont, defaultValue, fieldName);
@@ -320,7 +322,7 @@ public static class AcroFormAuthoring
     // ── appearance streams (#1444) ──────────────────────────────────────────
 
     /// <summary>A text-like widget's <c>/DA</c> string and the font it names.</summary>
-    private sealed record AppearanceFont(string DefaultAppearanceString, string ResourceName, Graphics.PdfFont Font);
+    private sealed record AppearanceFont(string DefaultAppearanceString, string ResourceName, Excise.Core.Graphics.PdfFont Font);
 
     /// <summary>
     /// Write a text or choice widget's <c>/AP</c> — only <c>/N</c>, as PDF/A
@@ -431,11 +433,11 @@ public static class AcroFormAuthoring
     /// <see cref="DefaultAppearance"/>: a non-standard-14 font as given, otherwise
     /// the base-14 Helvetica.
     /// </summary>
-    private static void EnsureDefaultValueDrawable(Graphics.PdfFont? appearanceFont, string? defaultValue, string fieldName)
+    private static void EnsureDefaultValueDrawable(Excise.Core.Graphics.PdfFont? appearanceFont, string? defaultValue, string fieldName)
     {
         if (string.IsNullOrEmpty(defaultValue)) return;
         var font = appearanceFont == null || appearanceFont.IsStandard14
-            ? Graphics.PdfFont.Helvetica(10)
+            ? Excise.Core.Graphics.PdfFont.Helvetica(10)
             : appearanceFont;
         font.EnsureCanEncode(defaultValue, DescribeField(fieldName));
     }
@@ -444,7 +446,7 @@ public static class AcroFormAuthoring
     /// #1671 — refuse, before <c>/V</c> is written, a new value the widget's
     /// authored appearance font cannot draw. Only a widget excise authored in
     /// this session has a font to encode with; every other widget falls back to
-    /// NeedAppearances and never reaches <see cref="Graphics.PdfFont.EncodeString"/>.
+    /// NeedAppearances and never reaches <see cref="Excise.Core.Graphics.PdfFont.EncodeString"/>.
     /// </summary>
     internal static void EnsureValueDrawable(PdfDocument document, PdfDictionary widget, string? value, string fieldName)
     {
@@ -455,7 +457,7 @@ public static class AcroFormAuthoring
     }
 
     private static string DescribeField(string fieldName)
-        => $"the value of form field '{Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(fieldName)}'";
+        => $"the value of form field '{Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(fieldName)}'";
 
     private static PdfReference BuildTextAppearanceStream(
         PdfDocument document, PdfRectangle rect, string? value, AuthoredWidgetAppearance authored)
@@ -726,7 +728,7 @@ public static class AcroFormAuthoring
     /// <see cref="Authoring.PdfDocumentBuilder.DefaultFont"/> now does — keeps
     /// the /DA on the embedded program instead.</para>
     /// </summary>
-    private static AppearanceFont DefaultAppearance(PdfDocument document, int pageNumber, Graphics.PdfFont? font)
+    private static AppearanceFont DefaultAppearance(PdfDocument document, int pageNumber, Excise.Core.Graphics.PdfFont? font)
     {
         if (font == null || font.IsStandard14)
         {
@@ -734,7 +736,7 @@ public static class AcroFormAuthoring
             // document whose fields all use an embedded font carries no
             // non-embedded base-14 font dictionary at all.
             EnsureHelvResource(document);
-            return new AppearanceFont("/Helv 10 Tf 0 g", "Helv", Graphics.PdfFont.Helvetica(10));
+            return new AppearanceFont("/Helv 10 Tf 0 g", "Helv", Excise.Core.Graphics.PdfFont.Helvetica(10));
         }
 
         var name = RegisterAppearanceFont(document, pageNumber, font);
@@ -749,7 +751,7 @@ public static class AcroFormAuthoring
     /// object shared into /DR, so an embedded font program is written to the
     /// file ONCE rather than once per resource dictionary that names it.</para>
     /// </summary>
-    private static string RegisterAppearanceFont(PdfDocument document, int pageNumber, Graphics.PdfFont font)
+    private static string RegisterAppearanceFont(PdfDocument document, int pageNumber, Excise.Core.Graphics.PdfFont font)
     {
         // A viewer generating the field appearance chooses glyphs from whatever
         // the user types, not from what we drew, so the subset has to cover more
@@ -952,5 +954,5 @@ internal enum AuthoredWidgetKind
 internal sealed record AuthoredWidgetAppearance(
     AuthoredWidgetKind Kind,
     string? ResourceName,
-    Graphics.PdfFont? Font,
+    Excise.Core.Graphics.PdfFont? Font,
     bool Multiline);

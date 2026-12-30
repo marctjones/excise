@@ -77,7 +77,7 @@ internal static class MutoolTextExtractor
     {
         if (!Mutool.IsAvailable) return null;
 
-        var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root,
+        var outPath = Path.Combine(Excise.Objects.IO.PrivateTemp.Root,
             $"excise-mutool-stext-{Guid.NewGuid():N}.xml");
         var args = new List<string> { "draw" };
         if (!string.IsNullOrEmpty(password))
@@ -154,7 +154,7 @@ internal static class MutoolTextExtractor
     {
         if (!Mutool.IsAvailable) return null;
 
-        var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root,
+        var outPath = Path.Combine(Excise.Objects.IO.PrivateTemp.Root,
             $"excise-mutool-text-{Guid.NewGuid():N}.txt");
         // -F txt makes mutool emit plain UTF-8 text (extracted by its
         // own text-merge engine, which is independent of excise).

@@ -1,9 +1,10 @@
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Filters;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Interchange;
+namespace Excise.Interchange;
 
 /// <summary>
 /// How an imported comment looks (<c>/AP /N</c>, ISO 32000-2 §12.5.5): the appearance in the data file is

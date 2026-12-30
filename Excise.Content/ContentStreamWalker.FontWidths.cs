@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Excise.Core.Content;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 partial class ContentStreamWalker
 {

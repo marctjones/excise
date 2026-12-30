@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
@@ -57,8 +58,8 @@ public class PdfFieldXfaMultilineTests
         doc.GetAcroForm()!.FindField("Notes")!.IsMultiline.Should().BeTrue();
         doc.GetAcroForm()!.FindField("Notes")!.IsMultiline.Should().BeTrue("a second read answers the same");
 
-        var xfa = (Excise.Core.Primitives.PdfStream)doc.Resolve(
-            ((Excise.Core.Primitives.PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!)).GetOptional("XFA")!);
+        var xfa = (Excise.Objects.Primitives.PdfStream)doc.Resolve(
+            ((Excise.Objects.Primitives.PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!)).GetOptional("XFA")!);
         var rewritten = Encoding.UTF8.GetString(xfa.DecodedData).Replace("multiLine=\"1\"", "");
         xfa.DecodedData = Encoding.UTF8.GetBytes(rewritten);
 

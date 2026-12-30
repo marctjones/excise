@@ -48,7 +48,7 @@ internal sealed class ContinuousFormFieldOverlay
             fields = provider(slot.PageNumber);
             page = _view.State.ShownPage(doc, slot.PageNumber);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             ClearContinuousFormFields(slot);
             return;
@@ -180,7 +180,7 @@ internal sealed class ContinuousFormFieldOverlay
                     slot.FormFieldsBuiltForZoom = double.NaN;
                 }
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { slot.FormFieldsBuiltForZoom = double.NaN; }
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { slot.FormFieldsBuiltForZoom = double.NaN; }
             SyncContinuousSlotFormFields(slot);
         }
     }

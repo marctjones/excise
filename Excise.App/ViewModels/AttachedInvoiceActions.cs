@@ -5,9 +5,9 @@ using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
-using Excise.Core;
 using Excise.Core.Document;
-using Excise.Core.Invoices;
+using Excise.Interchange.Invoices;
+using Excise.Objects;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 

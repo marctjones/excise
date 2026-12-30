@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Safety;
+using Excise.Safety;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -125,7 +125,7 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
         {
             // The document was closed.
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "The scan for signs of an attack failed");
         }

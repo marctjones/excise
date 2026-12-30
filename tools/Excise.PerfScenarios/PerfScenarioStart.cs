@@ -2,6 +2,7 @@ using System;
 using Avalonia.Threading;
 using Excise.App;
 using Microsoft.Extensions.Logging;
+using Excise.App.Services;
 
 namespace Excise.PerfScenarios;
 

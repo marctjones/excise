@@ -1,5 +1,5 @@
-using Excise.Core.Primitives;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -31,7 +31,7 @@ internal sealed class RenderResourceScope : IDisposable
         _gradientColors = new(GradientColorsKeyComparer.Instance);
 
     /// <summary>Limits forms that draw each other many times, across every nested context of the page.</summary>
-    internal Excise.Core.Content.FormRunBudget FormRuns { get; } = new();
+    internal Excise.Content.FormRunBudget FormRuns { get; } = new();
 
     internal bool ToldOfFormRuns { get; set; }
 
@@ -49,7 +49,7 @@ internal sealed class RenderResourceScope : IDisposable
     /// Font-derived state for the content-stream walker that positions page text (#2386):
     /// one decoder per font per render, however many walkers this render starts.
     /// </summary>
-    internal Excise.Core.Content.ContentStreamWalker.FontCache WalkerFonts { get; } = new();
+    internal Excise.Content.ContentStreamWalker.FontCache WalkerFonts { get; } = new();
 
     // Image and mask streams whose samples THIS render caused to decode, when
     // RenderOptions.ReleaseDecodedImageSamples asked for them to be let go

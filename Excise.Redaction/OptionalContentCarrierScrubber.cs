@@ -1,7 +1,6 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Term-scrubs optional-content labels (#1862).</summary>
 internal static class OptionalContentCarrierScrubber

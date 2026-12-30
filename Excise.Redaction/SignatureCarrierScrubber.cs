@@ -1,8 +1,8 @@
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Term-scrubs signer strings; a term inside a certificate is refused, not cut (#1861).</summary>
 internal static class SignatureCarrierScrubber

@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.IO;
-using Excise.Core.Primitives;
+using Excise.Core.Document.Signing;
 using Excise.Core.Writing;
+using Excise.Objects.IO;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>
 /// The answers in a form, to add to the signed file they were typed over (#2593). Filling in fields is

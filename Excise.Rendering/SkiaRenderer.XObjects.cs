@@ -1,7 +1,6 @@
-using Excise.Core.Document;
+using Excise.Content;
+using Excise.Objects.Primitives;
 using System.Diagnostics.CodeAnalysis;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
 using static Excise.Rendering.Images.DeviceMapping;
@@ -33,7 +32,7 @@ internal partial class RenderContext
         if (xobj == null)
             return;
 
-        if (xobj is not Excise.Core.Primitives.PdfStream stream)
+        if (xobj is not Excise.Objects.Primitives.PdfStream stream)
             return;
 
         if (stream.GetOptional("OC") is { } ocObject && !IsOptionalContentObjectVisible(ocObject))
@@ -62,7 +61,7 @@ internal partial class RenderContext
     /// </summary>
     private void WalkFormXObjectInHiddenContent(string nameOperand)
     {
-        if (_resources.XObject(nameOperand.TrimStart('/')) is not Excise.Core.Primitives.PdfStream stream
+        if (_resources.XObject(nameOperand.TrimStart('/')) is not Excise.Objects.Primitives.PdfStream stream
             || stream.ResolveName(_page.Document, "Subtype") != "Form")
             return;
         if (stream.GetOptional("OC") is { } ocObject && !IsOptionalContentObjectVisible(ocObject))
@@ -70,7 +69,7 @@ internal partial class RenderContext
         RenderFormXObject(stream);
     }
 
-    private void RenderFormXObjectAtInvocation(Excise.Core.Primitives.PdfStream formStream)
+    private void RenderFormXObjectAtInvocation(Excise.Objects.Primitives.PdfStream formStream)
     {
         var isTransparencyGroup = IsTransparencyGroupForm(formStream);
         if (!isTransparencyGroup)
@@ -157,8 +156,8 @@ internal partial class RenderContext
            invocationState.BlendMode != SKBlendMode.SrcOver;
 
     private void RenderFormGroupThroughSkiaLayer(
-        Excise.Core.Primitives.PdfStream formStream,
-        Excise.Core.Primitives.PdfDictionary? group,
+        Excise.Objects.Primitives.PdfStream formStream,
+        Excise.Objects.Primitives.PdfDictionary? group,
         InvocationCompositing invocationState)
     {
         using var paint = new SKPaint
@@ -318,29 +317,29 @@ internal partial class RenderContext
     /// composite is exact for Normal contents too, so a form without its own
     /// <c>/Resources</c> (which inherits the caller's) answers true.
     /// </summary>
-    private bool FormContentsMayBlend(Excise.Core.Primitives.PdfStream formStream)
+    private bool FormContentsMayBlend(Excise.Objects.Primitives.PdfStream formStream)
     {
-        var visited = new HashSet<Excise.Core.Primitives.PdfObject>(ReferenceEqualityComparer.Instance);
+        var visited = new HashSet<Excise.Objects.Primitives.PdfObject>(ReferenceEqualityComparer.Instance);
         return StreamResourcesMayBlend(formStream, visited, depth: 0, inheritsIfMissing: true);
     }
 
     private bool StreamResourcesMayBlend(
-        Excise.Core.Primitives.PdfStream stream,
-        HashSet<Excise.Core.Primitives.PdfObject> visited,
+        Excise.Objects.Primitives.PdfStream stream,
+        HashSet<Excise.Objects.Primitives.PdfObject> visited,
         int depth,
         bool inheritsIfMissing)
     {
         if (depth > 16 || !visited.Add(stream))
             return false;
 
-        if (ResolveOrNull(stream.GetOptional("Resources")) is not Excise.Core.Primitives.PdfDictionary resources)
+        if (ResolveOrNull(stream.GetOptional("Resources")) is not Excise.Objects.Primitives.PdfDictionary resources)
             return inheritsIfMissing;
 
-        if (ResolveOrNull(resources.GetOptional("ExtGState")) is Excise.Core.Primitives.PdfDictionary extGStates)
+        if (ResolveOrNull(resources.GetOptional("ExtGState")) is Excise.Objects.Primitives.PdfDictionary extGStates)
         {
             foreach (var key in extGStates.Keys.Select(k => k.Value))
             {
-                if (ResolveOrNull(extGStates.GetOptional(key)) is Excise.Core.Primitives.PdfDictionary gs &&
+                if (ResolveOrNull(extGStates.GetOptional(key)) is Excise.Objects.Primitives.PdfDictionary gs &&
                     BlendEntryIsNonNormal(ResolveOrNull(gs.GetOptional("BM"))))
                 {
                     return true;
@@ -350,11 +349,11 @@ internal partial class RenderContext
 
         foreach (var category in new[] { "XObject", "Pattern" })
         {
-            if (ResolveOrNull(resources.GetOptional(category)) is not Excise.Core.Primitives.PdfDictionary entries)
+            if (ResolveOrNull(resources.GetOptional(category)) is not Excise.Objects.Primitives.PdfDictionary entries)
                 continue;
             foreach (var key in entries.Keys.Select(k => k.Value))
             {
-                if (ResolveOrNull(entries.GetOptional(key)) is Excise.Core.Primitives.PdfStream child &&
+                if (ResolveOrNull(entries.GetOptional(key)) is Excise.Objects.Primitives.PdfStream child &&
                     (category == "Pattern" ||
                      string.Equals(child.ResolveName(_page.Document, "Subtype"), "Form", StringComparison.Ordinal)) &&
                     StreamResourcesMayBlend(child, visited, depth + 1, inheritsIfMissing: category == "XObject"))
@@ -367,13 +366,13 @@ internal partial class RenderContext
         return false;
     }
 
-    private Excise.Core.Primitives.PdfObject? ResolveOrNull(Excise.Core.Primitives.PdfObject? value)
+    private Excise.Objects.Primitives.PdfObject? ResolveOrNull(Excise.Objects.Primitives.PdfObject? value)
         => value == null ? null : _page.Document.Resolve(value);
 
-    private static bool BlendEntryIsNonNormal(Excise.Core.Primitives.PdfObject? blend) => blend switch
+    private static bool BlendEntryIsNonNormal(Excise.Objects.Primitives.PdfObject? blend) => blend switch
     {
-        Excise.Core.Primitives.PdfName name => name.Value is not ("Normal" or "Compatible"),
-        Excise.Core.Primitives.PdfArray array => array.Any(e => e is Excise.Core.Primitives.PdfName n && n.Value is not ("Normal" or "Compatible")),
+        Excise.Objects.Primitives.PdfName name => name.Value is not ("Normal" or "Compatible"),
+        Excise.Objects.Primitives.PdfArray array => array.Any(e => e is Excise.Objects.Primitives.PdfName n && n.Value is not ("Normal" or "Compatible")),
         _ => false,
     };
 
@@ -384,36 +383,36 @@ internal partial class RenderContext
     /// that omits it). The one reading of <c>/I</c> for page content,
     /// annotation appearances and the DeviceCMYK child path.
     /// </summary>
-    private bool IsIsolatedTransparencyGroup(Excise.Core.Primitives.PdfDictionary? group)
+    private bool IsIsolatedTransparencyGroup(Excise.Objects.Primitives.PdfDictionary? group)
         => ResolveGroupBool(group, "I");
 
     /// <summary>§11.6.6 Table 145 <c>/K</c>: knockout only when <c>/K true</c>; default false.</summary>
-    private bool IsKnockoutTransparencyGroup(Excise.Core.Primitives.PdfDictionary? group)
+    private bool IsKnockoutTransparencyGroup(Excise.Objects.Primitives.PdfDictionary? group)
         => ResolveGroupBool(group, "K");
 
-    private bool ResolveGroupBool(Excise.Core.Primitives.PdfDictionary? group, string key)
+    private bool ResolveGroupBool(Excise.Objects.Primitives.PdfDictionary? group, string key)
     {
         var value = group?.GetOptional(key);
         if (value == null)
             return false;
-        return (_page.Document.Resolve(value) ?? value) is Excise.Core.Primitives.PdfBoolean { Value: true };
+        return (_page.Document.Resolve(value) ?? value) is Excise.Objects.Primitives.PdfBoolean { Value: true };
     }
 
-    private bool IsTransparencyGroupForm(Excise.Core.Primitives.PdfStream formStream)
+    private bool IsTransparencyGroupForm(Excise.Objects.Primitives.PdfStream formStream)
     {
         var group = ResolveTransparencyGroup(formStream);
         return string.Equals(group?.ResolveName(_page.Document, "S"), "Transparency", StringComparison.Ordinal);
     }
 
-    private Excise.Core.Primitives.PdfDictionary? ResolveTransparencyGroup(Excise.Core.Primitives.PdfStream formStream)
+    private Excise.Objects.Primitives.PdfDictionary? ResolveTransparencyGroup(Excise.Objects.Primitives.PdfStream formStream)
     {
         var groupObj = formStream.GetOptional("Group");
         return groupObj != null
-            ? _page.Document.Resolve(groupObj) as Excise.Core.Primitives.PdfDictionary
+            ? _page.Document.Resolve(groupObj) as Excise.Objects.Primitives.PdfDictionary
             : null;
     }
 
-    private SKRect? GetFormInvocationBounds(Excise.Core.Primitives.PdfStream formStream)
+    private SKRect? GetFormInvocationBounds(Excise.Objects.Primitives.PdfStream formStream)
     {
         var bbox = ResolveArray(formStream, "BBox");
         if (bbox == null || bbox.Count < 4)
@@ -434,7 +433,7 @@ internal partial class RenderContext
     /// <summary>
     /// Category-based, cache-reusing check for "this form's content stream
     /// cannot mark the page at all" (#1426). Uses the same
-    /// <see cref="Excise.Core.Content.OperatorCategory"/> the parser already
+    /// <see cref="Excise.Content.OperatorCategory"/> the parser already
     /// assigns every operator, rather than a second hand-rolled operator
     /// list -- PathPainting/TextShowing/Shading/XObject are exactly the
     /// categories that can put ink on the page; every other category
@@ -444,7 +443,7 @@ internal partial class RenderContext
     /// relies on, so a form invoked dozens of times (the exact shape this
     /// exists for) only pays the parse cost once.
     /// </summary>
-    private bool FormContentStreamPaintsNothing(Excise.Core.Primitives.PdfStream formStream)
+    private bool FormContentStreamPaintsNothing(Excise.Objects.Primitives.PdfStream formStream)
     {
         var contentBytes = formStream.DecodedDataOrEmpty;
         if (contentBytes.Length == 0)
@@ -452,7 +451,7 @@ internal partial class RenderContext
 
         if (!_resourceScope.TryGetParsedContent(contentBytes, out var content))
         {
-            content = new Excise.Core.Content.ContentStreamParser(contentBytes, _page)
+            content = new Excise.Content.ContentStreamParser(contentBytes, _page)
             { ComputeOperatorMetadata = false }
                 .Parse(_cancellationToken);
             _resourceScope.CacheParsedContent(contentBytes, content);
@@ -462,10 +461,10 @@ internal partial class RenderContext
         {
             switch (op.Category)
             {
-                case Excise.Core.Content.OperatorCategory.PathPainting:
-                case Excise.Core.Content.OperatorCategory.TextShowing:
-                case Excise.Core.Content.OperatorCategory.Shading:
-                case Excise.Core.Content.OperatorCategory.XObject:
+                case Excise.Content.OperatorCategory.PathPainting:
+                case Excise.Content.OperatorCategory.TextShowing:
+                case Excise.Content.OperatorCategory.Shading:
+                case Excise.Content.OperatorCategory.XObject:
                     return false;
             }
         }
@@ -491,8 +490,8 @@ internal partial class RenderContext
     /// (§11.6.6).</para>
     /// </summary>
     private bool TryRenderDeviceCmykFormGroup(
-        Excise.Core.Primitives.PdfStream formStream,
-        Excise.Core.Primitives.PdfDictionary? group,
+        Excise.Objects.Primitives.PdfStream formStream,
+        Excise.Objects.Primitives.PdfDictionary? group,
         InvocationCompositing invocationState,
         DeviceCmykGroupEntry entry)
     {
@@ -715,7 +714,7 @@ internal partial class RenderContext
         return true;
     }
 
-    private void RenderFormXObject(Excise.Core.Primitives.PdfStream formStream)
+    private void RenderFormXObject(Excise.Objects.Primitives.PdfStream formStream)
     {
         // Cycle detection: a Form XObject that ends up invoking itself
         // (transitively) would otherwise recurse until the .NET stack
@@ -739,7 +738,7 @@ internal partial class RenderContext
         }
     }
 
-    private void RenderFormXObjectInner(Excise.Core.Primitives.PdfStream formStream)
+    private void RenderFormXObjectInner(Excise.Objects.Primitives.PdfStream formStream)
     {
         // Form XObjects contain their own content stream
         // Get the form's content and render it recursively
@@ -754,7 +753,7 @@ internal partial class RenderContext
         // page, so falling through is required for forms that omit names
         // their content references.
         var formResources = formStream.GetOptional("Resources") is { } resObj
-            ? _page.Document.Resolve(resObj) as Excise.Core.Primitives.PdfDictionary
+            ? _page.Document.Resolve(resObj) as Excise.Objects.Primitives.PdfDictionary
             : null;
         using var scope = new NestedContentScope(this, formResources);
 

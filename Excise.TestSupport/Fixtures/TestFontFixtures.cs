@@ -2,7 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 
-namespace Excise.Core.Tests.Fixtures;
+namespace Excise.TestSupport.Fixtures;
 
 /// <summary>
 /// Shared loader for embedded font test fixtures (#603). DejaVu Sans is
@@ -24,7 +24,7 @@ internal static class TestFontFixtures
 
     private static byte[] LoadEmbedded(string fileName)
     {
-        var asm = Assembly.GetExecutingAssembly();
+        var asm = System.Reflection.Assembly.GetExecutingAssembly();
         var name = asm.GetManifestResourceNames()
             .Single(n => n.EndsWith(fileName, System.StringComparison.Ordinal));
         using var s = asm.GetManifestResourceStream(name)!;

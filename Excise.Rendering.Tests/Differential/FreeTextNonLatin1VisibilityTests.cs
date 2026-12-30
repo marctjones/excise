@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.ReferenceTools;

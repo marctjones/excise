@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Tests.Fixtures;
+using Excise.TestSupport.Fixtures;
+using Excise.TestSupport.Fonts;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// Direct tests for the sfnt reader behind font embedding (#378), driving its

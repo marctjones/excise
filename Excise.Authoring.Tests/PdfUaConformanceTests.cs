@@ -1,10 +1,10 @@
-using Excise.Core.Authoring;
+using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Tests.Fixtures;
 using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Authoring;
+namespace Excise.Authoring.Tests;
 
 /// <summary>
 /// What <see cref="PdfDocumentBuilder"/> writes conforms to PDF/UA-1 when tagged (#413) and to the

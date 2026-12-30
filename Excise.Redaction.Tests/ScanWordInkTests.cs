@@ -3,11 +3,11 @@ using System.Globalization;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// Words redacted in a scan with searchable text. The scans are drawn here, one bar per letter and a tail below g, j,
@@ -60,7 +60,7 @@ public class ScanWordInkTests
     public void ASelectedWord_GoesWithAllItsInk()
     {
         using var document = PdfDocument.Open(Scan(Line, 1, 1.5));
-        var box = new Excise.Core.Primitives.PdfRectangle(
+        var box = new Excise.Objects.Primitives.PdfRectangle(
             Left + 5 * Advance + 1, Baseline + 1.5, Left + 12 * Advance + 1, Baseline + Size + 1.5);
 
         document.GetPage(1).RedactTextRunsWithReport([box], RedactionOptions.Default with { DrawBox = false });

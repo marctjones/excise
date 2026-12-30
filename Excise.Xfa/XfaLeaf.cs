@@ -1,6 +1,7 @@
 using System.Xml.Linq;
+using Excise.Content;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>A rectangle in page space: top-left origin, points.</summary>
 internal readonly record struct XfaRect(double X, double Y, double W, double H)

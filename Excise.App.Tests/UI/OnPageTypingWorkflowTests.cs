@@ -16,7 +16,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Xunit;

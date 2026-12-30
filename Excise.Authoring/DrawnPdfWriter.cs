@@ -6,11 +6,11 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Writing;
+namespace Excise.Authoring;
 
 /// <summary>
 /// Writes a PDF whose pages are already drawn (#2374): shapes, glyph outlines and pictures with

@@ -1,8 +1,9 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.Redaction.HiddenContent;
 
 /// <summary>Removes chosen hidden form fields and comments.</summary>
 internal sealed class HiddenContentFieldCommentRemover(

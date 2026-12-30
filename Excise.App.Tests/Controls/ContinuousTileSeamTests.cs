@@ -8,6 +8,7 @@ using Avalonia.Headless;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Xunit;

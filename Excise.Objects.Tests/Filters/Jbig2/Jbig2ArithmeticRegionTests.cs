@@ -1,9 +1,9 @@
 using System.Threading.Tasks;
 using AwesomeAssertions;
-using Excise.Core.Filters.Jbig2;
+using Excise.Objects.Filters.Jbig2;
 using Xunit;
 
-namespace Excise.Core.Tests.Filters.Jbig2;
+namespace Excise.Objects.Tests.Filters.Jbig2;
 
 public class Jbig2ArithmeticRegionTests
 {

@@ -118,7 +118,7 @@ public sealed class PixelFileTests
                 BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(at), 60_000);
         }
         if (isBigEndian)
-            BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(29), Excise.Core.Graphics.Crc32.Of(bytes.AsSpan(12, 17)));
+            BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(29), Excise.Objects.Pictures.Crc32.Of(bytes.AsSpan(12, 17)));
         var picture = PixelFile.Open(bytes)!;
         var before = GC.GetAllocatedBytesForCurrentThread();
 

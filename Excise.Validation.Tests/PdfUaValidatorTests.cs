@@ -1,15 +1,14 @@
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Tests.Fixtures;
-using Excise.Core.Validation;
+using Excise.Objects.Primitives;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Validation;
+namespace Excise.Validation.Tests;
 
 /// <summary>
 /// Fixture-driven tests for <see cref="PdfUaValidator"/>. The PASS case is a real

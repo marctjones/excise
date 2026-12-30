@@ -1,15 +1,16 @@
 using System.Globalization;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
-using Excise.Core.Filters.Jbig2;
-using Excise.Core.Fonts;
-using Excise.Core.IO;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Xfa.FormCalc;
+using Excise.Fonts;
+using Excise.HiddenContent;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Filters.Jbig2;
+using Excise.Objects.IO;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.Xfa.FormCalc;
 using Xunit;
 
 namespace Excise.Core.Tests.Parsing;
@@ -33,7 +34,7 @@ public class DamagedFileLimitTests
     {
         var content = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("q Q ", 2_600_000)));
 
-        var parse = () => new Excise.Core.Content.ContentStreamParser(content) { ComputeOperatorMetadata = false }.Parse();
+        var parse = () => new Excise.Content.ContentStreamParser(content) { ComputeOperatorMetadata = false }.Parse();
 
         parse.Should().Throw<PdfParseException>().Which.IsResourceGuard.Should().BeTrue();
     }
@@ -217,7 +218,7 @@ public class DamagedFileLimitTests
     private static PdfObject? TryGet(PdfDocument doc, int number)
     {
         try { return doc.GetObject(number); }
-        catch (Excise.Core.Parsing.PdfParseException) { return null; }
+        catch (Excise.Objects.Parsing.PdfParseException) { return null; }
     }
 
     // #2652 ------------------------------------------------------------------
@@ -333,8 +334,8 @@ public class DamagedFileLimitTests
             inner = group;
         }
 
-        var found = Excise.Core.Xfa.XfaSom.Evaluate("$record..g[*]..g[*]..g[*]..g[*]", null, root,
-            new Excise.Core.Xfa.XfaBudget(TimeSpan.FromSeconds(20), CancellationToken.None));
+        var found = Excise.Xfa.XfaSom.Evaluate("$record..g[*]..g[*]..g[*]..g[*]", null, root,
+            new Excise.Xfa.XfaBudget(TimeSpan.FromSeconds(20), CancellationToken.None));
 
         found.Select(e => (int)e.Attribute("n")!).Should().Equal(Enumerable.Range(3, 9));
     }

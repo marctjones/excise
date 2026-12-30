@@ -1,4 +1,4 @@
-namespace Excise.Core.Xfa.FormCalc;
+namespace Excise.Xfa.FormCalc;
 
 // Expressions ---------------------------------------------------------------
 

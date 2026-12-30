@@ -3,10 +3,10 @@ using System.Linq;
 using System.Reflection;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1665 — every channel <see cref="RecoveryScanner.Channels"/> DECLARES must be

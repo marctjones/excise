@@ -1,6 +1,6 @@
 using System.CommandLine;
 using System.Text.Json;
-using Excise.Core.Automation;
+using Excise.Commands;
 
 namespace Excise.Cli.Commands;
 

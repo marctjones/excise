@@ -14,7 +14,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -215,7 +215,7 @@ public class DocumentContextMenuTests : IDisposable
         TestPdfGenerator.CreateMultiPagePdf(plain, pageCount: 1);
         var encrypted = Path.Combine(_dir, $"{name}.pdf");
         using var doc = PdfDocument.Open(System.IO.File.ReadAllBytes(plain));
-        doc.Save(encrypted, new Excise.Core.Encryption.PdfEncryptionOptions
+        doc.Save(encrypted, new Excise.Objects.Encryption.PdfEncryptionOptions
         {
             UserPassword = "",
             OwnerPassword = "owner-1816",

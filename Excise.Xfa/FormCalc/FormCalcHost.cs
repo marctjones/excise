@@ -1,4 +1,4 @@
-namespace Excise.Core.Xfa.FormCalc;
+namespace Excise.Xfa.FormCalc;
 
 /// <summary>
 /// One object of the form model as a script sees it (a subform, field, draw or exclusion group).

@@ -2,12 +2,11 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Redaction;
+using Excise.Objects.Parsing;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 public sealed class EncryptedRedactionRegressionTests
 {

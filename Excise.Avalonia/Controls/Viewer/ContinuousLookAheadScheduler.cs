@@ -4,6 +4,7 @@ using System.Threading;
 using global::Avalonia;
 using global::Avalonia.Threading;
 using static Excise.Avalonia.Controls.PdfViewerControl;
+using Excise.Core.Document;
 
 namespace Excise.Avalonia.Controls;
 

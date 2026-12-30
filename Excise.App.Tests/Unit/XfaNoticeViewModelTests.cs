@@ -7,7 +7,7 @@ using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.App.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -107,7 +107,7 @@ public sealed class XfaNoticeViewModelTests : IDisposable
         var notice = new XfaNoticeViewModel(NullLogger.Instance,
             new PdfDocumentService(NullLogger<PdfDocumentService>.Instance)
             {
-                XfaLayout = new Excise.Core.Xfa.XfaLayoutResult { Status = Excise.Core.Xfa.XfaLayoutStatus.Failed, TimedOut = true },
+                XfaLayout = new Excise.Xfa.XfaLayoutResult { Status = Excise.Xfa.XfaLayoutStatus.Failed, TimedOut = true },
             },
             new ToastService(), host);
 

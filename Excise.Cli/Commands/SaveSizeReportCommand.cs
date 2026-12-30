@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Diagnostics;
 using System.Text.Json;
+using Excise.Core.Document;
 
 namespace Excise.Cli.Commands;
 

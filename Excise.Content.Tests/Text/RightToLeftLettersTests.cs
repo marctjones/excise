@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Text;
+using Excise.Content.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 public class RightToLeftLettersTests
 {

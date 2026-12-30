@@ -1,6 +1,6 @@
 using Excise.Core.Document;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// #1920: after a redaction, the embedded fonts still hold every removed

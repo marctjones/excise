@@ -1,10 +1,9 @@
 using System;
 using System.Text;
 using System.Threading;
-using Excise.Core.Content;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>
 /// Parses PDF content stream bytes into a sequence of operators.
@@ -153,7 +152,7 @@ public class ContentStreamParser
         {
             _walker.Walk(ref sink, cancellationToken);
         }
-        catch (Parsing.PdfParseException ex) when (StopsAtDamage)
+        catch (Excise.Objects.Parsing.PdfParseException ex) when (StopsAtDamage)
         {
             Damage = ex.Message;
         }
@@ -238,7 +237,7 @@ public class ContentStreamParser
 
         var most = StopsAtDamage ? MostOperatorsDrawn : MostOperators;
         if (_operators.Count >= most)
-            throw new Parsing.PdfParseException($"the page has more than {most:N0} drawing commands") { IsResourceGuard = true };
+            throw new Excise.Objects.Parsing.PdfParseException($"the page has more than {most:N0} drawing commands") { IsResourceGuard = true };
 
         if (StopsAtDamage && IsPaintingOfGarbledPath(name))
             (name, operands) = ("n", []);

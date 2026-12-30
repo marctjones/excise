@@ -4,7 +4,7 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
-using Excise.Core.Invoices;
+using Excise.Interchange.Invoices;
 using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

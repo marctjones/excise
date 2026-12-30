@@ -2,14 +2,13 @@ using System;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
-using EntryPoint = Excise.Core.Tests.Text.Segmentation.RedactionProfileTests.EntryPoint;
+using EntryPoint = Excise.Redaction.Tests.RedactionProfileTests.EntryPoint;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1861: a signature names its signer in its dictionary (<c>/Name</c>,

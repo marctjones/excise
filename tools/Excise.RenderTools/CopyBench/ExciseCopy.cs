@@ -1,6 +1,5 @@
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Text;
 
 namespace Excise.RenderTools.CopyBench;
 

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Excise.Core.Document;
 using Excise.TestSupport;
 using Xunit;
 

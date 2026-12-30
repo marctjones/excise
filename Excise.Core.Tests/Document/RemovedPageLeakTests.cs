@@ -1,9 +1,9 @@
 using System;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.Xfa;
 using Back = Excise.TestSupport.RemovedPageBackReference;
 using F = Excise.TestSupport.RemovedPageFixtures;
 

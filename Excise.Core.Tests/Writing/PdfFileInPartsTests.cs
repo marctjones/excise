@@ -2,8 +2,8 @@ using System.Collections.Concurrent;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
 using Excise.Core.Writing;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Writing;

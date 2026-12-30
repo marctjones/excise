@@ -8,8 +8,8 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.Services.Printing;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Redaction;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 

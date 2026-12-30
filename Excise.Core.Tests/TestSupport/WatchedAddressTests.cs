@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using System.Text;
 using AwesomeAssertions;
+using Excise.TestSupport;
 
 namespace Excise.Core.Tests.TestSupport;
 

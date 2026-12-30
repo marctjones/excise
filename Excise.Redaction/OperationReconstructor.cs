@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Content;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Rebuilds a text block from the <see cref="TextSegment"/>s that a redaction

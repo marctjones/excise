@@ -1,14 +1,14 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Tests.Content;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.TestSupport.Content;
+using Excise.TestSupport.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>A position for every character of the page text (#2782).</summary>
 public class TextPositionsTests

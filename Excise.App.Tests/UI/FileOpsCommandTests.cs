@@ -1,5 +1,7 @@
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
+using Excise.App.Tests.Utilities.Fakes;
+using Excise.Core.Document;
+using Excise.Signatures;
+using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,7 +13,6 @@ using Avalonia.Platform.Storage;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Excise.Core.Document;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.Tests.Utilities;

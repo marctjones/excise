@@ -5,12 +5,13 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential;
 
@@ -424,13 +425,13 @@ public sealed class ExtractionParityTests
         return entry;
     }
 
-    private static string DescribeEncoding(Excise.Core.Primitives.PdfDictionary font)
+    private static string DescribeEncoding(Excise.Objects.Primitives.PdfDictionary font)
     {
         var encObj = font.GetOptional("Encoding");
         return encObj switch
         {
-            Excise.Core.Primitives.PdfName n => n.Value,
-            Excise.Core.Primitives.PdfDictionary => "(dictionary)",
+            Excise.Objects.Primitives.PdfName n => n.Value,
+            Excise.Objects.Primitives.PdfDictionary => "(dictionary)",
             null => "(none)",
             _ => encObj.GetType().Name,
         };

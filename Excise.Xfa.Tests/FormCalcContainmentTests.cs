@@ -1,7 +1,8 @@
 using AwesomeAssertions;
 using Xunit;
+using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #1570: scripts run when a form is opened, or a field is filled (#2029, #2690), and nowhere else.

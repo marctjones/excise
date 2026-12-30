@@ -1,9 +1,9 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Redaction.Recovery;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>#1645 batch 3 — contrast, invisibility, covered non-text, artefacts, forms, structure.</summary>
 public class FailureModeFixturesRestTests

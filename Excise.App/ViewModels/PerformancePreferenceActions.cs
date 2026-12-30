@@ -1,6 +1,7 @@
 using System;
 using Excise.App.Models;
 using Microsoft.Extensions.Logging;
+using Excise.Content.Text;
 
 namespace Excise.App.ViewModels;
 
@@ -44,10 +45,10 @@ internal sealed class PerformancePreferenceActions
         _vm.PageLayout.ApplyPageSpreadPreference(settings.TwoPageView, settings.CoverPageAlone);
         _vm.IsDarkPages = settings.DarkPages;
         _vm.ApplySidebarPreference(settings.SidebarOpen, settings.SidebarPane);
-        if (Enum.TryParse<Excise.Core.Text.ReadingOrderStrategy>(
+        if (Enum.TryParse<Excise.Content.Text.ReadingOrderStrategy>(
                 settings.ReadingOrderStrategy, out var strategy))
             _vm.ApplyReadingOrderStrategyPreference(strategy);
-        if (Enum.TryParse<Excise.Core.Text.WhitespaceMode>(
+        if (Enum.TryParse<Excise.Content.Text.WhitespaceMode>(
                 settings.WhitespaceMode, out var whitespaceMode))
             _vm.ApplyWhitespaceModePreference(whitespaceMode);
         _vm.RedactionPreferences = settings.Redaction;

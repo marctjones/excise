@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
-using Excise.Core.Fonts;
+using Excise.Fonts;
 
 namespace Excise.Formats.Shared;
 

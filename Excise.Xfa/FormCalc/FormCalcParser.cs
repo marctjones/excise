@@ -1,6 +1,6 @@
-using static Excise.Core.Xfa.FormCalc.FormCalcTokenKind;
+using static Excise.Xfa.FormCalc.FormCalcTokenKind;
 
-namespace Excise.Core.Xfa.FormCalc;
+namespace Excise.Xfa.FormCalc;
 
 /// <summary>
 /// Recursive-descent parser for FormCalc. Statements are simply juxtaposed (newlines carry no

@@ -1,4 +1,5 @@
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -40,7 +41,7 @@ public partial class PdfPage
     /// As the three-out overload, plus <paramref name="arrayBoundaries"/>: when
     /// <c>/Contents</c> was a multi-stream array, the offset within
     /// <paramref name="data"/> at which each element after the first began —
-    /// see <see cref="Content.ContentStream.SourceArrayBoundaries"/>. Null for
+    /// see <see cref="Excise.Content.ContentStream.SourceArrayBoundaries"/>. Null for
     /// a single-stream (or missing) <c>/Contents</c>, or an array with only one
     /// usable stream.
     /// </summary>
@@ -76,7 +77,7 @@ public partial class PdfPage
         if (contentsObj is PdfArray array)
         {
             // Multiple content streams - concatenate
-            const long limit = Filters.StreamDecodeLimits.MaxDecompressedBytes;
+            const long limit = Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes;
             var complete = true;
             var parts = new List<byte[]>();
             var total = 0L;
@@ -91,7 +92,7 @@ public partial class PdfPage
                 if (total > 0 && contentStream.DecodesToMoreThan(limit - total))
                 {
                     if (!skipRecoverableContentStreams)
-                        Filters.StreamDecodeLimits.ThrowIfExceeded(long.MaxValue, limit);
+                        Excise.Objects.Filters.StreamDecodeLimits.ThrowIfExceeded(long.MaxValue, limit);
                     warningList.Add(ContentStreamReadWarning.TooMuchContent(
                         contentStream.ObjectNumber ?? 0, contentStream.GenerationNumber ?? 0));
                     complete = false;
@@ -312,7 +313,7 @@ public partial class PdfPage
     /// <summary>
     /// Get the content stream as a parsed ContentStream object.
     /// </summary>
-    public Excise.Core.Content.ContentStream GetContentStream()
+    public Excise.Content.ContentStream GetContentStream()
         => GetContentStream(trackSourceSpans: false);
 
     /// <summary>
@@ -323,7 +324,7 @@ public partial class PdfPage
     /// that reads only operands passes <paramref name="computeOperatorMetadata"/>
     /// false and skips the font and geometry work.
     /// </summary>
-    internal Excise.Core.Content.ContentStream GetContentStream(
+    internal Excise.Content.ContentStream GetContentStream(
         bool trackSourceSpans, bool computeOperatorMetadata = true)
     {
         IReadOnlyList<int>? arrayBoundaries = null;
@@ -341,9 +342,9 @@ public partial class PdfPage
         }
 
         if (bytes.Length == 0)
-            return new Excise.Core.Content.ContentStream();
+            return new Excise.Content.ContentStream();
 
-        var parser = new Excise.Core.Content.ContentStreamParser(bytes, this)
+        var parser = new Excise.Content.ContentStreamParser(bytes, this)
         {
             TrackSourceSpans = trackSourceSpans,
             ArrayBoundaries = arrayBoundaries,
@@ -355,12 +356,12 @@ public partial class PdfPage
     /// <summary>
     /// Set the content stream from a ContentStream object. When the stream
     /// carries the bytes it was parsed from
-    /// (<see cref="Excise.Core.Content.ContentStream.SourceBytes"/>), every
+    /// (<see cref="Excise.Content.ContentStream.SourceBytes"/>), every
     /// operator that was neither replaced nor mutated keeps its original bytes
     /// rather than being re-serialized (#1093).
     ///
     /// <para>When the source was also a multi-stream <c>/Contents</c> array
-    /// (<see cref="Excise.Core.Content.ContentStream.SourceArrayBoundaries"/>),
+    /// (<see cref="Excise.Content.ContentStream.SourceArrayBoundaries"/>),
     /// this tries to write the result back into the SAME number of array
     /// elements at the same seams, instead of collapsing the array to one
     /// stream (#1449). It falls back to the single-stream write whenever a
@@ -368,9 +369,9 @@ public partial class PdfPage
     /// touched the operator straddling it — which is exactly today's
     /// behaviour, so the failure mode is "no worse than before".</para>
     /// </summary>
-    public void SetContentStream(Excise.Core.Content.ContentStream content)
+    public void SetContentStream(Excise.Content.ContentStream content)
     {
-        var writer = new Excise.Core.Content.ContentStreamWriter();
+        var writer = new Excise.Content.ContentStreamWriter();
 
         if (content.SourceBytes is { } arraySource
             && content.SourceArrayBoundaries is { Count: > 0 } boundaries
@@ -393,8 +394,8 @@ public partial class PdfPage
     /// caller falls back to <see cref="SetContentStreamBytes"/>.
     /// </summary>
     private bool TrySetSplicedArrayContentStream(
-        Excise.Core.Content.ContentStreamWriter writer,
-        Excise.Core.Content.ContentStream content,
+        Excise.Content.ContentStreamWriter writer,
+        Excise.Content.ContentStream content,
         byte[] source,
         IReadOnlyList<int> boundaries)
     {

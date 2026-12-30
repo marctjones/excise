@@ -1,13 +1,13 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// The #990 gate: ISO 32000-2 §8.4.5 Table 58 lets an ExtGState set the text

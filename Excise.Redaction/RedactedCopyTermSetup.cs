@@ -1,7 +1,8 @@
 using System.Linq;
 using System.Text.RegularExpressions;
+using Excise.Objects.Localization;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// The terms a redacted-copy pass scrubs and later verifies: captured area

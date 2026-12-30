@@ -1,6 +1,6 @@
-using Excise.Core.Content;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Content;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 

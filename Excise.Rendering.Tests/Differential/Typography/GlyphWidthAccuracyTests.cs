@@ -1,9 +1,9 @@
+using Excise.Core.Document;
 using Excise.TestSupport;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
-using Excise.Core.Document;
 using Excise.ReferenceTools;
 using Xunit;
 

@@ -1,4 +1,4 @@
-namespace Excise.Core.Graphics;
+namespace Excise.Content;
 
 /// <summary>
 /// Represents a color in PDF graphics operations.

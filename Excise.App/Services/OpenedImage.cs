@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 using Excise.Core.Document;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 
 namespace Excise.App.Services;
 

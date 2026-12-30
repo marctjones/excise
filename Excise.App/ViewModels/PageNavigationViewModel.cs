@@ -302,7 +302,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         {
             label = _host.PdfCoreDocument?.GetPageLabel(pageNumber);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // A malformed /PageLabels tree must not break navigation; show the number.
             _logger.LogDebug(ex, "Could not read the label of page {Page}", pageNumber);
@@ -359,7 +359,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
                 {
                     label = _host.PdfCoreDocument.GetPageLabel(pageNumber);
                 }
-                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+                catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
                 {
                     _logger.LogDebug(ex, "Could not read the page labels");
                     break;
@@ -658,7 +658,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
                 }
             }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Error loading zoom preference");
         }
@@ -670,7 +670,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         {
             _settingsStore.SaveZoom(ZoomLevel);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Error saving zoom preference");
         }

@@ -1,9 +1,10 @@
 using System;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
+using Excise.Objects.Parsing;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Parsing;

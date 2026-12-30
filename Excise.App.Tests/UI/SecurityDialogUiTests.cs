@@ -9,7 +9,7 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;

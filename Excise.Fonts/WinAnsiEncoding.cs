@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// WinAnsi (CP1252) — the encoding a simple PDF font almost always uses, and

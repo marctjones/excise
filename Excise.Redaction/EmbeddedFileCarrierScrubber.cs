@@ -1,8 +1,8 @@
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Removes an embedded file whose bytes, name or description hold a term (#1151, #1428, #1852).</summary>
 internal static class EmbeddedFileCarrierScrubber

@@ -38,7 +38,7 @@ internal sealed class SingleViewFilePicker(
         {
             return [files[0].TryGetLocalPath() ?? await copies.CopyInAsync(files[0].Path.OriginalString)];
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogError(ex, "Could not read the chosen file");
             toasts.ShowError(Strings.TheFileCouldNotBeRead);
@@ -78,7 +78,7 @@ internal sealed class SingleViewFilePicker(
             }
             return await copies.NewForAsync(address);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogError(ex, "Could not use the chosen place");
             toasts.ShowError(Strings.TheDocumentCouldNotBeSaved);

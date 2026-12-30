@@ -3,9 +3,9 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.ReferenceTools;
+using Excise.Objects.Parsing;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential;

@@ -14,10 +14,10 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
+using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Core.Editing;
+using Excise.Objects.Primitives;
 using Excise.App.Tests.Utilities;
-using Excise.Core.Primitives;
 using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 

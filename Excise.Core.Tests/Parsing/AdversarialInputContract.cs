@@ -1,6 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using Excise.Core.Parsing;
 
 namespace Excise.Core.Tests.Parsing;
 

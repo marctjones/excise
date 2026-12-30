@@ -1,8 +1,8 @@
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Plans the font-program and /CIDSet edits of a glyph scrub, before anything is committed.</summary>
 internal static class FontGlyphProgramPlan

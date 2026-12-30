@@ -1,10 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Interchange;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Interchange;
+namespace Excise.Interchange.Tests;
 
 /// <summary>How an import of comments tells names apart and ties replies to what they answer.</summary>
 public sealed class CommentImportRunTests

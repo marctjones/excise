@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.ReferenceTools;
+using Excise.HiddenContent;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Tools;

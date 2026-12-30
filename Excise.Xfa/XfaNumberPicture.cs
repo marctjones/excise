@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// A canonical number (XFA 3.3 p1045-1046: optional sign, digits, "." as the radix, no grouping) kept as

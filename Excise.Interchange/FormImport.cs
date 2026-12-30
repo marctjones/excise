@@ -1,8 +1,9 @@
 using Excise.Core.Document;
 using Excise.Core.Forms;
-using Excise.Core.Primitives;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Interchange;
+namespace Excise.Interchange;
 
 /// <summary>One field an import changed.</summary>
 /// <param name="Index">Which of the fields with that name: a damaged form may have several.</param>

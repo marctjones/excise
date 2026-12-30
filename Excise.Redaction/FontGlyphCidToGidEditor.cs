@@ -1,7 +1,7 @@
 using System.Linq;
-using Excise.Core.Fonts;
+using Excise.Fonts;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Clears removed CIDs from a /CIDToGIDMap stream.</summary>
 internal static class FontGlyphCidToGidEditor

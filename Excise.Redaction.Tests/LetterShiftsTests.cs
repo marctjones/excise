@@ -3,12 +3,11 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
+using Excise.Unredact;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>#1689: small shifts between the letters that remain.</summary>
 public class LetterShiftsTests
@@ -98,7 +97,7 @@ public class LetterShiftsTests
     [Fact]
     public void EveryFixtureOfTheFailureMode_IsReported()
     {
-        foreach (var variant in Recovery.FailureModeFixtures.VariantsFor("letter-shifts-on-a-redacted-line"))
+        foreach (var variant in Excise.TestSupport.Redaction.Recovery.FailureModeFixtures.VariantsFor("letter-shifts-on-a-redacted-line"))
             Spacing(variant.Build!()).Should().ContainSingle(variant.Name);
     }
 

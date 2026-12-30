@@ -1,14 +1,12 @@
 using System;
 using System.Collections.Generic;
 using AwesomeAssertions;
-using Excise.Core.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// #2386 step 6h: a tiling pattern stamps thousands of cells, so the walker prepares the state

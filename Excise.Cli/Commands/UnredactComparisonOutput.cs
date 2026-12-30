@@ -1,4 +1,4 @@
-using Excise.Core.Redaction.Recovery;
+using Excise.Unredact;
 
 namespace Excise.Cli.Commands;
 

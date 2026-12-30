@@ -4,12 +4,12 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1853: a term in a page-label prefix (<c>/PageLabels /Nums [0 &lt;&lt; /P (…) &gt;&gt;]</c>,
@@ -94,11 +94,11 @@ public class PageLabelCarrierLeakTests
         SavedPdfLeakScanner.FindTerm(saved, term).Should().BeEmpty($"{shape}: the prefix must not keep the term");
         using var reopened = PdfDocument.Open(saved);
         var label = PdfNumberTree.Enumerate(reopened, reopened.Catalog.GetOptional("PageLabels"))
-            .Select(p => reopened.Resolve(p.Value)).OfType<Excise.Core.Primitives.PdfDictionary>().Single();
+            .Select(p => reopened.Resolve(p.Value)).OfType<Excise.Objects.Primitives.PdfDictionary>().Single();
         if (profile == RedactionProfile.Maximum)
             label.ContainsKey("P").Should().BeFalse("Maximum removes the whole prefix, leaving no residue");
         else
-            reopened.Resolve(label.GetOptional("P")!).Should().BeOfType<Excise.Core.Primitives.PdfString>()
+            reopened.Resolve(label.GetOptional("P")!).Should().BeOfType<Excise.Objects.Primitives.PdfString>()
                 .Which.Value.Should().Be(remainder, "Strip cuts the term and keeps the rest, separators included");
         label.ContainsKey("S").Should().BeTrue("the numbering style is not text and stays");
     }
@@ -111,7 +111,7 @@ public class PageLabelCarrierLeakTests
         PdfDocumentSanitizer.ScrubTerms(document, new[] { Latin });
 
         var label = PdfNumberTree.Enumerate(document, document.Catalog.GetOptional("PageLabels"))
-            .Select(p => document.Resolve(p.Value)).OfType<Excise.Core.Primitives.PdfDictionary>().Single();
+            .Select(p => document.Resolve(p.Value)).OfType<Excise.Objects.Primitives.PdfDictionary>().Single();
         label.ContainsKey("P").Should().BeFalse("a prefix left as white space carries nothing");
         document.GetPageLabel(1).Should().Be("1");
     }

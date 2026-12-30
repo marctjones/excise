@@ -2,13 +2,13 @@ using System.Text;
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Xfa;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 using F = Excise.TestSupport.XfaStaticFillFixtures;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2013 (slice S4 of #1547 Phase 3): setting a field value on a STATIC XFA
@@ -402,10 +402,10 @@ public class XfaStaticDataSyncTests
     {
         var saved = Fill(F.Build(F.Shape.NoDatasets), (F.NamePath, "Fresh"), (F.CityPath, "Lyon"));
         using var doc = Open(saved);
-        var acroForm = (Excise.Core.Primitives.PdfDictionary)doc.Resolve(doc.Catalog["AcroForm"]);
-        var array = (Excise.Core.Primitives.PdfArray)doc.Resolve(acroForm["XFA"]);
+        var acroForm = (Excise.Objects.Primitives.PdfDictionary)doc.Resolve(doc.Catalog["AcroForm"]);
+        var array = (Excise.Objects.Primitives.PdfArray)doc.Resolve(acroForm["XFA"]);
         var names = Enumerable.Range(0, array.Count / 2)
-            .Select(i => ((Excise.Core.Primitives.PdfString)doc.Resolve(array[2 * i])).Value).ToList();
+            .Select(i => ((Excise.Objects.Primitives.PdfString)doc.Resolve(array[2 * i])).Value).ToList();
         names.Should().Equal("preamble", "template", "datasets", "postamble");
         var data = F.DataRoot(F.Packets(doc)["datasets"]);
         data.Name.LocalName.Should().Be("form1");
@@ -539,7 +539,7 @@ public class XfaStaticDataSyncTests
         {
             var field = after.FindField(name)!;
             field.Value.Should().Be(expected, $"{name} must agree with the datasets value 3");
-            field.WidgetDictionaries.Should().OnlyContain(w => w.Get<Excise.Core.Primitives.PdfName>("AS")!.Value == expected,
+            field.WidgetDictionaries.Should().OnlyContain(w => w.Get<Excise.Objects.Primitives.PdfName>("AS")!.Value == expected,
                 $"{name}'s widget draws the state its /V names");
         }
         Enumerable.Range(0, 7).Count(i => after.FindField(W9 + $"Boxes3a-b_ReadOrder[0].c1_1[{i}]")!.Value is { } v && v != "Off")

@@ -1,6 +1,7 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// Turns a finished drawing-order walk into hidden-text blocks. Coverage,

@@ -1,8 +1,8 @@
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Core.Forms;
 
 /// <summary>
 /// A field rectangle suggested by <see cref="PdfFormAutoDetector"/>. The

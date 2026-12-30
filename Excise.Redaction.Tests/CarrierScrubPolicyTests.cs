@@ -3,12 +3,11 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1188 / #1169 — the per-carrier scrub MODE.
@@ -45,11 +44,11 @@ public sealed class CarrierScrubPolicyTests
     private static string? UriOf(PdfDocument doc)
     {
         var annots = doc.Resolve(doc.GetPage(1).Dictionary.GetOptional("Annots")!)
-            as Excise.Core.Primitives.PdfArray;
-        var annot = doc.Resolve(annots![0]) as Excise.Core.Primitives.PdfDictionary;
-        var action = doc.Resolve(annot!.GetOptional("A")!) as Excise.Core.Primitives.PdfDictionary;
-        return (doc.Resolve(action!.GetOptional("URI") ?? Excise.Core.Primitives.PdfNull.Instance)
-            as Excise.Core.Primitives.PdfString)?.Value;
+            as Excise.Objects.Primitives.PdfArray;
+        var annot = doc.Resolve(annots![0]) as Excise.Objects.Primitives.PdfDictionary;
+        var action = doc.Resolve(annot!.GetOptional("A")!) as Excise.Objects.Primitives.PdfDictionary;
+        return (doc.Resolve(action!.GetOptional("URI") ?? Excise.Objects.Primitives.PdfNull.Instance)
+            as Excise.Objects.Primitives.PdfString)?.Value;
     }
 
     [Fact]
@@ -299,7 +298,7 @@ public sealed class CarrierScrubPolicyTests
 
         using var strip = PdfDocument.Open(pdf);
         PdfDocumentSanitizer.ScrubTerms(strip, new[] { Term });
-        (strip.Resolve(strip.Info!.GetOptional("Title")!) as Excise.Core.Primitives.PdfString)!
+        (strip.Resolve(strip.Info!.GetOptional("Title")!) as Excise.Objects.Primitives.PdfString)!
             .Value.Should().Be("Case 2024--1234 filing",
                 "Strip leaves the structured template around the hole");
 

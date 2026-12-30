@@ -9,10 +9,10 @@ using Avalonia.Headless;
 using AwesomeAssertions;
 using Excise.Avalonia.Automation;
 using Excise.Avalonia.Controls;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
@@ -345,7 +345,7 @@ public class PdfViewerAccessibilityTests
             geometric.IndexOf("Yankee", StringComparison.Ordinal).Should()
                 .BeLessThan(geometric.IndexOf("Zulu", StringComparison.Ordinal), "the default order is geometric");
 
-            viewer.ReadingOrderStrategy = Excise.Core.Text.ReadingOrderStrategy.RawStream;
+            viewer.ReadingOrderStrategy = Excise.Content.Text.ReadingOrderStrategy.RawStream;
 
             var content = Normalized(PageText(textChild));
             content.IndexOf("Zulu", StringComparison.Ordinal).Should()

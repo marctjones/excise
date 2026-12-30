@@ -7,10 +7,11 @@ using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Xunit;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Xunit;
 
 namespace Excise.App.Tests.UI;
 

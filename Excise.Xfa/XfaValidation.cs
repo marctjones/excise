@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// #2030 (XFA Phase 3 S3): the declarative validation tests of a field or exclusion group (XFA 3.3

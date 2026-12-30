@@ -76,7 +76,7 @@ internal static class PdftotextTextExtractor
     {
         if (!IsAvailable) return null;
 
-        var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root,
+        var outPath = Path.Combine(Excise.Objects.IO.PrivateTemp.Root,
             $"excise-pdftotext-{Guid.NewGuid():N}.txt");
         var args = new List<string>();
         if (!string.IsNullOrEmpty(password))

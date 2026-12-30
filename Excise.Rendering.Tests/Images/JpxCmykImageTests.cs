@@ -1,6 +1,9 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Objects.Filters.Jpx;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
@@ -51,7 +54,7 @@ public sealed class JpxCmykImageTests
 
         using var document = PdfDocument.Open(pdf);
         var page = document.GetPage(1);
-        var image = page.GetXObject("Im0").Should().BeOfType<Excise.Core.Primitives.PdfStream>().Subject;
+        var image = page.GetXObject("Im0").Should().BeOfType<Excise.Objects.Primitives.PdfStream>().Subject;
         var keep = new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White, ReleaseDecodedImageSamples = false };
         using (new SkiaRenderer().RenderPage(page, keep)) { }
         // Bare codestream (no sYCC, no palette), 4 components, no reduction at 16 x 16.
@@ -78,7 +81,7 @@ public sealed class JpxCmykImageTests
         using (var document = PdfDocument.Open(pdf))
         {
             var page = document.GetPage(1);
-            var image = page.GetXObject("Im0").Should().BeOfType<Excise.Core.Primitives.PdfStream>().Subject;
+            var image = page.GetXObject("Im0").Should().BeOfType<Excise.Objects.Primitives.PdfStream>().Subject;
             // 2 dpi draws the 16 x 16 image about 1 x 3 pixels: the codec's own
             // reduction (to 4 x 4) would have been asked for.
             using (new SkiaRenderer().RenderPage(page, new RenderOptions
@@ -94,7 +97,7 @@ public sealed class JpxCmykImageTests
         using (var document = PdfDocument.Open(pdf))
         {
             var page = document.GetPage(1);
-            var image = page.GetXObject("Im0").Should().BeOfType<Excise.Core.Primitives.PdfStream>().Subject;
+            var image = page.GetXObject("Im0").Should().BeOfType<Excise.Objects.Primitives.PdfStream>().Subject;
             // A band in the page's corner, away from the image, which #2343 skips.
             using (new SkiaRenderer().RenderPage(page, new RenderOptions
             {
@@ -113,7 +116,7 @@ public sealed class JpxCmykImageTests
     {
         using var document = PdfDocument.Open(Pdf(Jp2WithCmykColrBox(Convert.FromBase64String(Excise.TestSupport.JpxColourFixtures.FlatCmykCodestreamBase64), 16, 16)));
         var page = document.GetPage(1);
-        var image = page.GetXObject("Im0").Should().BeOfType<Excise.Core.Primitives.PdfStream>().Subject;
+        var image = page.GetXObject("Im0").Should().BeOfType<Excise.Objects.Primitives.PdfStream>().Subject;
         using (new SkiaRenderer().RenderPage(page, new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White })) { }
         JpxCodecOutputCache.Contains(image).Should().BeFalse("the CLI, thumbnails and print keep nothing");
     }
@@ -121,11 +124,11 @@ public sealed class JpxCmykImageTests
     [Fact]
     public void TheKeptCodecOutput_IsServedOnlyForTheSameBytesAndRequest_AndAsACopy()
     {
-        var owner = new Excise.Core.Primitives.PdfStream(new Excise.Core.Primitives.PdfDictionary(), [1, 2, 3]);
+        var owner = new Excise.Objects.Primitives.PdfStream(new Excise.Objects.Primitives.PdfDictionary(), [1, 2, 3]);
         var bytes = new byte[] { 9, 9, 9 };
         var key = new JpxCodecOutputCache.Key(Bare: true, ReduceFactor: 1, DesiredComponents: 4);
-        var definitions = new[] { new Excise.Core.Filters.Jpx.JpxComponentDefinition(0, 0, 1) };
-        JpxCodecOutputCache.Store(owner, bytes, key, new Excise.Core.Filters.Jpx.JpxImage
+        var definitions = new[] { new Excise.Objects.Filters.Jpx.JpxComponentDefinition(0, 0, 1) };
+        JpxCodecOutputCache.Store(owner, bytes, key, new Excise.Objects.Filters.Jpx.JpxImage
         {
             Width = 1,
             Height = 1,

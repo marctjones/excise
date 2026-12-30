@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>Reads the DICT data of a CFF font (Technical Note #5176 §4): operands, each group followed by its operator.</summary>
 internal static class CffDict

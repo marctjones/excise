@@ -1,6 +1,6 @@
 using System.Collections.Frozen;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>
 /// The short names inline images may use for keys, filters and color spaces (ISO 32000-2 Tables 91 and 92). The

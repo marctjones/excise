@@ -1,4 +1,4 @@
-using Excise.Core;
+using Excise.Objects;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
 using static Excise.Rendering.Images.ImageSizes;

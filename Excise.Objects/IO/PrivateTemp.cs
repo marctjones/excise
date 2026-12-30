@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace Excise.Core.IO;
+namespace Excise.Objects.IO;
 
 /// <summary>
 /// A temporary directory only the current user can enter (#2096, SEC-004..007).

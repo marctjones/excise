@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Primitives;
+namespace Excise.Objects.Tests.Primitives;
 
 public class PdfBooleanTests
 {

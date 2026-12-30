@@ -2,7 +2,6 @@ using System.Formats.Asn1;
 using System.IO.Compression;
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
 using Excise.Formats.Shared;
 using SkiaSharp;
 using Excise.Formats.Ofd;
@@ -40,7 +39,7 @@ internal sealed class OfdFile : IDisposable
 
     public static byte[] SansFont()
     {
-        using var resource = typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly.GetManifestResourceStream("StandardFonts/LiberationSans-Regular.ttf")!;
+        using var resource = typeof(Excise.Fonts.AdobeGlyphList).Assembly.GetManifestResourceStream("StandardFonts/LiberationSans-Regular.ttf")!;
         using var copy = new MemoryStream();
         resource.CopyTo(copy);
         return copy.ToArray();

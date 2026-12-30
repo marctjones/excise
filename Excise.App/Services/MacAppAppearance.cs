@@ -85,7 +85,7 @@ internal static unsafe class MacAppAppearance
                 s_poolPop(pool);
             }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             if (Interlocked.Exchange(ref s_failureLogged, 1) == 0)
                 logger?.LogWarning(ex, "Setting the macOS app appearance failed (#2483); later failures are not logged");

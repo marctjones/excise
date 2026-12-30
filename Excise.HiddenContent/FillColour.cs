@@ -1,8 +1,8 @@
 using System;
 using System.Globalization;
-using Excise.Core.ColorSpaces;
+using Excise.Objects.ColorSpaces;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// A fill colour as device RGB: the one colour vocabulary of the redaction audit

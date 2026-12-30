@@ -1,10 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Content.Operators;
+namespace Excise.Content.Tests.Operators;
 
 /// <summary>
 /// Tests for graphics state operators: q, Q, cm, w, J, j, M, d, ri, i, gs

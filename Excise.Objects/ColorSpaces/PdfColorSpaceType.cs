@@ -1,4 +1,4 @@
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
 public enum PdfColorSpaceType
 {

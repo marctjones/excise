@@ -1,4 +1,4 @@
-using Excise.Core.ColorSpaces;
+using Excise.Objects.ColorSpaces;
 
 namespace Excise.Rendering;
 

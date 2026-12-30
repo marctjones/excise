@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Excise.App.Services;
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
 
 namespace Excise.App.ViewModels;
 

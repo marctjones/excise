@@ -11,6 +11,8 @@ using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Moq;
 using Xunit;
+using Excise.App.Models;
+using Excise.App.ViewModels;
 
 namespace Excise.App.Tests.UI;
 

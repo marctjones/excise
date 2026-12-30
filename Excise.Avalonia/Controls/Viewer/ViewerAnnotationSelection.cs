@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 
 namespace Excise.Avalonia.Controls;
 

@@ -1,11 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Interchange;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Interchange;
+namespace Excise.Interchange.Tests;
 
 /// <summary>
 /// FDF and XFDF (ISO 32000-2 §12.7.8, ISO 19444-1). The files under "Acrobat" below are written by hand in

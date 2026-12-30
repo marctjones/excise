@@ -11,7 +11,7 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
+using Excise.Unredact;
 using Excise.Rendering.Verification;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;

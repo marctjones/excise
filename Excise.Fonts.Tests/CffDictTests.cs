@@ -1,10 +1,9 @@
 using System;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 public sealed class CffDictTests
 {

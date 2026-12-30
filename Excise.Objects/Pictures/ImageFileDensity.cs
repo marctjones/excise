@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace Excise.Core.Graphics;
+namespace Excise.Objects.Pictures;
 
 /// <summary>
 /// The resolution an image file states: a JPEG's JFIF header or a PNG's pHYs chunk (#2375). The decoders

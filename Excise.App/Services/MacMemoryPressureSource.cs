@@ -106,7 +106,7 @@ internal sealed unsafe class MacMemoryPressureSource : IDisposable
             logger?.LogInformation("Memory-pressure source installed (#1478)");
             return source;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger?.LogWarning(ex, "Memory-pressure source unavailable (#1478)");
             return null;
@@ -216,7 +216,7 @@ internal sealed unsafe class MacMemoryPressureSource : IDisposable
             s_cancel(handle);
             s_release(handle);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger?.LogWarning(ex, "Memory-pressure source failed to cancel (#1478)");
         }

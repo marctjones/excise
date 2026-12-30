@@ -1,10 +1,10 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
 /// <summary>
 /// Holds the decoded bytes one document keeps to a total (#2743). Each stream has its own limit
-/// (<see cref="Filters.StreamDecodeLimits"/>), but a small file can hold any number of them. Over the total,
+/// (<see cref="Excise.Objects.Filters.StreamDecodeLimits"/>), but a small file can hold any number of them. Over the total,
 /// the streams decoded longest ago drop their decoded bytes, and decode again when they are next read.
 /// </summary>
 /// <remarks>

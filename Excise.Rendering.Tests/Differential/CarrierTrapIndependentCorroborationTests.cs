@@ -8,11 +8,11 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
-using Kind = Excise.Core.Redaction.CarrierTextRecovery.CarrierFindingKind;
+using Kind = Excise.HiddenContent.CarrierTextRecovery.CarrierFindingKind;
 using Oracle = Excise.TestSupport.CarrierTrapFixtures.Oracle;
 
 namespace Excise.Rendering.Tests.Differential;

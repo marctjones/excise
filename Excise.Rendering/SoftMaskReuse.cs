@@ -5,9 +5,9 @@ namespace Excise.Rendering;
 
 /// <summary>What identifies a soft-mask bitmap request beyond the walker state it ran in.</summary>
 internal readonly record struct SoftMaskBitmapKey(
-    Excise.Core.Primitives.PdfObject? SoftMask,
-    Excise.Core.Primitives.PdfStream MaskStream,
-    Excise.Core.Primitives.PdfDictionary? MaskDictionary,
+    Excise.Objects.Primitives.PdfObject? SoftMask,
+    Excise.Objects.Primitives.PdfStream MaskStream,
+    Excise.Objects.Primitives.PdfDictionary? MaskDictionary,
     int Width,
     int Height,
     SKRect Bounds,

@@ -6,8 +6,8 @@ using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
-using Excise.Core.IO;
-using Excise.Core.Signatures;
+using Excise.Objects.IO;
+using Excise.Signatures;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -132,7 +132,7 @@ internal sealed class NewCertificateDialogViewModel : ReactiveObject
                 return;
             Result = await Task.Run(() => Create(name, organization, email, password, path));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Could not make a certificate");
             Problem = UiText.Format(Strings.TheCertificateCouldNotBeSaved, ex.Message);
@@ -160,7 +160,7 @@ internal sealed class NewCertificateDialogViewModel : ReactiveObject
             _installed.Add(file, password);
             return new NewCertificate(certificate.RawData, path, certificate.Thumbprint, IsInstallFailed: false);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "The new certificate could not be installed");
             return new NewCertificate(certificate.RawData, path, null, IsInstallFailed: true);

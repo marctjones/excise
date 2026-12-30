@@ -1,9 +1,10 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// The fill or stroke colour of the current walk, as the renderer converts it.
@@ -43,12 +44,12 @@ internal sealed class WalkColour(PdfDocument document)
                 // §8.6.8: a new space starts at its initial colour.
                 ?? space.Type switch
                 {
-                    ColorSpaces.PdfColorSpaceType.Separation or ColorSpaces.PdfColorSpaceType.DeviceN =>
+                    Excise.Objects.ColorSpaces.PdfColorSpaceType.Separation or Excise.Objects.ColorSpaces.PdfColorSpaceType.DeviceN =>
                         Enumerable.Repeat(1.0, space.Components).ToArray(),
-                    ColorSpaces.PdfColorSpaceType.DeviceCMYK => [0, 0, 0, 1],
+                    Excise.Objects.ColorSpaces.PdfColorSpaceType.DeviceCMYK => [0, 0, 0, 1],
                     _ => new double[space.Components],
                 };
-            if (!space.IsUsable || space.Type is ColorSpaces.PdfColorSpaceType.Pattern or ColorSpaces.PdfColorSpaceType.Unknown
+            if (!space.IsUsable || space.Type is Excise.Objects.ColorSpaces.PdfColorSpaceType.Pattern or Excise.Objects.ColorSpaces.PdfColorSpaceType.Unknown
                 || values.Length < space.Components)
                 return null;
             var (r, g, b) = space.ToRgb(values);
@@ -60,7 +61,7 @@ internal sealed class WalkColour(PdfDocument document)
         }
     }
 
-    private ColorSpaces.PdfColorSpace Space(ContentStreamWalker walker, ColorSetting setting)
+    private Excise.Objects.ColorSpaces.PdfColorSpace Space(ContentStreamWalker walker, ColorSetting setting)
     {
         if (setting.Kind != ColorSettingKind.Device && setting.Space is not ("DeviceGray" or "DeviceRGB" or "DeviceCMYK"))
         {
@@ -68,8 +69,8 @@ internal sealed class WalkColour(PdfDocument document)
                 ? own.GetOptional(setting.Space) : null;
             entry ??= walker.ResolveResource("ColorSpace", setting.Space);
             if (entry != null)
-                return ColorSpaces.PdfColorSpace.Parse(entry, _document);
+                return Excise.Objects.ColorSpaces.PdfColorSpace.Parse(entry, _document);
         }
-        return ColorSpaces.PdfColorSpace.FromName(setting.Space, _document);
+        return Excise.Objects.ColorSpaces.PdfColorSpace.FromName(setting.Space, _document);
     }
 }

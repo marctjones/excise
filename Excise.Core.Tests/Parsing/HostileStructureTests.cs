@@ -5,11 +5,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Filters;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Parsing;
@@ -393,7 +395,7 @@ public class HostileStructureTests
     {
         var payload = new byte[16];
 
-        var act = () => Excise.Core.Filters.Jbig2.Jbig2Decoder.Decode(
+        var act = () => Excise.Objects.Filters.Jbig2.Jbig2Decoder.Decode(
             payload, globals: null, width: 2_000_000_000, height: 2_000_000_000);
 
         act.Should().Throw<ArgumentException>(
@@ -410,7 +412,7 @@ public class HostileStructureTests
     [Fact]
     public void JBig2DecodeAcceptsA1200DpiLetterScan()
     {
-        var act = () => Excise.Core.Filters.Jbig2.Jbig2Decoder.Decode(
+        var act = () => Excise.Objects.Filters.Jbig2.Jbig2Decoder.Decode(
             new byte[16], globals: null, width: 10_200, height: 13_200);
 
         act.Should().NotThrow<ArgumentException>("134.6 MPx is a legitimate scan size")
@@ -432,7 +434,7 @@ public class HostileStructureTests
         using (var zlib = new System.IO.Compression.ZLibStream(compressed, System.IO.Compression.CompressionMode.Compress, leaveOpen: true))
             zlib.Write(raw, 0, raw.Length);
 
-        var act = () => Excise.Core.Filters.FlateFilterDecoder.DecodeFlateData(compressed.ToArray(), maxDecodedBytes: 10);
+        var act = () => Excise.Objects.Filters.FlateFilterDecoder.DecodeFlateData(compressed.ToArray(), maxDecodedBytes: 10);
 
         act.Should().Throw<PdfParseException>(
                 "output past the configured ceiling must be refused, not allocated in full")
@@ -453,7 +455,7 @@ public class HostileStructureTests
         using (var zlib = new System.IO.Compression.ZLibStream(compressed, System.IO.Compression.CompressionMode.Compress, leaveOpen: true))
             zlib.Write(raw, 0, raw.Length);
 
-        var decoded = Excise.Core.Filters.FlateFilterDecoder.DecodeFlateData(compressed.ToArray(), maxDecodedBytes: 1024 * 1024);
+        var decoded = Excise.Objects.Filters.FlateFilterDecoder.DecodeFlateData(compressed.ToArray(), maxDecodedBytes: 1024 * 1024);
 
         decoded.Should().Equal(raw);
     }
@@ -471,9 +473,9 @@ public class HostileStructureTests
         // elsewhere in this suite) for sixteen 0x41 bytes: 16 bytes decoded
         // from 9 encoded bytes is enough to cross a single-digit-byte ceiling.
         var encoded = new byte[] { 0x80, 0x10, 0x60, 0x50, 0x38, 0x24, 0x14, 0x83, 0x01 };
-        var context = new Excise.Core.Filters.PdfFilterDecodeContext(null, null);
+        var context = new Excise.Objects.Filters.PdfFilterDecodeContext(null, null);
 
-        var act = () => Excise.Core.Filters.LzwFilterDecoder.Decode(encoded, context, maxDecodedBytes: 4);
+        var act = () => Excise.Objects.Filters.LzwFilterDecoder.Decode(encoded, context, maxDecodedBytes: 4);
 
         act.Should().Throw<PdfParseException>(
                 "output past the configured ceiling must be refused, not allocated in full")

@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>What running a glyph's charstring does.</summary>
 /// <param name="HasPath">It draws, itself or in a subroutine.</param>

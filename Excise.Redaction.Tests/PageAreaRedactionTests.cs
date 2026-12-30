@@ -1,13 +1,12 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>#2864: one area, several areas and the same area twice go through the same steps.</summary>
 public class PageAreaRedactionTests

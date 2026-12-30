@@ -1,4 +1,4 @@
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>The buttons under a question of a form's script, by the numbers <c>messageBox</c> takes.</summary>
 internal enum XfaQuestionButtons
@@ -33,12 +33,12 @@ internal sealed class XfaQuestions(IReadOnlyList<(XfaQuestion Question, int Answ
     public int Ask(XfaQuestion question)
     {
         if (_next >= Max)
-            throw new FormCalc.FormCalcRuntimeException($"it asked more than {Max} questions.");
+            throw new Excise.Xfa.FormCalc.FormCalcRuntimeException($"it asked more than {Max} questions.");
         if (_next == answered.Count)
             throw new XfaQuestionException(question);
         var (before, answer) = answered[_next++];
         return before == question ? answer
-            : throw new FormCalc.FormCalcRuntimeException("it did not ask the same question again.");
+            : throw new Excise.Xfa.FormCalc.FormCalcRuntimeException("it did not ask the same question again.");
     }
 }
 

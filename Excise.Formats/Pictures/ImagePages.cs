@@ -5,6 +5,8 @@ using System.Linq;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Localization;
+using Excise.Objects.Localization;
+using Excise.Objects.Pictures;
 using SkiaSharp;
 
 namespace Excise.Formats.Pictures;

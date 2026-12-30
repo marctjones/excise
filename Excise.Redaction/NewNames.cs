@@ -1,4 +1,4 @@
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// New names for internal names that hold a term. The same old name always gets the same new one, and two never meet.

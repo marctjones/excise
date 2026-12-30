@@ -1,12 +1,11 @@
 using System;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Graphics;
-using Excise.TestSupport;
+using Excise.Objects.Pictures;
 using Xunit;
 using static Excise.TestSupport.JpxColourFixtures;
 
-namespace Excise.Core.Tests.Graphics;
+namespace Excise.Objects.Tests;
 
 /// <summary>#2610: metadata leaves a JPEG 2000 picture, and nothing the picture is drawn with does.</summary>
 public class Jpeg2000MetadataTests

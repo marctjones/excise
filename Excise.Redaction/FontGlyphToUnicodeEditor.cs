@@ -1,9 +1,7 @@
-using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Drops removed codes from a shared /ToUnicode CMap.</summary>
 internal static class FontGlyphToUnicodeEditor

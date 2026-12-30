@@ -4,10 +4,9 @@ using System.Collections.ObjectModel;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.ViewModels;
-using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Authoring.Editing;
+using Excise.Content;
+using Excise.Objects.Primitives;
 using Xunit;
 using TextAlignment = Excise.Core.Graphics.TextAlignment;
 

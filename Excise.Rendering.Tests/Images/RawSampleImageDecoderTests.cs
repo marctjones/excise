@@ -1,5 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
+using Excise.Core.Document;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 using Xunit;
 
@@ -320,25 +322,25 @@ public sealed class RawSampleImageDecoderTests
     public void InterpretInPlace_MatchesTheCopyingDecode(SKColorType colorType, int components)
     {
         using var document = Excise.Core.Document.PdfDocument.CreateNew();
-        var whitePoint = new Excise.Core.Primitives.PdfArray();
+        var whitePoint = new Excise.Objects.Primitives.PdfArray();
         foreach (var v in new[] { 0.9642, 1.0, 0.8249 })
             whitePoint.Add(v);
-        var parameters = new Excise.Core.Primitives.PdfDictionary { ["WhitePoint"] = whitePoint };
+        var parameters = new Excise.Objects.Primitives.PdfDictionary { ["WhitePoint"] = whitePoint };
         if (components == 3)
         {
-            var gamma = new Excise.Core.Primitives.PdfArray();
+            var gamma = new Excise.Objects.Primitives.PdfArray();
             foreach (var v in new[] { 1.8, 2.2, 1.0 })
                 gamma.Add(v);
             parameters["Gamma"] = gamma;
         }
         else
         {
-            parameters["Gamma"] = new Excise.Core.Primitives.PdfReal(2.2);
+            parameters["Gamma"] = new Excise.Objects.Primitives.PdfReal(2.2);
         }
 
-        var array = new Excise.Core.Primitives.PdfArray();
-        array.Add((Excise.Core.Primitives.PdfObject)new Excise.Core.Primitives.PdfName(components == 3 ? "CalRGB" : "CalGray"));
-        array.Add((Excise.Core.Primitives.PdfObject)parameters);
+        var array = new Excise.Objects.Primitives.PdfArray();
+        array.Add((Excise.Objects.Primitives.PdfObject)new Excise.Objects.Primitives.PdfName(components == 3 ? "CalRGB" : "CalGray"));
+        array.Add((Excise.Objects.Primitives.PdfObject)parameters);
         var space = PdfColorSpace.Parse(array, document);
 
         const int width = 61, height = 37;
@@ -408,11 +410,11 @@ public sealed class RawSampleImageDecoderTests
     {
         using var document = Excise.Core.Document.PdfDocument.CreateNew();
         var indexed = PdfColorSpace.Parse(
-            new Excise.Core.Primitives.PdfArray(
-                new Excise.Core.Primitives.PdfName("Indexed"),
-                new Excise.Core.Primitives.PdfName("DeviceRGB"),
-                new Excise.Core.Primitives.PdfInteger(2),
-                new Excise.Core.Primitives.PdfString(new byte[] { 255, 0, 0, 0, 255, 0, 0, 0, 255 }, isHex: true)),
+            new Excise.Objects.Primitives.PdfArray(
+                new Excise.Objects.Primitives.PdfName("Indexed"),
+                new Excise.Objects.Primitives.PdfName("DeviceRGB"),
+                new Excise.Objects.Primitives.PdfInteger(2),
+                new Excise.Objects.Primitives.PdfString(new byte[] { 255, 0, 0, 0, 255, 0, 0, 0, 255 }, isHex: true)),
             document);
 
         using var bitmap = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
@@ -510,11 +512,11 @@ public sealed class RawSampleImageDecoderTests
         }
 
         return PdfColorSpace.Parse(
-            new Excise.Core.Primitives.PdfArray(
-                new Excise.Core.Primitives.PdfName("Indexed"),
-                new Excise.Core.Primitives.PdfName("DeviceRGB"),
-                new Excise.Core.Primitives.PdfInteger(hival),
-                new Excise.Core.Primitives.PdfString(lookup, isHex: true)),
+            new Excise.Objects.Primitives.PdfArray(
+                new Excise.Objects.Primitives.PdfName("Indexed"),
+                new Excise.Objects.Primitives.PdfName("DeviceRGB"),
+                new Excise.Objects.Primitives.PdfInteger(hival),
+                new Excise.Objects.Primitives.PdfString(lookup, isHex: true)),
             document);
     }
 

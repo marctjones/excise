@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Xfa;
-using static Excise.Core.Tests.Xfa.XfaJavaScriptTests;
+using Excise.Core.Document;
+using static Excise.Xfa.Tests.XfaJavaScriptTests;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2878: change scripts that read what was just typed, <c>xfa.event.change</c>, see an entry letter by letter.</summary>
 public class XfaTypingTests

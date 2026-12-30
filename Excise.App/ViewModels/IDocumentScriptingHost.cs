@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 using Excise.App.Models;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.ViewModels;

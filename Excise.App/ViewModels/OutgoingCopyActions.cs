@@ -4,9 +4,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.App.Services;
+using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Redaction;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;

@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// Advance widths of the standard 14 fonts by glyph name, in 1000ths of an em:

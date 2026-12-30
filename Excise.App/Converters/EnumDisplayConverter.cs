@@ -3,11 +3,9 @@ using System.Globalization;
 using Avalonia.Data.Converters;
 using Excise.App.Models;
 using Excise.App.Services.Printing;
-using Excise.Core.Editing;
-using Excise.Core.Operations;
-using Excise.Core.Encryption;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Authoring.Editing;
+using Excise.Content.Text;
+using Excise.Redaction;
 
 namespace Excise.App.Converters;
 

@@ -1,6 +1,6 @@
 using Excise.Core.Document;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>What the XFA code keeps for an open document, in <see cref="PdfDocument.XfaState"/>.</summary>
 internal sealed class XfaDocumentState

@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Signatures;

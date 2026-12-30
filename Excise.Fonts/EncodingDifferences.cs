@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// The <c>/Differences</c> of a font's encoding dictionary (ISO 32000-2 §9.6.5.1): a code, then the names of the

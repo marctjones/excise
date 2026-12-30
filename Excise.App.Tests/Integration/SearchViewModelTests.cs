@@ -9,6 +9,8 @@ using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Xunit;
+using Excise.App.Models;
+using Excise.Core.Document;
 namespace Excise.App.Tests.Integration;
 
 /// <summary>

@@ -1,7 +1,6 @@
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>
 /// A soft mask an ExtGState set (§11.6.5): the <c>/SMask</c> entry as written, and the CTM and

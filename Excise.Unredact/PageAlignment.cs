@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// Where a place on a page of one release is on the same page of another: a shift, and a change of size when one of them

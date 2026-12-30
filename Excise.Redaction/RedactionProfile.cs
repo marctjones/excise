@@ -1,4 +1,4 @@
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// How much of a document's non-page machinery a redaction removes (#1586).

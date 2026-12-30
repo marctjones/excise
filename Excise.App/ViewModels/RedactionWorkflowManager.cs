@@ -6,8 +6,8 @@ using System.ComponentModel;
 using System.Linq;
 using Excise.App.Models;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

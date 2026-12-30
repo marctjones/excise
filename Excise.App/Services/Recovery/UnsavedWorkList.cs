@@ -49,7 +49,7 @@ internal sealed class UnsavedWorkList(RecoveryStore store, ILogger<UnsavedWorkLi
             foreach (var item in found)
                 Items.Add(item);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Could not look for unsaved work");
         }

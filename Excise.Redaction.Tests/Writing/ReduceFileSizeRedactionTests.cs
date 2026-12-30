@@ -1,14 +1,13 @@
 using System;
 using System.IO;
 using AwesomeAssertions;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Writing;
 using Excise.TestSupport;
 using Xunit;
-using static Excise.Core.Tests.Writing.OptimizerFixtures;
+using static Excise.TestSupport.Writing.OptimizerFixtures;
 
-namespace Excise.Core.Tests.Writing;
+namespace Excise.Redaction.Tests.Writing;
 
 /// <summary>
 /// #1550 — Reduce File Size must never undo a redaction. Named to sit inside

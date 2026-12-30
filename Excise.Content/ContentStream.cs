@@ -1,7 +1,6 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>
 /// Represents a parsed PDF content stream as a sequence of operators.
@@ -316,4 +315,4 @@ public class ContentStream
 /// write them back.
 /// </summary>
 internal sealed record UnexecutedOperands(
-    string? Keyword, IReadOnlyList<Excise.Core.Primitives.PdfObject> Operands, byte[]? Skipped = null);
+    string? Keyword, IReadOnlyList<Excise.Objects.Primitives.PdfObject> Operands, byte[]? Skipped = null);

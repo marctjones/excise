@@ -1,9 +1,10 @@
 using AwesomeAssertions;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
+using Excise.Redaction;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>#2871: the rules of a term as one value, from the request to the match.</summary>
 public sealed class MatchRulesTests

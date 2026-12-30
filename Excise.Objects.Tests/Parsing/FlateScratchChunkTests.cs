@@ -1,10 +1,9 @@
 using System.IO.Compression;
 using AwesomeAssertions;
-using Excise.Core.Filters;
-using Excise.Core.Parsing;
+using Excise.Objects.Filters;
 using Xunit;
 
-namespace Excise.Core.Tests.Parsing;
+namespace Excise.Objects.Tests.Parsing;
 
 /// <summary>
 /// #1626: an unhinted Flate decode rents its first chunk from the shared pool
@@ -61,7 +60,7 @@ public class FlateScratchChunkTests
     {
         var decoded = new byte[50_000];
         var act = () => FlateFilterDecoder.DecodeFlateData(Flate(decoded), maxDecodedBytes: 10_000);
-        act.Should().Throw<Excise.Core.Parsing.PdfParseException>();
+        act.Should().Throw<Excise.Objects.Parsing.PdfParseException>();
     }
 
     private static byte[] Flate(byte[] data)

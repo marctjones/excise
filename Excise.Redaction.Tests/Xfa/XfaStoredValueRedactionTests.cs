@@ -1,11 +1,10 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.Xfa;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Redaction.Tests.Xfa;
 
 /// <summary>
 /// #2277: an XFA field stores 4321.5 and draws $4,321.50. Redacting either must leave no stored copy, and

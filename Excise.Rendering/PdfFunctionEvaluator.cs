@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
 using Excise.Core.Document;
-using CorePdfFunctionEvaluator = Excise.Core.ColorSpaces.PdfFunctionEvaluator;
+using Excise.Objects.Primitives;
+using CorePdfFunctionEvaluator = Excise.Objects.ColorSpaces.PdfFunctionEvaluator;
 
 namespace Excise.Rendering;
 

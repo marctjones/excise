@@ -1,10 +1,9 @@
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1669: text that a box hides, in whichever order and strength the box is drawn, beside pages that only look like it.

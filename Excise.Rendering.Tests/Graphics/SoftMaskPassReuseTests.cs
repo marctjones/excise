@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using SkiaSharp;
 using Xunit;
 using static Excise.Rendering.Tests.Graphics.NonIsolatedGroupFixtures;
+using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Graphics;
 

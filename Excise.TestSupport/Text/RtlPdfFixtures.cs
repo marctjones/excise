@@ -1,7 +1,6 @@
 using System.Text;
-using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.TestSupport.Text;
 
 /// <summary>
 /// Minimal RTL fixture PDFs with a deterministic /ToUnicode CMap: character

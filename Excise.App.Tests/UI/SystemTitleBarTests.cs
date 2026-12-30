@@ -13,6 +13,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using ReactiveUI;
 using Xunit;
+using Excise.App.Controls;
 
 namespace Excise.App.Tests.UI;
 

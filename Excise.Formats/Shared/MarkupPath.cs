@@ -1,4 +1,4 @@
-using Excise.Core.Graphics;
+using Excise.Content;
 
 namespace Excise.Formats.Shared;
 

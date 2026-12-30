@@ -6,9 +6,10 @@ using Avalonia.LogicalTree;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
+using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
-using Excise.Rendering;
 using Excise.TestSupport;
+using Excise.Rendering;
 using SkiaSharp;
 using Xunit;
 

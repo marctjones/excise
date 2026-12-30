@@ -1,4 +1,4 @@
-using Excise.Core.Fonts;
+using Excise.Fonts;
 using SkiaSharp;
 
 namespace Excise.Rendering.Fonts;
@@ -59,7 +59,7 @@ internal static class GlyphNameMap
                 ? TryBuildFromCharset(cff, codeToGlyphName)
                 : null;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // A malformed CFF table leaves the map null and the font falls
             // back exactly as before.
@@ -100,7 +100,7 @@ internal static class GlyphNameMap
 
         int glyphCount;
         try { glyphCount = typeface.GlyphCount; }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (glyphCount <= 0) return null;
 
         var map = new ushort[256];

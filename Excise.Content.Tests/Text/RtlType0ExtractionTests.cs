@@ -4,13 +4,13 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Redaction;
-using Excise.Core.Tests.Fixtures;
+using Excise.Fonts;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// RTL (Arabic/Hebrew) extraction and redaction in <b>Type0 / Identity-H</b>

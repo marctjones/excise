@@ -4,13 +4,13 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
-using Excise.Core.Text;
+using Excise.Fonts;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
+using Excise.Unredact;
 
 namespace Excise.Rendering.Verification;
 
@@ -113,10 +113,10 @@ internal static partial class ResidueRecoveryEngine
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 try { RecoverPage(doc.GetPage(number), dictionary, opt, results); }
-                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* the other pages stand alone */ }
+                catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { /* the other pages stand alone */ }
             }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* what was found so far stands */ }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { /* what was found so far stands */ }
         MarkRepeated(results);
         return results;
     }
@@ -154,7 +154,7 @@ internal static partial class ResidueRecoveryEngine
                 .Where(o => o.BoundingBox.HasValue && IsFillOperator(o.Name))
                 .ToList();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* box channel is best-effort; the glyph-gap path stands alone */ }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { /* box channel is best-effort; the glyph-gap path stands alone */ }
 
         var boxes = DetectBoxGaps(page.PageNumber, letters, fills, baseFontOf, RulerOf, opt).ToList();
         var twoAnchor = DetectGaps(page, letters, boxes, baseFontOf, RulerOf, opt);

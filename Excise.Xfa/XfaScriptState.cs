@@ -1,4 +1,4 @@
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// What scripts changed about the form's parts that the form data has no place for (#2690, #2754): one entry

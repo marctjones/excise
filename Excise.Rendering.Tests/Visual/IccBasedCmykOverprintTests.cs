@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Visual;

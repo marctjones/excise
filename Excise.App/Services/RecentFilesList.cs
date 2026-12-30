@@ -93,7 +93,7 @@ internal sealed class RecentFilesList
                 Files.Add(path);
             _logger.LogInformation("Loaded {Count} recent files", Files.Count);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Error loading recent files");
         }
@@ -105,7 +105,7 @@ internal sealed class RecentFilesList
         {
             _store.Save(Files);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Error saving recent files");
         }

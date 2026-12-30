@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using static Excise.Core.Redaction.AttachedText;
+using static Excise.Redaction.AttachedText;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Takes whole entries out of an attached JSON, XML, HTML or CSV file where cutting only the term would show it:

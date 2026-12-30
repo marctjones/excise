@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Where a field's pictures act (XFA 3.3 p152-166), each through the one engine <see cref="XfaPicture"/>:

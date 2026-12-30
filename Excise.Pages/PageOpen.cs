@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Parsing;
+using Excise.Objects.Encryption;
+using Excise.Objects.Parsing;
 
 namespace Excise.Pages;
 

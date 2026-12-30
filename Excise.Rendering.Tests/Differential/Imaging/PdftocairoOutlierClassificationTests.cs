@@ -1,6 +1,6 @@
+using Excise.Core.Document;
 using Excise.TestSupport;
 using AwesomeAssertions;
-using Excise.Core.Document;
 using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
@@ -10,7 +10,7 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// <summary>
 /// #866 — verdicts for the five PASS_ONE pages where excise agreed with mutool
 /// and disagreed sharply with pdftocairo. Modelled on
-/// <see cref="Excise.Core.Tests.Text.EncodingResidualClassificationTests"/> (#532):
+/// <see cref="Excise.Content.Tests.Text.EncodingResidualClassificationTests"/> (#532):
 /// each fixture is pinned to a documented verdict so a two-renderer
 /// disagreement is not silently read as an excise defect.
 ///

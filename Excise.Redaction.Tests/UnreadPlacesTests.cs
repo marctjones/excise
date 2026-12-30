@@ -1,14 +1,13 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.HiddenContent;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Redaction.Recovery;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.Unredact;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// A place that may hold text and can't be read is named in the report as not checked, and a healthy one isn't.

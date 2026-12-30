@@ -1,6 +1,5 @@
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Letters that a page draws after the line they start (#2928). InDesign can set a first letter on its own, outside the

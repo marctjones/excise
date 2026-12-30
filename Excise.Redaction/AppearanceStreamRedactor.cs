@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// #1098 — rewrite a form field's <c>/AP</c> appearance stream to remove a

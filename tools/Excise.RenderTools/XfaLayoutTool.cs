@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.Text.Json;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
+using Excise.Xfa;
 
 namespace Excise.RenderTools;
 

@@ -1,8 +1,7 @@
-using Excise.Core.Content;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// One path of a content stream, from its first construction operator to the one that paints or ends it, and what

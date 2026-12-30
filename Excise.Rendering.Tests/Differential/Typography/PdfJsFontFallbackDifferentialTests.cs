@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.ReferenceTools;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Typography;

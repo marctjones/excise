@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// PostScript glyph name → Unicode lookup, following the Adobe Glyph List (AGL)

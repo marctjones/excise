@@ -1,9 +1,11 @@
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// #2184: ISO 32000-2 §9.2.4. A simple font WITH /Widths gives every code outside

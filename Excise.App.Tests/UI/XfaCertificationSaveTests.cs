@@ -9,6 +9,7 @@ using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
+using Excise.Core.Document;
 using Excise.TestSupport;
 using Xunit;
 

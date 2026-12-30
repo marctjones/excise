@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace Excise.Core.Graphics;
+namespace Excise.Objects.Pictures;
 
 /// <summary>
 /// Drops what a JPEG carries beside its picture (#2375, #1689): EXIF with the camera and the place, XMP,

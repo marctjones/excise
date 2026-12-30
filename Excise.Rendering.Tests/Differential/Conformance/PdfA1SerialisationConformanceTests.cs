@@ -3,12 +3,12 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Xunit;
-using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Conformance;
 

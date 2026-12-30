@@ -2,13 +2,12 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Redaction.Tests.Fonts;
 
 /// <summary>
 /// #2167: a Type 1 font's name-keyed CFF program (<c>/FontFile3 /Type1C</c>)

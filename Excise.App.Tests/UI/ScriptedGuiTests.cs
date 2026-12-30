@@ -7,10 +7,11 @@ using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Tests.Utilities.Fakes;
+using Excise.Core.Document;
 using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Xunit;
 namespace Excise.App.Tests.UI;
 
@@ -417,7 +418,7 @@ public class ScriptedGuiTests
         var sourcePdf = CreateTestPdf();
         var outputPdf = Path.Combine(_testDataDir, $"cleanup-{Guid.NewGuid():N}.pdf");
         // The loop writes its intermediates to the private temp directory (#2106).
-        var tempDir = Excise.Core.IO.PrivateTemp.Root;
+        var tempDir = Excise.Objects.IO.PrivateTemp.Root;
         var before = Directory.GetFiles(tempDir, "excise_script_redact_*");
 
         await viewModel.LoadDocumentHeadlessAsync(sourcePdf);

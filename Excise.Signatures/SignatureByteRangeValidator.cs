@@ -1,8 +1,8 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using System;
 using System.IO;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 internal sealed class SignatureByteRangeValidationResult
 {

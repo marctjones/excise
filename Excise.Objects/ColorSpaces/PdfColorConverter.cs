@@ -1,4 +1,4 @@
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
 /// <summary>
 /// Central color-conversion boundary for renderer-preview RGB values.

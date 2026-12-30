@@ -710,7 +710,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
             {
                 _images.Release(bitmap);
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Best-effort cleanup after the binding has released the bitmap.
             }

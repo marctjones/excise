@@ -12,10 +12,10 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Redaction.Recovery;
-using Excise.Core.Tests.Redaction.Recovery;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Excise.TestSupport.Redaction.Recovery;
+using Excise.Unredact;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

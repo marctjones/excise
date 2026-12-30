@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 
-namespace Excise.Core.Graphics;
+namespace Excise.Objects.Pictures;
 
 /// <summary>
 /// Drops what a JPEG 2000 picture carries beside its samples (#2610): XMP, EXIF, IPTC, labels, map

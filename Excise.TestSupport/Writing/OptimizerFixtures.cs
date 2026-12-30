@@ -4,9 +4,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
-using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Writing;
+namespace Excise.TestSupport.Writing;
 
 /// <summary>
 /// Hand-assembled PDFs for the Reduce File Size tests (#1550). Built byte by

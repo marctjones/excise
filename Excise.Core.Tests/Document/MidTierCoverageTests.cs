@@ -1,8 +1,9 @@
 using Xunit;
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Content;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;

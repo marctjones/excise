@@ -1,12 +1,11 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 public sealed class RedactedCopySafetyPolicyTests
 {
@@ -77,7 +76,7 @@ public sealed class RedactedCopySafetyPolicyTests
     [InlineData("Smith   Jones", "Smith Jones")]
     public void Evaluate_ATypographicSpellingLeftOnThePage_IsNotVerified(string drawn, string term)
     {
-        var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(
+        var pdf = Excise.TestSupport.Content.ContentStreamFixture.Build(
             $"BT /F1 12 Tf 72 700 Td ({drawn}) Tj ET",
             fontObject: "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
         using var document = PdfDocument.Open(pdf);
@@ -109,7 +108,7 @@ public sealed class RedactedCopySafetyPolicyTests
     [InlineData(@"Stra\337e", "STRASSE", true, 1)]
     public void Evaluate_AnAccentOrFoldSpellingLeftOnThePage_IsNotVerified(string drawn, string term, bool ignoreAccents, int remaining)
     {
-        var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(
+        var pdf = Excise.TestSupport.Content.ContentStreamFixture.Build(
             $"BT /F1 12 Tf 72 700 Td ({drawn}) Tj ET",
             fontObject: "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
         using var document = PdfDocument.Open(pdf);
@@ -283,9 +282,9 @@ public sealed class RedactedCopySafetyPolicyTests
         using var document = PdfDocument.Open(trap.Build(false));
         var removeWholeOutlines = RedactionOptions.Default with
         {
-            CarrierPolicy = Excise.Core.Redaction.CarrierScrubPolicy.Default.With(
-                Excise.Core.Redaction.RedactionCarriers.Outlines,
-                Excise.Core.Redaction.CarrierScrubMode.RemoveWhole),
+            CarrierPolicy = Excise.Redaction.CarrierScrubPolicy.Default.With(
+                Excise.Redaction.RedactionCarriers.Outlines,
+                Excise.Redaction.CarrierScrubMode.RemoveWhole),
         };
 
         RedactedCopySafetyPolicy.Evaluate(document,
@@ -305,7 +304,7 @@ public sealed class RedactedCopySafetyPolicyTests
     /// check that matches the term against joined text cannot see it.
     /// </summary>
     private static byte[] TrackedKeepSecret() =>
-        Excise.Core.Tests.Content.ContentStreamFixture.Build(
+        Excise.TestSupport.Content.ContentStreamFixture.Build(
             "BT /F1 24 Tf 72 700 Td [(K)-200(E)-200(E)-200(P)-200(S)-200(E)-200(C)-200(R)-200(E)-200(T)] TJ ET");
 
     private static readonly RedactedCopySafetyOptions VerifyOnly = new()
@@ -437,7 +436,7 @@ public sealed class RedactedCopySafetyPolicyTests
     public void Evaluate_ARemovedWordReformingAcrossTheWordsLeft_StillVerifies()
     {
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not on PATH");
-        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(
+        using var document = PdfDocument.Open(Excise.TestSupport.Content.ContentStreamFixture.Build(
             "BT /F1 12 Tf 72 700 Td (Ask Lee for a single entry) Tj ET"));
 
         document.RedactText("Lee", RedactionOptions.Default);

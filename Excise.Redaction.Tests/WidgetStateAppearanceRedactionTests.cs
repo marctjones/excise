@@ -1,13 +1,12 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 using F = Excise.TestSupport.WidgetOverflowFixtures;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #2043: a text field's pressed (<c>/AP /D</c>) and hovered (<c>/AP /R</c>) appearances drawn in

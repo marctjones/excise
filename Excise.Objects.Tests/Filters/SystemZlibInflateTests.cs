@@ -1,10 +1,10 @@
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 using AwesomeAssertions;
-using Excise.Core.Filters;
+using Excise.Objects.Filters;
 using Xunit;
 
-namespace Excise.Core.Tests.Filters;
+namespace Excise.Objects.Tests.Filters;
 
 /// <summary>
 /// #2345: on macOS arm64 Flate inflates through the OS zlib, because the zlib-ng

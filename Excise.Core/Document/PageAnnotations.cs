@@ -1,7 +1,6 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Core.Document;
 
 /// <summary>Takes comments, links and form fields off a page. The one place that does so for whole pages (#2909).</summary>
 internal static class PageAnnotations

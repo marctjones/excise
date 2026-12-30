@@ -2,9 +2,12 @@ using System.Reactive.Linq;
 using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.App.ViewModels;
+using Excise.App.Models;
+using Excise.App.Services;
+using Excise.App.Tests.Utilities;
+using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 

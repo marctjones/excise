@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Excise.Core.Document;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services;
@@ -117,7 +117,7 @@ internal sealed class DocumentSaver
                 Previous = _documentService.ShowWritten(written),
             };
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Save failed");
             var rerender = false;

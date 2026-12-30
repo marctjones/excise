@@ -1,8 +1,7 @@
 using System.IO;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 

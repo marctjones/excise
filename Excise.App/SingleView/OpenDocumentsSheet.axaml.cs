@@ -9,6 +9,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Excise.App.Models;
+using Excise.App.ViewModels;
 
 namespace Excise.App.SingleView;
 

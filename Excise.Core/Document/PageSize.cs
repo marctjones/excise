@@ -1,6 +1,5 @@
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Authoring;
+namespace Excise.Core.Document;
 
 /// <summary>
 /// A page size in PDF points (1 pt = 1/72 inch), portrait by convention.

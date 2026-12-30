@@ -13,6 +13,7 @@ using Excise.App.Views;
 using ReactiveUI;
 using SkiaSharp;
 using Xunit;
+using Excise.TestSupport;
 
 namespace Excise.App.Tests.UI;
 

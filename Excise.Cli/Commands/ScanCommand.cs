@@ -1,6 +1,6 @@
 using System.CommandLine;
-using Excise.Core.Primitives;
-using Excise.Core.Safety;
+using Excise.Objects.Primitives;
+using Excise.Safety;
 
 namespace Excise.Cli.Commands;
 

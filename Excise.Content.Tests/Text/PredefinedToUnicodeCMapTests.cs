@@ -1,11 +1,11 @@
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
-using Xunit;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #715 / #515 — a <c>/ToUnicode</c> that is the predefined-CMap NAME

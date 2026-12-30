@@ -3,7 +3,8 @@ using Org.BouncyCastle.Asn1;
 using Org.BouncyCastle.Cms;
 using Org.BouncyCastle.Crypto.Operators;
 using Org.BouncyCastle.Security;
-using Excise.Core.Signatures;
+using Excise.Core.Document;
+using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,7 +13,7 @@ using System.Text;
 using Xunit;
 using Asn1Cms = Org.BouncyCastle.Asn1.Cms;
 
-namespace Excise.Core.Tests.Signatures;
+namespace Excise.Signatures.Tests;
 
 /// <summary>
 /// Unit tests for SignatureVerificationService.

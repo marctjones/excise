@@ -3,14 +3,15 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Tests.Content;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #1047 in extraction: a word whose every letter is drawn several times in a row,

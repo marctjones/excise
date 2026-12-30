@@ -92,7 +92,7 @@ internal sealed class CertificateActions(
         {
             certificate = await Task.Run(() => X509CertificateLoader.LoadCertificateFromFile(path));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Not a certificate: {Path}", path);
             return Strings.ThatFileIsNotACertificate;

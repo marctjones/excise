@@ -1,10 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Xunit;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Xunit;
 
 namespace Excise.Core.Tests.Parsing;
 
@@ -79,7 +79,7 @@ public class MalformedDictionaryRecoveryTests
                 $"'{keyword}' is a VALUE keyword; accepting it as a key would let a " +
                 "malformed value cascade into invented dictionary structure");
         }
-        catch (Excise.Core.Parsing.PdfParseException)
+        catch (Excise.Objects.Parsing.PdfParseException)
         {
             // Rejected before it could become a key — the stricter outcome.
         }

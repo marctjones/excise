@@ -1,9 +1,8 @@
 using Excise.App.Models;
+using Excise.Authoring.Editing;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 using Excise.Redaction;
 
 namespace Excise.App.Services;

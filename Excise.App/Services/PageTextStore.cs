@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
 
 namespace Excise.App.Services;
 

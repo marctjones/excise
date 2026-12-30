@@ -1,11 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Xfa;
+using Excise.Redaction;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2689 and #2690: filling a field of a dynamic XFA form reports a formula that fails, and runs the field's

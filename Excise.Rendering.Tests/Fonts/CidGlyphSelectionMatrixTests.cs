@@ -1,4 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
@@ -6,13 +8,11 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Redaction;
 using Excise.Rendering;
 using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
-using CoreCffParser = Excise.Core.Fonts.CffParser;
+using CoreCffParser = Excise.Fonts.CffParser;
 
 namespace Excise.Rendering.Tests.Fonts;
 
@@ -536,7 +536,7 @@ public class CidGlyphSelectionMatrixTests
         // also read as "A", so use a glyph whose index is not its code point.
         var (gid, expected) = info.GlyphNameToIndex
             .Where(e => e.Value >= 5)
-            .Select(e => (Gid: e.Value, Text: Excise.Core.Fonts.GlyphNames.ToUnicode(e.Key)))
+            .Select(e => (Gid: e.Value, Text: Excise.Fonts.GlyphNames.ToUnicode(e.Key)))
             .Where(e => e.Text is { Length: 1 } t && char.IsLetter(t[0]) && t[0] != e.Gid)
             .OrderBy(e => e.Gid)
             .FirstOrDefault();

@@ -172,7 +172,7 @@ public class ContinuousRotateReadingAnchorTests
                     return (s.PageNumber, s.DisplayHeight > 0 ? (y - s.TopDip) / s.DisplayHeight : 0);
             return (slots[0].PageNumber, 0);
         }
-        string PageText(int p) => new Excise.Core.Text.TextExtractor(vm.PdfCoreDocument!.GetPage(p)).ExtractText();
+        string PageText(int p) => new Excise.Content.Text.TextExtractor(vm.PdfCoreDocument!.GetPage(p)).ExtractText();
 
         // Sit mid page 5.
         double frac = 0;

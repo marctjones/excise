@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.ExceptionServices;
-using Excise.Core.ColorSpaces;
+using Excise.Objects.ColorSpaces;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -96,7 +96,7 @@ internal static partial class RawSampleImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -272,7 +272,7 @@ internal static partial class RawSampleImageDecoder
             bitmap.Dispose();
             throw;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             bitmap.Dispose();
             return null;
@@ -1440,7 +1440,7 @@ internal static partial class RawSampleImageDecoder
             {
                 throw;
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // The materialised path owns the error handling (#878, #1396).
                 return null;
@@ -1554,7 +1554,7 @@ internal static partial class RawSampleImageDecoder
             bitmap.Dispose();
             throw;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // The materialised path owns the error handling (#878, #1396).
             bitmap.Dispose();
@@ -1861,7 +1861,7 @@ internal static partial class RawSampleImageDecoder
                     endRow,
                     cancellationToken));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             bitmap.Dispose();
             throw;

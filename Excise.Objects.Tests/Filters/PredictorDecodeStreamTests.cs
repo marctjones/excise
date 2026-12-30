@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Filters;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Filters;
+namespace Excise.Objects.Tests.Filters;
 
 /// <summary>
 /// #1677: <see cref="PdfPredictor.TryOpenDecodeStream"/> undoes a /Predictor one row

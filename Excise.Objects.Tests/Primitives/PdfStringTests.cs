@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using System.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Primitives;
+namespace Excise.Objects.Tests.Primitives;
 
 public class PdfStringTests
 {

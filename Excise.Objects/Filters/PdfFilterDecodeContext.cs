@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 /// <param name="MaxDecodedBytes">Decoding to more than this is refused (<see cref="StreamDecodeLimits"/>).</param>
 internal readonly record struct PdfFilterDecodeContext(

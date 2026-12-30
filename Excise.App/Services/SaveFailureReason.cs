@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using Excise.Core.Parsing;
+using Excise.Objects.Parsing;
 
 namespace Excise.App.Services;
 

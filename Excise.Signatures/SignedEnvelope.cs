@@ -7,8 +7,10 @@ using System.Threading;
 using Org.BouncyCastle.Asn1;
 using Org.BouncyCastle.Asn1.Cms;
 using Org.BouncyCastle.Cms;
+using Excise.Core.Document.Signing;
+using Excise.Objects.Localization;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>A signed file cannot be opened. The message is written for the user.</summary>
 internal sealed class SignedEnvelopeException : Exception

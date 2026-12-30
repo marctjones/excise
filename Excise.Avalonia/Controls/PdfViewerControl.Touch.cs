@@ -7,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Input.GestureRecognizers;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Excise.Core.Document;
 
 namespace Excise.Avalonia.Controls;
 

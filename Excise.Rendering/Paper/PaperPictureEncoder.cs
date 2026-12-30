@@ -1,5 +1,5 @@
-using Excise.Core.Primitives;
-using Excise.Core.Writing;
+using Excise.Authoring;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering.Paper;

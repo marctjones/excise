@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 /// <summary>
 /// Inflate through the operating system's zlib (<c>/usr/lib/libz.1.dylib</c>) on

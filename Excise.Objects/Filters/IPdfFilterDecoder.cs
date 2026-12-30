@@ -1,4 +1,4 @@
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 internal interface IPdfFilterDecoder
 {

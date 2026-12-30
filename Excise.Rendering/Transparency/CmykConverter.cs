@@ -1,4 +1,4 @@
-using Excise.Core.ColorSpaces;
+using Excise.Objects.ColorSpaces;
 using SkiaSharp;
 
 namespace Excise.Rendering.Transparency;

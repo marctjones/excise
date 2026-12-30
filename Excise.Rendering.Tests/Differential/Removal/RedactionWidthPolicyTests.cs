@@ -4,9 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using SkiaSharp;
@@ -435,7 +437,7 @@ public class RedactionWidthPolicyTests : IDisposable
     /// <summary>The last <c>x y w h re</c> ... <c>f</c> filled rectangle in the
     /// content stream — the shape <c>AppendBlackRectangle</c> always emits.</summary>
     private static (double Left, double Right)? FindLastFilledRectangle(
-        IReadOnlyList<Excise.Core.Content.ContentOperator> ops)
+        IReadOnlyList<Excise.Content.ContentOperator> ops)
     {
         (double Left, double Right)? found = null;
         foreach (var op in ops)
@@ -443,8 +445,8 @@ public class RedactionWidthPolicyTests : IDisposable
             if (op.Name != "re" || op.Operands.Count < 4) continue;
             double At(int i) => op.Operands[i] switch
             {
-                Excise.Core.Primitives.PdfInteger n => n.Value,
-                Excise.Core.Primitives.PdfReal r => r.Value,
+                Excise.Objects.Primitives.PdfInteger n => n.Value,
+                Excise.Objects.Primitives.PdfReal r => r.Value,
                 _ => 0.0,
             };
             var x = At(0);
@@ -526,13 +528,13 @@ public class RedactionWidthPolicyTests : IDisposable
         foreach (var op in doc.GetPage(1).GetContentStream().Operators)
         {
             if (op.Name != "TJ" || op.Operands.Count == 0) continue;
-            if (op.Operands[0] is not Excise.Core.Primitives.PdfArray array) continue;
+            if (op.Operands[0] is not Excise.Objects.Primitives.PdfArray array) continue;
             foreach (var element in array)
             {
                 var value = element switch
                 {
-                    Excise.Core.Primitives.PdfInteger i => (double)i.Value,
-                    Excise.Core.Primitives.PdfReal r => r.Value,
+                    Excise.Objects.Primitives.PdfInteger i => (double)i.Value,
+                    Excise.Objects.Primitives.PdfReal r => r.Value,
                     _ => 0.0,
                 };
                 if (value < 0) return (int)Math.Round(value);

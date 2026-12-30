@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Excise.Core.Invoices;
-using Excise.Core.Primitives;
+using Excise.Interchange.Invoices;
+using Excise.Objects.Primitives;
 
 namespace Excise.App.Services;
 

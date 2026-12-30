@@ -3,8 +3,8 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
+using Excise.Unredact;
 using Xunit;
 
 namespace Excise.Cli.Tests;

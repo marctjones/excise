@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 using AwesomeAssertions;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Encryption;
-using Excise.ReferenceTools;
+using Excise.Objects.Encryption;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 using Back = Excise.TestSupport.RemovedPageBackReference;
 using F = Excise.TestSupport.RemovedPageFixtures;
 

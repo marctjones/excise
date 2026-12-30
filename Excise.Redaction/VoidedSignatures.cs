@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Core.Document.Signing;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Takes every certificate signature out of a copy that is written anew: redacted, cleaned or flattened.

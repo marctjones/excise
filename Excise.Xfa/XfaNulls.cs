@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>How a null data value is written in the XML data document (XFA 3.3 p139-151, p999).</summary>
 internal enum XfaNullType

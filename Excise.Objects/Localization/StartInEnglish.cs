@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 
-namespace Excise.Core;
+namespace Excise.Objects.Localization;
 
 /// <summary>
 /// Makes the texts of a library English, whatever the computer's language. Only the app asks for a translation, and

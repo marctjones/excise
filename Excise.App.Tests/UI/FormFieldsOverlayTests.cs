@@ -8,11 +8,12 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Headless.XUnit;
 using AwesomeAssertions;
+using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Excise.Avalonia.Controls;
 using Excise.App.ViewModels;
 using Excise.App.Views;
-using Excise.Core.Primitives;
 using Xunit;
 namespace Excise.App.Tests.UI;
 
@@ -358,7 +359,7 @@ public class FormFieldsOverlayTests
     {
         // #1446: the shown label is escaped, the stored option and committed value stay raw.
         var label = FormFieldInputFactory.EscapedLabelTemplate.Build("a\u202Eb").Should().BeOfType<TextBlock>().Subject;
-        label.Text.Should().Be(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay("a\u202Eb"))
+        label.Text.Should().Be(Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay("a\u202Eb"))
             .And.NotContain("\u202E");
     }
 

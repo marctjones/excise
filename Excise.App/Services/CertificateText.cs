@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
 
 namespace Excise.App.Services;
 
@@ -27,7 +27,7 @@ internal static class CertificateText
 
     internal static string IssuerOf(X509Certificate2 certificate) =>
         certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: true) is { } issuer && !string.IsNullOrWhiteSpace(issuer)
-            ? Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(issuer) : Strings.AnIssuerWithoutAName;
+            ? Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(issuer) : Strings.AnIssuerWithoutAName;
 
     internal static bool IsExpiringOrExpired(X509Certificate2 certificate, DateTimeOffset now) =>
         certificate.NotAfter.ToUniversalTime() - now.UtcDateTime < Soon;

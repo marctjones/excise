@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Excise.App.Services;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

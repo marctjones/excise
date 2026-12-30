@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// The predefined Expert encoding of a CFF font (Technical Note #5176, Appendix B), code to glyph name: small

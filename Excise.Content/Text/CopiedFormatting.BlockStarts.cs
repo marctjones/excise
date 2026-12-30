@@ -1,4 +1,4 @@
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>Which lines of a page start a paragraph, heading, list item or footnote of their own.</summary>
 internal static partial class CopiedFormatting

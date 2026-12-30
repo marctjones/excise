@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
+using Excise.App.ViewModels;
+using Excise.Core.Document;
 using Excise.TestSupport;
 using Xunit;
 
@@ -60,11 +62,11 @@ public class OpenFailureDialogTests : IDisposable
         TestPdfGenerator.CreateTextOnlyPdf(plain, "ENCRYPTED_FIXTURE");
         var path = Path.Combine(_tempDir, "locked.pdf");
         using var document = Excise.Core.Document.PdfDocument.Open(plain);
-        document.Save(path, new Excise.Core.Encryption.PdfEncryptionOptions
+        document.Save(path, new Excise.Objects.Encryption.PdfEncryptionOptions
         {
             UserPassword = password,
             OwnerPassword = "owner-2479",
-            Algorithm = Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes128,
+            Algorithm = Excise.Objects.Encryption.PdfEncryptionAlgorithm.Aes128,
         });
         return path;
     }

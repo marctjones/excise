@@ -2,12 +2,14 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Tests.Content;
-using Excise.Core.Redaction;
+using Excise.TestSupport;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1044 SPIKE — measure blanking-in-place against the restructuring path.
@@ -134,10 +136,10 @@ internal static class GlyphBlankerTestHook
 {
     public static object? TryBlankWithNoMatches()
     {
-        var op = new Excise.Core.Content.ContentOperator(
-            "Tj", new Excise.Core.Primitives.PdfObject[]
+        var op = new Excise.Content.ContentOperator(
+            "Tj", new Excise.Objects.Primitives.PdfObject[]
             {
-                new Excise.Core.Primitives.PdfString("abc")
+                new Excise.Objects.Primitives.PdfString("abc")
             });
         return GlyphBlanker.TryBlank(op, System.Array.Empty<LetterMatch>());
     }

@@ -2,11 +2,10 @@ using System.Collections.Generic;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #2067: a term redaction with <see cref="RedactionOptions.MatchWordForms"/> on removes every

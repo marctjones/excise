@@ -1,5 +1,6 @@
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Content;
+using Excise.Content.Text;
+using Excise.Objects.Primitives;
 using System.Collections.Generic;
 
 namespace Excise.Core.Document;

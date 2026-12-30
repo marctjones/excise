@@ -9,14 +9,17 @@ using Excise.App.Services;
 using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
+using Excise.App.Models;
+using Excise.App.Tests.Utilities;
+using Excise.Authoring.Editing;
+using Excise.Commands;
 using Excise.Core.Document;
-using Excise.Core.Editing;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -691,7 +694,7 @@ public class DocumentPrintingTests : IDisposable
     [Fact]
     public void EnforceRestrictionsCommand_IsInTheRegistry()
     {
-        var command = Excise.Core.Automation.PdfCommandRegistry.Get(Excise.Core.Automation.PdfCommandIds.EnforceRestrictions);
+        var command = Excise.Commands.PdfCommandRegistry.Get(Excise.Commands.PdfCommandIds.EnforceRestrictions);
         command.Should().NotBeNull();
     }
 

@@ -1,9 +1,9 @@
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Edits a font program and the /CIDSet and /CharSet that list its glyphs.</summary>
 internal static class FontGlyphProgramEditor

@@ -1,9 +1,9 @@
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.Core.Text;
-using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 

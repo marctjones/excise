@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Excise.Core.Graphics;
 using Xunit;
 
-namespace Excise.Core.Tests.Graphics;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// Regression tests for #426: the base-14 (WinAnsi) text encoder used to format

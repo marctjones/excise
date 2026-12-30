@@ -11,15 +11,16 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
+using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
-using Excise.TestSupport;
 
 namespace Excise.App.Tests.UI;
 

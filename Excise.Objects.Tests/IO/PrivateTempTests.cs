@@ -1,10 +1,10 @@
 using System;
 using System.IO;
 using AwesomeAssertions;
-using Excise.Core.IO;
+using Excise.Objects.IO;
 using Xunit;
 
-namespace Excise.Core.Tests.IO;
+namespace Excise.Objects.Tests.IO;
 
 /// <summary>#2096 (SEC-004..007): document-derived temp files live where only the current user can go.</summary>
 public class PrivateTempTests

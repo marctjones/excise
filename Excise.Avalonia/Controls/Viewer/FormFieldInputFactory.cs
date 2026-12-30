@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 
 namespace Excise.Avalonia.Controls;
 
@@ -190,7 +189,7 @@ internal static class FormFieldInputFactory
     /// fully-qualified name, then for a dynamic XFA field why it is read-only and what the form asks, and
     /// for a field a signature locks who signed (#2616).
     /// </summary>
-    internal static string? FieldTooltip(PdfField field, Excise.Core.Xfa.XfaFieldEditInfo? xfa) =>
+    internal static string? FieldTooltip(PdfField field, Excise.Core.Document.XfaFieldEditInfo? xfa) =>
         FormFieldAccessibility.FieldTooltip(field, xfa);
 
     /// <summary>
@@ -201,6 +200,6 @@ internal static class FormFieldInputFactory
     internal static string AccessibleName(PdfField field) => FormFieldAccessibility.AccessibleName(field);
 
     /// <summary>The read-only reasons and hints the tooltip shows, as help text; null for a field with none.</summary>
-    internal static string? AccessibleHelpText(PdfField field, Excise.Core.Xfa.XfaFieldEditInfo? xfa) =>
+    internal static string? AccessibleHelpText(PdfField field, Excise.Core.Document.XfaFieldEditInfo? xfa) =>
         FormFieldAccessibility.AccessibleHelpText(field, xfa);
 }

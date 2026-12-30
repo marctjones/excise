@@ -12,8 +12,8 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Authoring.Editing;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

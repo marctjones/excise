@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>A canonical time (XFA 3.3 p1046): hour, minute, second, millisecond and an optional zone offset in minutes.</summary>
 internal readonly record struct XfaTime(int Hour, int Minute, int Second, int Millisecond, int? ZoneMinutes);

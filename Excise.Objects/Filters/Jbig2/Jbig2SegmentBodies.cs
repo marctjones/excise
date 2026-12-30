@@ -1,7 +1,7 @@
 using System;
 using System.Buffers.Binary;
 
-namespace Excise.Core.Filters.Jbig2;
+namespace Excise.Objects.Filters.Jbig2;
 
 internal enum Jbig2CombinationOperator
 {

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;

@@ -17,8 +17,9 @@ using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
+using Excise.Objects.Primitives;
+using Excise.Signatures;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

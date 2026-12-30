@@ -4,6 +4,8 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;
@@ -143,7 +145,7 @@ public sealed class OrphanedWidgetPageResolutionTests
 
         using var doc = PdfDocument.Open(pdf);
 
-        var acroFormDict = doc.Catalog.GetOptional("AcroForm") as Excise.Core.Primitives.PdfDictionary
+        var acroFormDict = doc.Catalog.GetOptional("AcroForm") as Excise.Objects.Primitives.PdfDictionary
             ?? throw new InvalidOperationException();
         var parsed = PdfAcroFormParser.Parse(doc, acroFormDict);
         parsed.Fields.Should().ContainSingle();
@@ -173,7 +175,7 @@ public sealed class OrphanedWidgetPageResolutionTests
 
         using var doc = PdfDocument.Open(pdf);
 
-        var acroFormDict = doc.Catalog.GetOptional("AcroForm") as Excise.Core.Primitives.PdfDictionary
+        var acroFormDict = doc.Catalog.GetOptional("AcroForm") as Excise.Objects.Primitives.PdfDictionary
             ?? throw new InvalidOperationException();
         var parsed = PdfAcroFormParser.Parse(doc, acroFormDict);
         parsed.Fields.Should().ContainSingle();

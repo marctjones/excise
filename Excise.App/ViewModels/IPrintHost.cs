@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading.Tasks;
-using Excise.Core.Editing;
-using Excise.Core.Redaction;
+using Excise.Authoring.Editing;
+using Excise.Redaction;
 
 namespace Excise.App.ViewModels;
 

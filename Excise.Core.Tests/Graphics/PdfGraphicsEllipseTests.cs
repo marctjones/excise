@@ -1,5 +1,6 @@
 using System.Globalization;
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Xunit;

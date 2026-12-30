@@ -1,7 +1,8 @@
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Term-scrubs JavaScript action source. Profile removal of scripts is a later, whole-feature pass.</summary>
 internal static class JavaScriptCarrierScrubber

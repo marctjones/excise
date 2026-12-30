@@ -2,10 +2,9 @@ using System.Security.Cryptography;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
-using Excise.Core.Writing;
+using Excise.Objects.Encryption;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 

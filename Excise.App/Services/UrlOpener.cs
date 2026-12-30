@@ -69,7 +69,7 @@ internal static class UrlOpener
         {
             return await launch(launcher).ConfigureAwait(true);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // Best effort: nothing more to do if the OS has no handler for links.
             return false;

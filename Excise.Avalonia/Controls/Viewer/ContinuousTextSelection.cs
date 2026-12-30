@@ -4,10 +4,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 
 using static Excise.Avalonia.Controls.PdfViewerControl;
 
@@ -89,7 +88,7 @@ internal sealed class ContinuousTextSelection
             var gap = TextSelectionEngine.EstimateColumnGap(reading);
             result = new ContinuousPageLetters(raw, reading, gap);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             result = ContinuousPageLetters.Empty;
         }
@@ -366,7 +365,7 @@ internal sealed class ContinuousTextSelection
         var slot = _view.Slots[pageNumber - 1];
         PdfPage page;
         try { page = _view.State.ShownPage(_view.Document!, pageNumber); }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return; }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { return; }
 
         for (int i = 0; i < letters.Count; i++)
         {

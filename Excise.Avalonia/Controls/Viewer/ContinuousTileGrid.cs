@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.Rendering;
 using SkiaSharp;
 

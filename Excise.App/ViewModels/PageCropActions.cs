@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Excise.App.Services;
-using Excise.Core.Encryption;
-using Excise.Core.Primitives;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;

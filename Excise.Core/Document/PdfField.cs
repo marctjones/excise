@@ -1,4 +1,5 @@
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -68,17 +69,17 @@ public sealed class PdfField
     /// #2030: for a field excise generated for a dynamic XFA form, why it is read-only and the form's
     /// validation hints; null for any other field. Read each time: a fill replaces the generated fields.
     /// </summary>
-    internal Excise.Core.Xfa.XfaFieldEditInfo? XfaEditInfo => XfaSupport.Current.Describe(_document, this);
+    internal Excise.Core.Document.XfaFieldEditInfo? XfaEditInfo => XfaSupport.Current.Describe(_document, this);
 
     /// <summary>
     /// Who locked this read-only field by signing (#2616), as a sentence; null for any other field. The
     /// signatures are read once for the document: signing makes a new file, which is opened again.
     /// </summary>
     internal string? SigningLock => IsReadOnly
-        ? SigningRulesOf.GetValue(_document, Excise.Core.Signatures.SigningRules.For).RefusalToFill(FullName)
+        ? SigningRulesOf.GetValue(_document, Excise.Core.Document.Signing.SigningRules.For).RefusalToFill(FullName)
         : null;
 
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PdfDocument, Excise.Core.Signatures.SigningRules> SigningRulesOf = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PdfDocument, Excise.Core.Document.Signing.SigningRules> SigningRulesOf = new();
 
     /// <summary>
     /// #2033: for a text field excise generated for a dynamic XFA form, the text its page draws (the
@@ -120,7 +121,7 @@ public sealed class PdfField
             return null;
         try
         {
-            return ShowsText(new Content.ContentStreamParser(appearance.DecodedData, _document.GetPage(number),
+            return ShowsText(new Excise.Content.ContentStreamParser(appearance.DecodedData, _document.GetPage(number),
                 Entry(appearance, "Resources") as PdfDictionary).Parse().Operators)
                 ? shown
                 : null;
@@ -144,7 +145,7 @@ public sealed class PdfField
     private PdfObject? Entry(PdfDictionary dictionary, string key) =>
         dictionary.GetOptional(key) is { } value ? _document.Resolve(value) : null;
 
-    private static bool ShowsText(IEnumerable<Content.ContentOperator> operators) => operators.Any(op => op.Name switch
+    private static bool ShowsText(IEnumerable<Excise.Content.ContentOperator> operators) => operators.Any(op => op.Name switch
     {
         "Do" => true,
         "Tj" or "TJ" or "'" or "\"" => op.Operands.Any(o =>

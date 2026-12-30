@@ -1,9 +1,10 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
+using Excise.Fonts;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// #1847 — the READ path (redaction/extraction geometry) must resolve codes

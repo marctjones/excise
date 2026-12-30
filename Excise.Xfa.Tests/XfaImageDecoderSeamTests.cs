@@ -1,10 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #1575: the optional <see cref="IXfaImageDecoder"/> seam. Without a decoder, non-JPEG images

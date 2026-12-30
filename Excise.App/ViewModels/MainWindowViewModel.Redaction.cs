@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
-using Microsoft.Extensions.Logging;
+using Excise.App.Models;
 using Excise.Core.Document;
+using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using ReactiveUI;
 using System;
@@ -65,7 +65,7 @@ internal partial class MainWindowViewModel
             new RedactionMarkRequest(_documentService.GetCurrentDocument(), pageArea));
         // #1205: extracted page text echoed into a log line.
         _logger.LogInformation("Preview text extracted: '{Text}'",
-            Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(mark.PreviewText));
+            Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(mark.PreviewText));
 
         RedactionWorkflow.MarkArea(mark.PageArea, mark.PreviewText, fromTextSelection);
         FileState.PendingRedactionsCount = RedactionWorkflow.PendingCount;

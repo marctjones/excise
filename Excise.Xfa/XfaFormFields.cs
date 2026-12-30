@@ -1,6 +1,6 @@
 using Excise.Core.Document;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>What the fields of a document ask about its XFA form.</summary>
 internal sealed class XfaFormFields : IXfaForms

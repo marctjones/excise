@@ -1,6 +1,5 @@
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Content;
+namespace Excise.Content;
 
 /// <summary>A path verb as the walker records it (#2386 step 6g).</summary>
 internal enum PathVerb : byte

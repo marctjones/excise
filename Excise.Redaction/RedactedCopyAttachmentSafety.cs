@@ -1,7 +1,9 @@
 using System.Linq;
 using Excise.Core.Document;
+using Excise.Objects;
+using Excise.Objects.Localization;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Attachment decisions for a redacted copy: refuse a portfolio before any

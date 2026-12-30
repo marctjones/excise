@@ -1,5 +1,5 @@
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.HiddenContent;
 using Excise.Redaction;
 
 namespace Excise.Cli.Commands;

@@ -3,7 +3,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Cli;
 using Excise.Cli.Commands;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
 using Excise.TestSupport;
 using Xunit;

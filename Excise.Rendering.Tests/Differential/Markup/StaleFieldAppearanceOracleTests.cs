@@ -4,11 +4,10 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using SkiaSharp;
 using F = Excise.TestSupport.StaleAppearanceFixtures;
 

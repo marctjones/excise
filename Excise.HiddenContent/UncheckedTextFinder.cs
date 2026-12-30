@@ -1,9 +1,8 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// Says whether a page draws text through a tiling pattern, a soft mask or a glyph of a Type 3 font (#2740).

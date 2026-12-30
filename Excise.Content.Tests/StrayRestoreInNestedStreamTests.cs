@@ -1,15 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// #1901: a <c>Q</c> inside a nested stream (a form XObject, or an annotation

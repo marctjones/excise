@@ -1,4 +1,4 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Images;
 using Xunit;
 

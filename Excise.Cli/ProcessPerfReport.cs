@@ -33,7 +33,7 @@ internal static class ProcessPerfReport
                 gcPauseMs: GC.GetTotalPauseDuration().TotalMilliseconds,
                 dynamicCode: RuntimeFeature.IsDynamicCodeSupported));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // Deliberately silent: see the summary.
         }

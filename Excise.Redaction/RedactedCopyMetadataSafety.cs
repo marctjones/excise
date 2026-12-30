@@ -1,7 +1,8 @@
 using System.Linq;
 using Excise.Core.Document;
+using Excise.Objects;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Inspect and, when requested, scrub /Info and XMP on a redacted copy.

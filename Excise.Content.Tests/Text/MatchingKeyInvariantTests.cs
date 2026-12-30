@@ -3,13 +3,10 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.Content.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// The structural promises of the matching key behind case folding and ignore-accents,
@@ -183,15 +180,15 @@ public class MatchingKeyInvariantTests
     [Fact]
     public void PageMatcher_WholeWord_TreatsADecomposedAccentLetterBeforeTheTermAsPartOfTheWord()
     {
-        var letters = new List<Excise.Core.Graphics.Letter>();
+        var letters = new List<Excise.Content.Text.Letter>();
         var x = 60.0;
         foreach (var c in "xe\u0301cafe y")
         {
-            letters.Add(new Excise.Core.Graphics.Letter(c.ToString(), new Excise.Core.Primitives.PdfRectangle(x, 700, x + 6, 712),
+            letters.Add(new Excise.Content.Text.Letter(c.ToString(), new Excise.Objects.Primitives.PdfRectangle(x, 700, x + 6, 712),
                 12, "F1", x, 700, 6, c));
             x += 6;
         }
-        Excise.Core.Redaction.PageTermSearch
+        Excise.Content.Text.Search.PageTermSearch
             .FindTextMatches(letters, "cafe", MatchRules.Default.AsWholeWord())
             .Should().BeEmpty("cafe is the tail of the word xécafe");
     }

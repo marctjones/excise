@@ -1,7 +1,7 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Core.Document;
 
 /// <summary>
 /// The object-graph walks the output-profile removals and carrier scrubs share.

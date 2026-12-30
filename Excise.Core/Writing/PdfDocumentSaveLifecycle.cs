@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Writing;
 

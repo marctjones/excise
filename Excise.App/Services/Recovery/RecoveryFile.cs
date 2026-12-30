@@ -1,5 +1,5 @@
-using Excise.Core.Filters;
 using Excise.Core.Document;
+using Excise.Objects.Filters;
 using System;
 using System.Buffers.Binary;
 using System.IO;

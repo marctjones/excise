@@ -1,14 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
 // #2363: the PDF standard security handler (ISO 32000-2 §7.6.4) mandates MD5 and RC4 for
 // R2-R4, AES-ECB for /Perms, and fixed or key-derived IVs for /UE, /OE and Algorithm 2.B.
 // These are format requirements, not choices: a document keeps the revision it was opened with.
 #pragma warning disable CA5351, CA5401
 
-namespace Excise.Core.Encryption;
+namespace Excise.Objects.Encryption;
 
 /// <summary>
 /// PDF Standard Security Handler — derives the file encryption key

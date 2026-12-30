@@ -1,4 +1,6 @@
-using Excise.Core.Graphics;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Redaction;
 using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
@@ -6,9 +8,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Xunit;

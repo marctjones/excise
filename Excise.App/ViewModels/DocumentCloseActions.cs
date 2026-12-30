@@ -112,7 +112,7 @@ internal sealed class DocumentCloseActions
 
             _logger.LogInformation("Document closed successfully - all state cleared");
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Error closing document");
         }

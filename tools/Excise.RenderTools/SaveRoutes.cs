@@ -1,8 +1,7 @@
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Operations;
-using Excise.Core.Primitives;
-using Excise.Core.Writing;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Excise.Rendering;
 using SkiaSharp;
 

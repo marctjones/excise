@@ -1,7 +1,7 @@
 using System;
 using System.Buffers.Binary;
 
-namespace Excise.Core.Graphics;
+namespace Excise.Objects.Pictures;
 
 /// <summary>
 /// Steps through the marker segments of a JPEG (ISO/IEC 10918-1 Annex B), as a decoder does: stray bytes

@@ -1,6 +1,6 @@
 using System;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Content.Text.Search;
 
 /// <summary>How a letter follows on the letters before it (<see cref="PageLines.StepsOf"/>).</summary>
 [Flags]
@@ -24,7 +24,7 @@ internal enum LetterStep : byte
     /// <summary>A match that runs over it needs another box from here (#1791).</summary>
     NewLine = 16,
 
-    /// <summary>A word can't go on into it from the letter before it (<see cref="Text.WordSpaces.WordStarts"/>).</summary>
+    /// <summary>A word can't go on into it from the letter before it (<see cref="Excise.Content.Text.WordSpaces.WordStarts"/>).</summary>
     WordStart = 32,
 
     /// <summary>It starts the line that the line of the glyph before it wraps onto (<see cref="PageLines.IsWrap"/>).</summary>

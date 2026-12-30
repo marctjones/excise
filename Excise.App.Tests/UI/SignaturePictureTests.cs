@@ -16,7 +16,7 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

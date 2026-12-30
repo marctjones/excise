@@ -1,6 +1,5 @@
-using Excise.Core.ColorSpaces;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Objects.ColorSpaces;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
 
@@ -149,7 +148,7 @@ internal partial class RenderContext
         if (intervals.All(v => v <= 0)) return null;
 
         try { return SKPathEffect.CreateDash(intervals, CurrentDashPhase); }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }   // never let a degenerate dash array abort rendering
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { return null; }   // never let a degenerate dash array abort rendering
     }
 
     /// <summary>

@@ -1,6 +1,6 @@
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Localization;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
 
 namespace Excise.Redaction;
 
@@ -132,7 +132,7 @@ public static class TermRedactionRunner
         // #2028 decision 17: the engine baked the AcroForm widgets excise generated for a dynamic XFA
         // form into their pages before it located anything (#2037); its report names the flatten.
         var generatedXfaFlattened = redaction.Carriers
-            .FirstOrDefault(c => c.Carrier.StartsWith(Excise.Core.Xfa.PdfXfaLayout.GeneratedFieldsFlattenedRow, StringComparison.Ordinal))
+            .FirstOrDefault(c => c.Carrier.StartsWith(Excise.Xfa.PdfXfaLayout.GeneratedFieldsFlattenedRow, StringComparison.Ordinal))
             ?.Carrier;
 
         // #916/#905: collect carriers the surgical term policy could not

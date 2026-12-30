@@ -1,9 +1,9 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
+using Excise.Fonts;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1644 — what the DRAWN layer of a restored copy can carry.

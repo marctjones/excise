@@ -1,4 +1,4 @@
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;

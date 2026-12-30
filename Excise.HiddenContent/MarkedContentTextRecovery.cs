@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// #1587 — the READ mirror of <c>MarkedContentCarrierScrubber</c>: text carried
@@ -264,7 +263,7 @@ internal static class MarkedContentTextRecovery
     {
         // A page whose marks cannot be read is not a reason to lose the
         // finding; it only costs the location preference.
-        try { return Redaction.HiddenTextDetector.DarkFilledBoxes(page); }
+        try { return Excise.HiddenContent.HiddenTextDetector.DarkFilledBoxes(page); }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return Array.Empty<PdfRectangle>(); }
     }
 

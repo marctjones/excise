@@ -1,12 +1,12 @@
-namespace Excise.Core.ColorSpaces
+namespace Excise.Objects.ColorSpaces
 {
     public sealed class PdfColorSpace
     {
-        public static readonly Excise.Core.ColorSpaces.PdfColorSpace DeviceCMYK;
-        public static readonly Excise.Core.ColorSpaces.PdfColorSpace DeviceGray;
-        public static readonly Excise.Core.ColorSpaces.PdfColorSpace DeviceRGB;
+        public static readonly Excise.Objects.ColorSpaces.PdfColorSpace DeviceCMYK;
+        public static readonly Excise.Objects.ColorSpaces.PdfColorSpace DeviceGray;
+        public static readonly Excise.Objects.ColorSpaces.PdfColorSpace DeviceRGB;
         public int Components { get; }
-        public Excise.Core.ColorSpaces.PdfColorSpaceType Type { get; }
+        public Excise.Objects.ColorSpaces.PdfColorSpaceType Type { get; }
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "R",
                 "G",
@@ -17,8 +17,8 @@ namespace Excise.Core.ColorSpaces
                 "G",
                 "B"})]
         public System.ValueTuple<double, double, double> ToRgb(double[] values) { }
-        public static Excise.Core.ColorSpaces.PdfColorSpace FromName(string name) { }
-        public static Excise.Core.ColorSpaces.PdfColorSpace Parse(Excise.Core.Primitives.PdfObject csObj, Excise.Core.Primitives.IPdfObjectSource doc) { }
+        public static Excise.Objects.ColorSpaces.PdfColorSpace FromName(string name) { }
+        public static Excise.Objects.ColorSpaces.PdfColorSpace Parse(Excise.Objects.Primitives.PdfObject csObj, Excise.Objects.Primitives.IPdfObjectSource doc) { }
     }
     public enum PdfColorSpaceType
     {
@@ -36,21 +36,7 @@ namespace Excise.Core.ColorSpaces
         Unknown = 11,
     }
 }
-namespace Excise.Core.Document
-{
-    public static class PdfDictionaryResolveExtensions
-    {
-        public static Excise.Core.Primitives.PdfArray? ResolveArray(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource doc, string key) { }
-        public static bool ResolveBool(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource? doc, string key, bool defaultValue = false) { }
-        public static Excise.Core.Primitives.PdfDictionary? ResolveDictionary(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource doc, string key) { }
-        public static int ResolveInt(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource? doc, string key, int defaultValue) { }
-        public static string? ResolveName(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource? doc, string key) { }
-        public static double ResolveNumber(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource? doc, string key, double defaultValue) { }
-        public static Excise.Core.Primitives.PdfStream? ResolveStream(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource doc, string key) { }
-        public static string? ResolveString(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource? doc, string key) { }
-    }
-}
-namespace Excise.Core.Encryption
+namespace Excise.Objects.Encryption
 {
     public enum DocumentAction
     {
@@ -72,34 +58,34 @@ namespace Excise.Core.Encryption
     public sealed class PdfEncryptionOptions
     {
         public PdfEncryptionOptions() { }
-        public Excise.Core.Encryption.PdfEncryptionAlgorithm Algorithm { get; init; }
+        public Excise.Objects.Encryption.PdfEncryptionAlgorithm Algorithm { get; init; }
         public bool EncryptMetadata { get; init; }
         public string? OwnerPassword { get; init; }
         public long Permissions { get; init; }
         public string? UserPassword { get; init; }
     }
-    public readonly struct PdfPermissions : System.IEquatable<Excise.Core.Encryption.PdfPermissions>
+    public readonly struct PdfPermissions : System.IEquatable<Excise.Objects.Encryption.PdfPermissions>
     {
         public PdfPermissions(long rawValue) { }
         public int RawValue { get; }
-        public static Excise.Core.Encryption.PdfPermissions AllAllowed { get; }
-        public bool Allows(Excise.Core.Encryption.DocumentAction action) { }
-        public bool Equals(Excise.Core.Encryption.PdfPermissions other) { }
+        public static Excise.Objects.Encryption.PdfPermissions AllAllowed { get; }
+        public bool Allows(Excise.Objects.Encryption.DocumentAction action) { }
+        public bool Equals(Excise.Objects.Encryption.PdfPermissions other) { }
         public override bool Equals(object? obj) { }
         public override int GetHashCode() { }
         public override string ToString() { }
-        public static bool operator !=(Excise.Core.Encryption.PdfPermissions left, Excise.Core.Encryption.PdfPermissions right) { }
-        public static bool operator ==(Excise.Core.Encryption.PdfPermissions left, Excise.Core.Encryption.PdfPermissions right) { }
+        public static bool operator !=(Excise.Objects.Encryption.PdfPermissions left, Excise.Objects.Encryption.PdfPermissions right) { }
+        public static bool operator ==(Excise.Objects.Encryption.PdfPermissions left, Excise.Objects.Encryption.PdfPermissions right) { }
     }
 }
-namespace Excise.Core.IO
+namespace Excise.Objects.IO
 {
     public static class PrivateTemp
     {
         public static string Root { get; }
     }
 }
-namespace Excise.Core.Parsing
+namespace Excise.Objects.Parsing
 {
     public class PdfEncryptionNotSupportedException : System.Exception
     {
@@ -111,88 +97,88 @@ namespace Excise.Core.Parsing
         public PdfParseException(string message, System.Exception inner) { }
         public bool IsResourceGuard { get; init; }
     }
-    public sealed class PdfPasswordException : Excise.Core.Parsing.PdfEncryptionNotSupportedException
+    public sealed class PdfPasswordException : Excise.Objects.Parsing.PdfEncryptionNotSupportedException
     {
         public PdfPasswordException(string message) { }
     }
 }
-namespace Excise.Core.Primitives
+namespace Excise.Objects.Primitives
 {
     public interface IPdfObjectSource
     {
-        Excise.Core.Primitives.PdfDictionary Catalog { get; }
-        Excise.Core.Primitives.PdfObject Resolve(Excise.Core.Primitives.PdfObject obj);
+        Excise.Objects.Primitives.PdfDictionary Catalog { get; }
+        Excise.Objects.Primitives.PdfObject Resolve(Excise.Objects.Primitives.PdfObject obj);
     }
-    public sealed class PdfArray : Excise.Core.Primitives.PdfObject, System.Collections.Generic.ICollection<Excise.Core.Primitives.PdfObject>, System.Collections.Generic.IEnumerable<Excise.Core.Primitives.PdfObject>, System.Collections.Generic.IList<Excise.Core.Primitives.PdfObject>, System.Collections.IEnumerable
+    public sealed class PdfArray : Excise.Objects.Primitives.PdfObject, System.Collections.Generic.ICollection<Excise.Objects.Primitives.PdfObject>, System.Collections.Generic.IEnumerable<Excise.Objects.Primitives.PdfObject>, System.Collections.Generic.IList<Excise.Objects.Primitives.PdfObject>, System.Collections.IEnumerable
     {
         public PdfArray() { }
-        public PdfArray(params Excise.Core.Primitives.PdfObject[] items) { }
-        public PdfArray(System.Collections.Generic.IEnumerable<Excise.Core.Primitives.PdfObject> items) { }
+        public PdfArray(params Excise.Objects.Primitives.PdfObject[] items) { }
+        public PdfArray(System.Collections.Generic.IEnumerable<Excise.Objects.Primitives.PdfObject> items) { }
         public int Count { get; }
         public bool IsReadOnly { get; }
-        public Excise.Core.Primitives.PdfObject this[int index] { get; set; }
-        public override Excise.Core.Primitives.PdfObjectType ObjectType { get; }
-        public void Add(Excise.Core.Primitives.PdfObject item) { }
+        public Excise.Objects.Primitives.PdfObject this[int index] { get; set; }
+        public override Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
+        public void Add(Excise.Objects.Primitives.PdfObject item) { }
         public void Add(double value) { }
         public void Add(int value) { }
         public void Add(string value) { }
         public void Clear() { }
-        public bool Contains(Excise.Core.Primitives.PdfObject item) { }
-        public void CopyTo(Excise.Core.Primitives.PdfObject[] array, int arrayIndex) { }
+        public bool Contains(Excise.Objects.Primitives.PdfObject item) { }
+        public void CopyTo(Excise.Objects.Primitives.PdfObject[] array, int arrayIndex) { }
         public T Get<T>(int index)
-            where T : Excise.Core.Primitives.PdfObject { }
+            where T : Excise.Objects.Primitives.PdfObject { }
         public int GetDirectInt(int index) { }
         public string GetDirectName(int index) { }
         public double GetDirectNumber(int index) { }
         public string GetDirectString(int index) { }
-        public System.Collections.Generic.IEnumerator<Excise.Core.Primitives.PdfObject> GetEnumerator() { }
-        public int IndexOf(Excise.Core.Primitives.PdfObject item) { }
-        public void Insert(int index, Excise.Core.Primitives.PdfObject item) { }
-        public bool Remove(Excise.Core.Primitives.PdfObject item) { }
+        public System.Collections.Generic.IEnumerator<Excise.Objects.Primitives.PdfObject> GetEnumerator() { }
+        public int IndexOf(Excise.Objects.Primitives.PdfObject item) { }
+        public void Insert(int index, Excise.Objects.Primitives.PdfObject item) { }
+        public bool Remove(Excise.Objects.Primitives.PdfObject item) { }
         public void RemoveAt(int index) { }
         public double[] ToDoubleArray() { }
         public int[] ToIntArray() { }
         public override string ToString() { }
         public T? TryGet<T>(int index)
-            where T : Excise.Core.Primitives.PdfObject { }
-        public static Excise.Core.Primitives.PdfArray FromMatrix(double a, double b, double c, double d, double e, double f) { }
-        public static Excise.Core.Primitives.PdfArray FromRectangle(double left, double bottom, double right, double top) { }
+            where T : Excise.Objects.Primitives.PdfObject { }
+        public static Excise.Objects.Primitives.PdfArray FromMatrix(double a, double b, double c, double d, double e, double f) { }
+        public static Excise.Objects.Primitives.PdfArray FromRectangle(double left, double bottom, double right, double top) { }
     }
-    public sealed class PdfBoolean : Excise.Core.Primitives.PdfObject
+    public sealed class PdfBoolean : Excise.Objects.Primitives.PdfObject
     {
-        public static readonly Excise.Core.Primitives.PdfBoolean False;
-        public static readonly Excise.Core.Primitives.PdfBoolean True;
-        public override Excise.Core.Primitives.PdfObjectType ObjectType { get; }
+        public static readonly Excise.Objects.Primitives.PdfBoolean False;
+        public static readonly Excise.Objects.Primitives.PdfBoolean True;
+        public override Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
         public bool Value { get; }
         public override string ToString() { }
-        public static Excise.Core.Primitives.PdfBoolean Get(bool value) { }
-        public static bool op_Implicit(Excise.Core.Primitives.PdfBoolean b) { }
-        public static Excise.Core.Primitives.PdfBoolean op_Implicit(bool b) { }
+        public static Excise.Objects.Primitives.PdfBoolean Get(bool value) { }
+        public static bool op_Implicit(Excise.Objects.Primitives.PdfBoolean b) { }
+        public static Excise.Objects.Primitives.PdfBoolean op_Implicit(bool b) { }
     }
-    public class PdfDictionary : Excise.Core.Primitives.PdfObject, System.Collections.Generic.ICollection<System.Collections.Generic.KeyValuePair<Excise.Core.Primitives.PdfName, Excise.Core.Primitives.PdfObject>>, System.Collections.Generic.IDictionary<Excise.Core.Primitives.PdfName, Excise.Core.Primitives.PdfObject>, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<Excise.Core.Primitives.PdfName, Excise.Core.Primitives.PdfObject>>, System.Collections.IEnumerable
+    public class PdfDictionary : Excise.Objects.Primitives.PdfObject, System.Collections.Generic.ICollection<System.Collections.Generic.KeyValuePair<Excise.Objects.Primitives.PdfName, Excise.Objects.Primitives.PdfObject>>, System.Collections.Generic.IDictionary<Excise.Objects.Primitives.PdfName, Excise.Objects.Primitives.PdfObject>, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<Excise.Objects.Primitives.PdfName, Excise.Objects.Primitives.PdfObject>>, System.Collections.IEnumerable
     {
         public PdfDictionary() { }
-        public PdfDictionary(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<Excise.Core.Primitives.PdfName, Excise.Core.Primitives.PdfObject>> entries) { }
+        public PdfDictionary(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<Excise.Objects.Primitives.PdfName, Excise.Objects.Primitives.PdfObject>> entries) { }
         public int Count { get; }
         public bool IsReadOnly { get; }
-        public Excise.Core.Primitives.PdfObject this[Excise.Core.Primitives.PdfName key] { get; set; }
-        public Excise.Core.Primitives.PdfObject this[string key] { get; set; }
-        public System.Collections.Generic.ICollection<Excise.Core.Primitives.PdfName> Keys { get; }
-        public override Excise.Core.Primitives.PdfObjectType ObjectType { get; }
-        public System.Collections.Generic.ICollection<Excise.Core.Primitives.PdfObject> Values { get; }
-        public void Add(Excise.Core.Primitives.PdfName key, Excise.Core.Primitives.PdfObject value) { }
-        public void Add(string key, Excise.Core.Primitives.PdfObject value) { }
+        public Excise.Objects.Primitives.PdfObject this[Excise.Objects.Primitives.PdfName key] { get; set; }
+        public Excise.Objects.Primitives.PdfObject this[string key] { get; set; }
+        public System.Collections.Generic.ICollection<Excise.Objects.Primitives.PdfName> Keys { get; }
+        public override Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
+        public System.Collections.Generic.ICollection<Excise.Objects.Primitives.PdfObject> Values { get; }
+        public void Add(Excise.Objects.Primitives.PdfName key, Excise.Objects.Primitives.PdfObject value) { }
+        public void Add(string key, Excise.Objects.Primitives.PdfObject value) { }
         public void Clear() { }
-        public Excise.Core.Primitives.PdfDictionary Clone() { }
-        public bool ContainsKey(Excise.Core.Primitives.PdfName key) { }
+        public Excise.Objects.Primitives.PdfDictionary Clone() { }
+        public bool ContainsKey(Excise.Objects.Primitives.PdfName key) { }
         public bool ContainsKey(string key) { }
         public T Get<T>(string key)
-            where T : Excise.Core.Primitives.PdfObject { }
-        public Excise.Core.Primitives.PdfArray GetDirectArray(string key) { }
-        public Excise.Core.Primitives.PdfArray? GetDirectArrayOrNull(string key) { }
+            where T : Excise.Objects.Primitives.PdfObject { }
+        public Excise.Objects.Primitives.PdfArray GetDirectArray(string key) { }
+        public Excise.Objects.Primitives.PdfArray? GetDirectArrayOrNull(string key) { }
         public bool GetDirectBool(string key, bool defaultValue = false) { }
-        public Excise.Core.Primitives.PdfDictionary GetDirectDictionary(string key) { }
-        public Excise.Core.Primitives.PdfDictionary? GetDirectDictionaryOrNull(string key) { }
+        public Excise.Objects.Primitives.PdfDictionary GetDirectDictionary(string key) { }
+        public Excise.Objects.Primitives.PdfDictionary? GetDirectDictionaryOrNull(string key) { }
         public int GetDirectInt(string key) { }
         public int GetDirectInt(string key, int defaultValue) { }
         public string GetDirectName(string key) { }
@@ -201,13 +187,13 @@ namespace Excise.Core.Primitives
         public double GetDirectNumber(string key, double defaultValue) { }
         public string GetDirectString(string key) { }
         public string? GetDirectStringOrNull(string key) { }
-        public System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<Excise.Core.Primitives.PdfName, Excise.Core.Primitives.PdfObject>> GetEnumerator() { }
-        public Excise.Core.Primitives.PdfObject? GetOptional(string key) { }
-        public Excise.Core.Primitives.PdfReference GetReference(string key) { }
-        public Excise.Core.Primitives.PdfReference? GetReferenceOrNull(string key) { }
-        public bool Remove(Excise.Core.Primitives.PdfName key) { }
+        public System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<Excise.Objects.Primitives.PdfName, Excise.Objects.Primitives.PdfObject>> GetEnumerator() { }
+        public Excise.Objects.Primitives.PdfObject? GetOptional(string key) { }
+        public Excise.Objects.Primitives.PdfReference GetReference(string key) { }
+        public Excise.Objects.Primitives.PdfReference? GetReferenceOrNull(string key) { }
+        public bool Remove(Excise.Objects.Primitives.PdfName key) { }
         public bool Remove(string key) { }
-        public void Set(string key, Excise.Core.Primitives.PdfObject value) { }
+        public void Set(string key, Excise.Objects.Primitives.PdfObject value) { }
         public void SetBool(string key, bool value) { }
         public void SetInt(string key, int value) { }
         public void SetName(string key, string value) { }
@@ -215,155 +201,166 @@ namespace Excise.Core.Primitives
         public void SetString(string key, string value) { }
         public override string ToString() { }
         public T? TryGet<T>(string key)
-            where T : Excise.Core.Primitives.PdfObject { }
-        public bool TryGetDirectArray(string key, out Excise.Core.Primitives.PdfArray value) { }
+            where T : Excise.Objects.Primitives.PdfObject { }
+        public bool TryGetDirectArray(string key, out Excise.Objects.Primitives.PdfArray value) { }
         public bool TryGetDirectString(string key, out string value) { }
-        public bool TryGetValue(Excise.Core.Primitives.PdfName key, out Excise.Core.Primitives.PdfObject value) { }
-        public bool TryGetValue(string key, out Excise.Core.Primitives.PdfObject value) { }
+        public bool TryGetValue(Excise.Objects.Primitives.PdfName key, out Excise.Objects.Primitives.PdfObject value) { }
+        public bool TryGetValue(string key, out Excise.Objects.Primitives.PdfObject value) { }
     }
-    public sealed class PdfInteger : Excise.Core.Primitives.PdfObject
+    public static class PdfDictionaryResolveExtensions
+    {
+        public static Excise.Objects.Primitives.PdfArray? ResolveArray(this Excise.Objects.Primitives.PdfDictionary dict, Excise.Objects.Primitives.IPdfObjectSource doc, string key) { }
+        public static bool ResolveBool(this Excise.Objects.Primitives.PdfDictionary dict, Excise.Objects.Primitives.IPdfObjectSource? doc, string key, bool defaultValue = false) { }
+        public static Excise.Objects.Primitives.PdfDictionary? ResolveDictionary(this Excise.Objects.Primitives.PdfDictionary dict, Excise.Objects.Primitives.IPdfObjectSource doc, string key) { }
+        public static int ResolveInt(this Excise.Objects.Primitives.PdfDictionary dict, Excise.Objects.Primitives.IPdfObjectSource? doc, string key, int defaultValue) { }
+        public static string? ResolveName(this Excise.Objects.Primitives.PdfDictionary dict, Excise.Objects.Primitives.IPdfObjectSource? doc, string key) { }
+        public static double ResolveNumber(this Excise.Objects.Primitives.PdfDictionary dict, Excise.Objects.Primitives.IPdfObjectSource? doc, string key, double defaultValue) { }
+        public static Excise.Objects.Primitives.PdfStream? ResolveStream(this Excise.Objects.Primitives.PdfDictionary dict, Excise.Objects.Primitives.IPdfObjectSource doc, string key) { }
+        public static string? ResolveString(this Excise.Objects.Primitives.PdfDictionary dict, Excise.Objects.Primitives.IPdfObjectSource? doc, string key) { }
+    }
+    public sealed class PdfInteger : Excise.Objects.Primitives.PdfObject
     {
         public PdfInteger(long value) { }
-        public override Excise.Core.Primitives.PdfObjectType ObjectType { get; }
+        public override Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
         public long Value { get; }
         public override bool Equals(object? obj) { }
         public override int GetHashCode() { }
         public override string ToString() { }
-        public static long op_Implicit(Excise.Core.Primitives.PdfInteger i) { }
-        public static int op_Implicit(Excise.Core.Primitives.PdfInteger i) { }
-        public static double op_Implicit(Excise.Core.Primitives.PdfInteger i) { }
-        public static Excise.Core.Primitives.PdfInteger op_Implicit(int i) { }
-        public static Excise.Core.Primitives.PdfInteger op_Implicit(long l) { }
+        public static long op_Implicit(Excise.Objects.Primitives.PdfInteger i) { }
+        public static int op_Implicit(Excise.Objects.Primitives.PdfInteger i) { }
+        public static double op_Implicit(Excise.Objects.Primitives.PdfInteger i) { }
+        public static Excise.Objects.Primitives.PdfInteger op_Implicit(int i) { }
+        public static Excise.Objects.Primitives.PdfInteger op_Implicit(long l) { }
     }
-    public sealed class PdfName : Excise.Core.Primitives.PdfObject, System.IEquatable<Excise.Core.Primitives.PdfName>
+    public sealed class PdfName : Excise.Objects.Primitives.PdfObject, System.IEquatable<Excise.Objects.Primitives.PdfName>
     {
-        public static readonly Excise.Core.Primitives.PdfName AIS;
-        public static readonly Excise.Core.Primitives.PdfName ASCII85Decode;
-        public static readonly Excise.Core.Primitives.PdfName ASCIIHexDecode;
-        public static readonly Excise.Core.Primitives.PdfName ArtBox;
-        public static readonly Excise.Core.Primitives.PdfName Author;
-        public static readonly Excise.Core.Primitives.PdfName BM;
-        public static readonly Excise.Core.Primitives.PdfName BaseFont;
-        public static readonly Excise.Core.Primitives.PdfName BitsPerComponent;
-        public static readonly Excise.Core.Primitives.PdfName BleedBox;
-        public static readonly Excise.Core.Primitives.PdfName CA;
-        public static readonly Excise.Core.Primitives.PdfName CCITTFaxDecode;
-        public static readonly Excise.Core.Primitives.PdfName CF;
-        public static readonly Excise.Core.Primitives.PdfName CIDFontType0;
-        public static readonly Excise.Core.Primitives.PdfName CIDFontType2;
-        public static readonly Excise.Core.Primitives.PdfName CIDSystemInfo;
-        public static readonly Excise.Core.Primitives.PdfName CalGray;
-        public static readonly Excise.Core.Primitives.PdfName CalRGB;
-        public static readonly Excise.Core.Primitives.PdfName Catalog;
-        public static readonly Excise.Core.Primitives.PdfName ColorSpace;
-        public static readonly Excise.Core.Primitives.PdfName Contents;
-        public static readonly Excise.Core.Primitives.PdfName Count;
-        public static readonly Excise.Core.Primitives.PdfName CreationDate;
-        public static readonly Excise.Core.Primitives.PdfName Creator;
-        public static readonly Excise.Core.Primitives.PdfName CropBox;
-        public static readonly Excise.Core.Primitives.PdfName Crypt;
-        public static readonly Excise.Core.Primitives.PdfName DCTDecode;
-        public static readonly Excise.Core.Primitives.PdfName DW;
-        public static readonly Excise.Core.Primitives.PdfName DecodeArray;
-        public static readonly Excise.Core.Primitives.PdfName DecodeParms;
-        public static readonly Excise.Core.Primitives.PdfName DescendantFonts;
-        public static readonly Excise.Core.Primitives.PdfName DeviceCMYK;
-        public static readonly Excise.Core.Primitives.PdfName DeviceGray;
-        public static readonly Excise.Core.Primitives.PdfName DeviceN;
-        public static readonly Excise.Core.Primitives.PdfName DeviceRGB;
-        public static readonly Excise.Core.Primitives.PdfName Encoding;
-        public static readonly Excise.Core.Primitives.PdfName Encrypt;
-        public static readonly Excise.Core.Primitives.PdfName ExtGState;
-        public static readonly Excise.Core.Primitives.PdfName Filter;
-        public static readonly Excise.Core.Primitives.PdfName FirstChar;
-        public static readonly Excise.Core.Primitives.PdfName FlateDecode;
-        public static readonly Excise.Core.Primitives.PdfName Font;
-        public static readonly Excise.Core.Primitives.PdfName FontDescriptor;
-        public static readonly Excise.Core.Primitives.PdfName Form;
-        public static readonly Excise.Core.Primitives.PdfName Height;
-        public static readonly Excise.Core.Primitives.PdfName ICCBased;
-        public static readonly Excise.Core.Primitives.PdfName ID;
-        public static readonly Excise.Core.Primitives.PdfName Image;
-        public static readonly Excise.Core.Primitives.PdfName ImageMask;
-        public static readonly Excise.Core.Primitives.PdfName Index;
-        public static readonly Excise.Core.Primitives.PdfName Indexed;
-        public static readonly Excise.Core.Primitives.PdfName Info;
-        public static readonly Excise.Core.Primitives.PdfName Interpolate;
-        public static readonly Excise.Core.Primitives.PdfName JBIG2Decode;
-        public static readonly Excise.Core.Primitives.PdfName JPXDecode;
-        public static readonly Excise.Core.Primitives.PdfName Keywords;
-        public static readonly Excise.Core.Primitives.PdfName Kids;
-        public static readonly Excise.Core.Primitives.PdfName LZWDecode;
-        public static readonly Excise.Core.Primitives.PdfName Lab;
-        public static readonly Excise.Core.Primitives.PdfName LastChar;
-        public static readonly Excise.Core.Primitives.PdfName Length;
-        public static readonly Excise.Core.Primitives.PdfName Mask;
-        public static readonly Excise.Core.Primitives.PdfName MediaBox;
-        public static readonly Excise.Core.Primitives.PdfName Metadata;
-        public static readonly Excise.Core.Primitives.PdfName ModDate;
-        public static readonly Excise.Core.Primitives.PdfName O;
-        public static readonly Excise.Core.Primitives.PdfName P;
-        public static readonly Excise.Core.Primitives.PdfName Page;
-        public static readonly Excise.Core.Primitives.PdfName Pages;
-        public static readonly Excise.Core.Primitives.PdfName Parent;
-        public static readonly Excise.Core.Primitives.PdfName Pattern;
-        public static readonly Excise.Core.Primitives.PdfName Prev;
-        public static readonly Excise.Core.Primitives.PdfName ProcSet;
-        public static readonly Excise.Core.Primitives.PdfName Producer;
-        public static readonly Excise.Core.Primitives.PdfName Properties;
-        public static readonly Excise.Core.Primitives.PdfName R;
-        public static readonly Excise.Core.Primitives.PdfName Resources;
-        public static readonly Excise.Core.Primitives.PdfName Root;
-        public static readonly Excise.Core.Primitives.PdfName Rotate;
-        public static readonly Excise.Core.Primitives.PdfName RunLengthDecode;
-        public static readonly Excise.Core.Primitives.PdfName SMask;
-        public static readonly Excise.Core.Primitives.PdfName Separation;
-        public static readonly Excise.Core.Primitives.PdfName Shading;
-        public static readonly Excise.Core.Primitives.PdfName Size;
-        public static readonly Excise.Core.Primitives.PdfName StmF;
-        public static readonly Excise.Core.Primitives.PdfName StrF;
-        public static readonly Excise.Core.Primitives.PdfName Subject;
-        public static readonly Excise.Core.Primitives.PdfName Subtype;
-        public static readonly Excise.Core.Primitives.PdfName TK;
-        public static readonly Excise.Core.Primitives.PdfName Title;
-        public static readonly Excise.Core.Primitives.PdfName ToUnicode;
-        public static readonly Excise.Core.Primitives.PdfName TrimBox;
-        public static readonly Excise.Core.Primitives.PdfName TrueType;
-        public static readonly Excise.Core.Primitives.PdfName Type;
-        public static readonly Excise.Core.Primitives.PdfName Type0;
-        public static readonly Excise.Core.Primitives.PdfName Type1;
-        public static readonly Excise.Core.Primitives.PdfName U;
-        public static readonly Excise.Core.Primitives.PdfName V;
-        public static readonly Excise.Core.Primitives.PdfName W;
-        public static readonly Excise.Core.Primitives.PdfName Width;
-        public static readonly Excise.Core.Primitives.PdfName Widths;
-        public static readonly Excise.Core.Primitives.PdfName XObject;
-        public static readonly Excise.Core.Primitives.PdfName XRef;
-        public static readonly Excise.Core.Primitives.PdfName ca;
+        public static readonly Excise.Objects.Primitives.PdfName AIS;
+        public static readonly Excise.Objects.Primitives.PdfName ASCII85Decode;
+        public static readonly Excise.Objects.Primitives.PdfName ASCIIHexDecode;
+        public static readonly Excise.Objects.Primitives.PdfName ArtBox;
+        public static readonly Excise.Objects.Primitives.PdfName Author;
+        public static readonly Excise.Objects.Primitives.PdfName BM;
+        public static readonly Excise.Objects.Primitives.PdfName BaseFont;
+        public static readonly Excise.Objects.Primitives.PdfName BitsPerComponent;
+        public static readonly Excise.Objects.Primitives.PdfName BleedBox;
+        public static readonly Excise.Objects.Primitives.PdfName CA;
+        public static readonly Excise.Objects.Primitives.PdfName CCITTFaxDecode;
+        public static readonly Excise.Objects.Primitives.PdfName CF;
+        public static readonly Excise.Objects.Primitives.PdfName CIDFontType0;
+        public static readonly Excise.Objects.Primitives.PdfName CIDFontType2;
+        public static readonly Excise.Objects.Primitives.PdfName CIDSystemInfo;
+        public static readonly Excise.Objects.Primitives.PdfName CalGray;
+        public static readonly Excise.Objects.Primitives.PdfName CalRGB;
+        public static readonly Excise.Objects.Primitives.PdfName Catalog;
+        public static readonly Excise.Objects.Primitives.PdfName ColorSpace;
+        public static readonly Excise.Objects.Primitives.PdfName Contents;
+        public static readonly Excise.Objects.Primitives.PdfName Count;
+        public static readonly Excise.Objects.Primitives.PdfName CreationDate;
+        public static readonly Excise.Objects.Primitives.PdfName Creator;
+        public static readonly Excise.Objects.Primitives.PdfName CropBox;
+        public static readonly Excise.Objects.Primitives.PdfName Crypt;
+        public static readonly Excise.Objects.Primitives.PdfName DCTDecode;
+        public static readonly Excise.Objects.Primitives.PdfName DW;
+        public static readonly Excise.Objects.Primitives.PdfName DecodeArray;
+        public static readonly Excise.Objects.Primitives.PdfName DecodeParms;
+        public static readonly Excise.Objects.Primitives.PdfName DescendantFonts;
+        public static readonly Excise.Objects.Primitives.PdfName DeviceCMYK;
+        public static readonly Excise.Objects.Primitives.PdfName DeviceGray;
+        public static readonly Excise.Objects.Primitives.PdfName DeviceN;
+        public static readonly Excise.Objects.Primitives.PdfName DeviceRGB;
+        public static readonly Excise.Objects.Primitives.PdfName Encoding;
+        public static readonly Excise.Objects.Primitives.PdfName Encrypt;
+        public static readonly Excise.Objects.Primitives.PdfName ExtGState;
+        public static readonly Excise.Objects.Primitives.PdfName Filter;
+        public static readonly Excise.Objects.Primitives.PdfName FirstChar;
+        public static readonly Excise.Objects.Primitives.PdfName FlateDecode;
+        public static readonly Excise.Objects.Primitives.PdfName Font;
+        public static readonly Excise.Objects.Primitives.PdfName FontDescriptor;
+        public static readonly Excise.Objects.Primitives.PdfName Form;
+        public static readonly Excise.Objects.Primitives.PdfName Height;
+        public static readonly Excise.Objects.Primitives.PdfName ICCBased;
+        public static readonly Excise.Objects.Primitives.PdfName ID;
+        public static readonly Excise.Objects.Primitives.PdfName Image;
+        public static readonly Excise.Objects.Primitives.PdfName ImageMask;
+        public static readonly Excise.Objects.Primitives.PdfName Index;
+        public static readonly Excise.Objects.Primitives.PdfName Indexed;
+        public static readonly Excise.Objects.Primitives.PdfName Info;
+        public static readonly Excise.Objects.Primitives.PdfName Interpolate;
+        public static readonly Excise.Objects.Primitives.PdfName JBIG2Decode;
+        public static readonly Excise.Objects.Primitives.PdfName JPXDecode;
+        public static readonly Excise.Objects.Primitives.PdfName Keywords;
+        public static readonly Excise.Objects.Primitives.PdfName Kids;
+        public static readonly Excise.Objects.Primitives.PdfName LZWDecode;
+        public static readonly Excise.Objects.Primitives.PdfName Lab;
+        public static readonly Excise.Objects.Primitives.PdfName LastChar;
+        public static readonly Excise.Objects.Primitives.PdfName Length;
+        public static readonly Excise.Objects.Primitives.PdfName Mask;
+        public static readonly Excise.Objects.Primitives.PdfName MediaBox;
+        public static readonly Excise.Objects.Primitives.PdfName Metadata;
+        public static readonly Excise.Objects.Primitives.PdfName ModDate;
+        public static readonly Excise.Objects.Primitives.PdfName O;
+        public static readonly Excise.Objects.Primitives.PdfName P;
+        public static readonly Excise.Objects.Primitives.PdfName Page;
+        public static readonly Excise.Objects.Primitives.PdfName Pages;
+        public static readonly Excise.Objects.Primitives.PdfName Parent;
+        public static readonly Excise.Objects.Primitives.PdfName Pattern;
+        public static readonly Excise.Objects.Primitives.PdfName Prev;
+        public static readonly Excise.Objects.Primitives.PdfName ProcSet;
+        public static readonly Excise.Objects.Primitives.PdfName Producer;
+        public static readonly Excise.Objects.Primitives.PdfName Properties;
+        public static readonly Excise.Objects.Primitives.PdfName R;
+        public static readonly Excise.Objects.Primitives.PdfName Resources;
+        public static readonly Excise.Objects.Primitives.PdfName Root;
+        public static readonly Excise.Objects.Primitives.PdfName Rotate;
+        public static readonly Excise.Objects.Primitives.PdfName RunLengthDecode;
+        public static readonly Excise.Objects.Primitives.PdfName SMask;
+        public static readonly Excise.Objects.Primitives.PdfName Separation;
+        public static readonly Excise.Objects.Primitives.PdfName Shading;
+        public static readonly Excise.Objects.Primitives.PdfName Size;
+        public static readonly Excise.Objects.Primitives.PdfName StmF;
+        public static readonly Excise.Objects.Primitives.PdfName StrF;
+        public static readonly Excise.Objects.Primitives.PdfName Subject;
+        public static readonly Excise.Objects.Primitives.PdfName Subtype;
+        public static readonly Excise.Objects.Primitives.PdfName TK;
+        public static readonly Excise.Objects.Primitives.PdfName Title;
+        public static readonly Excise.Objects.Primitives.PdfName ToUnicode;
+        public static readonly Excise.Objects.Primitives.PdfName TrimBox;
+        public static readonly Excise.Objects.Primitives.PdfName TrueType;
+        public static readonly Excise.Objects.Primitives.PdfName Type;
+        public static readonly Excise.Objects.Primitives.PdfName Type0;
+        public static readonly Excise.Objects.Primitives.PdfName Type1;
+        public static readonly Excise.Objects.Primitives.PdfName U;
+        public static readonly Excise.Objects.Primitives.PdfName V;
+        public static readonly Excise.Objects.Primitives.PdfName W;
+        public static readonly Excise.Objects.Primitives.PdfName Width;
+        public static readonly Excise.Objects.Primitives.PdfName Widths;
+        public static readonly Excise.Objects.Primitives.PdfName XObject;
+        public static readonly Excise.Objects.Primitives.PdfName XRef;
+        public static readonly Excise.Objects.Primitives.PdfName ca;
         public PdfName(string value) { }
-        public override Excise.Core.Primitives.PdfObjectType ObjectType { get; }
+        public override Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
         public string Value { get; }
-        public bool Equals(Excise.Core.Primitives.PdfName? other) { }
+        public bool Equals(Excise.Objects.Primitives.PdfName? other) { }
         public override bool Equals(object? obj) { }
         public override int GetHashCode() { }
         public override string ToString() { }
-        public static string op_Implicit(Excise.Core.Primitives.PdfName n) { }
-        public static Excise.Core.Primitives.PdfName op_Implicit(string s) { }
-        public static bool operator !=(Excise.Core.Primitives.PdfName? left, Excise.Core.Primitives.PdfName? right) { }
-        public static bool operator ==(Excise.Core.Primitives.PdfName? left, Excise.Core.Primitives.PdfName? right) { }
+        public static string op_Implicit(Excise.Objects.Primitives.PdfName n) { }
+        public static Excise.Objects.Primitives.PdfName op_Implicit(string s) { }
+        public static bool operator !=(Excise.Objects.Primitives.PdfName? left, Excise.Objects.Primitives.PdfName? right) { }
+        public static bool operator ==(Excise.Objects.Primitives.PdfName? left, Excise.Objects.Primitives.PdfName? right) { }
     }
-    public sealed class PdfNull : Excise.Core.Primitives.PdfObject
+    public sealed class PdfNull : Excise.Objects.Primitives.PdfObject
     {
-        public static readonly Excise.Core.Primitives.PdfNull Instance;
-        public override Excise.Core.Primitives.PdfObjectType ObjectType { get; }
+        public static readonly Excise.Objects.Primitives.PdfNull Instance;
+        public override Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
         public override string ToString() { }
     }
     public static class PdfNumberExtensions
     {
-        public static int GetInt(this Excise.Core.Primitives.PdfObject obj) { }
-        public static long GetLong(this Excise.Core.Primitives.PdfObject obj) { }
-        public static double GetNumber(this Excise.Core.Primitives.PdfObject obj) { }
-        public static bool TryGetNumber(this Excise.Core.Primitives.PdfObject? obj, out double value) { }
+        public static int GetInt(this Excise.Objects.Primitives.PdfObject obj) { }
+        public static long GetLong(this Excise.Objects.Primitives.PdfObject obj) { }
+        public static double GetNumber(this Excise.Objects.Primitives.PdfObject obj) { }
+        public static bool TryGetNumber(this Excise.Objects.Primitives.PdfObject? obj, out double value) { }
     }
     public abstract class PdfObject
     {
@@ -371,11 +368,11 @@ namespace Excise.Core.Primitives
         public int? GenerationNumber { get; }
         public bool IsIndirect { get; }
         public int? ObjectNumber { get; }
-        public abstract Excise.Core.Primitives.PdfObjectType ObjectType { get; }
+        public abstract Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
         public T? As<T>()
-            where T : Excise.Core.Primitives.PdfObject { }
+            where T : Excise.Objects.Primitives.PdfObject { }
         public T Expect<T>()
-            where T : Excise.Core.Primitives.PdfObject { }
+            where T : Excise.Objects.Primitives.PdfObject { }
     }
     public enum PdfObjectType
     {
@@ -390,18 +387,18 @@ namespace Excise.Core.Primitives
         Stream = 8,
         Reference = 9,
     }
-    public sealed class PdfReal : Excise.Core.Primitives.PdfObject
+    public sealed class PdfReal : Excise.Objects.Primitives.PdfObject
     {
         public PdfReal(double value) { }
-        public override Excise.Core.Primitives.PdfObjectType ObjectType { get; }
+        public override Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
         public double Value { get; }
         public override bool Equals(object? obj) { }
         public override int GetHashCode() { }
         public override string ToString() { }
-        public static double op_Implicit(Excise.Core.Primitives.PdfReal r) { }
-        public static Excise.Core.Primitives.PdfReal op_Implicit(double d) { }
+        public static double op_Implicit(Excise.Objects.Primitives.PdfReal r) { }
+        public static Excise.Objects.Primitives.PdfReal op_Implicit(double d) { }
     }
-    public readonly struct PdfRectangle : System.IEquatable<Excise.Core.Primitives.PdfRectangle>
+    public readonly struct PdfRectangle : System.IEquatable<Excise.Objects.Primitives.PdfRectangle>
     {
         public PdfRectangle(double Left, double Bottom, double Right, double Top) { }
         public double Bottom { get; init; }
@@ -411,58 +408,58 @@ namespace Excise.Core.Primitives
         public double Top { get; init; }
         public double Width { get; }
         public bool Contains(double x, double y) { }
-        public bool IntersectsWith(Excise.Core.Primitives.PdfRectangle other) { }
-        public Excise.Core.Primitives.PdfRectangle Normalize() { }
+        public bool IntersectsWith(Excise.Objects.Primitives.PdfRectangle other) { }
+        public Excise.Objects.Primitives.PdfRectangle Normalize() { }
         public override string ToString() { }
-        public static Excise.Core.Primitives.PdfRectangle FromArray(Excise.Core.Primitives.PdfArray arr) { }
+        public static Excise.Objects.Primitives.PdfRectangle FromArray(Excise.Objects.Primitives.PdfArray arr) { }
     }
-    public sealed class PdfReference : Excise.Core.Primitives.PdfObject, System.IEquatable<Excise.Core.Primitives.PdfReference>
+    public sealed class PdfReference : Excise.Objects.Primitives.PdfObject, System.IEquatable<Excise.Objects.Primitives.PdfReference>
     {
         public PdfReference(int objectNum, int generation = 0) { }
         public int Generation { get; }
         public int ObjectNum { get; }
-        public override Excise.Core.Primitives.PdfObjectType ObjectType { get; }
-        public bool Equals(Excise.Core.Primitives.PdfReference? other) { }
+        public override Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
+        public bool Equals(Excise.Objects.Primitives.PdfReference? other) { }
         public override bool Equals(object? obj) { }
         public override int GetHashCode() { }
         public override string ToString() { }
-        public static Excise.Core.Primitives.PdfReference Parse(string s) { }
-        public static bool operator !=(Excise.Core.Primitives.PdfReference? left, Excise.Core.Primitives.PdfReference? right) { }
-        public static bool operator ==(Excise.Core.Primitives.PdfReference? left, Excise.Core.Primitives.PdfReference? right) { }
+        public static Excise.Objects.Primitives.PdfReference Parse(string s) { }
+        public static bool operator !=(Excise.Objects.Primitives.PdfReference? left, Excise.Objects.Primitives.PdfReference? right) { }
+        public static bool operator ==(Excise.Objects.Primitives.PdfReference? left, Excise.Objects.Primitives.PdfReference? right) { }
     }
-    public class PdfStream : Excise.Core.Primitives.PdfDictionary
+    public class PdfStream : Excise.Objects.Primitives.PdfDictionary
     {
         public PdfStream() { }
         public PdfStream(byte[] data) { }
-        public PdfStream(Excise.Core.Primitives.PdfDictionary dictionary, byte[] encodedData) { }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfDictionary?> DecodeParams { get; }
+        public PdfStream(Excise.Objects.Primitives.PdfDictionary dictionary, byte[] encodedData) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfDictionary?> DecodeParams { get; }
         public byte[] DecodedData { get; set; }
         public byte[] EncodedData { get; }
         public System.Collections.Generic.IReadOnlyList<string> Filters { get; }
         public bool IsDecoded { get; }
         public bool IsFiltered { get; }
         public int Length { get; }
-        public override Excise.Core.Primitives.PdfObjectType ObjectType { get; }
+        public override Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
         public string GetDecodedString() { }
         public string GetDecodedString(System.Text.Encoding encoding) { }
         public override string ToString() { }
     }
-    public sealed class PdfString : Excise.Core.Primitives.PdfObject, System.IEquatable<Excise.Core.Primitives.PdfString>
+    public sealed class PdfString : Excise.Objects.Primitives.PdfObject, System.IEquatable<Excise.Objects.Primitives.PdfString>
     {
         public PdfString(byte[] bytes, bool isHex = false) { }
         public PdfString(string text, bool isHex = false) { }
         public byte[] Bytes { get; }
         public bool IsHex { get; }
-        public override Excise.Core.Primitives.PdfObjectType ObjectType { get; }
+        public override Excise.Objects.Primitives.PdfObjectType ObjectType { get; }
         public string Value { get; }
-        public bool Equals(Excise.Core.Primitives.PdfString? other) { }
+        public bool Equals(Excise.Objects.Primitives.PdfString? other) { }
         public override bool Equals(object? obj) { }
         public override int GetHashCode() { }
         public override string ToString() { }
-        public static Excise.Core.Primitives.PdfString FromHex(string hex) { }
-        public static Excise.Core.Primitives.PdfString FromText(string text) { }
-        public static string op_Implicit(Excise.Core.Primitives.PdfString s) { }
-        public static Excise.Core.Primitives.PdfString op_Implicit(string s) { }
+        public static Excise.Objects.Primitives.PdfString FromHex(string hex) { }
+        public static Excise.Objects.Primitives.PdfString FromText(string text) { }
+        public static string op_Implicit(Excise.Objects.Primitives.PdfString s) { }
+        public static Excise.Objects.Primitives.PdfString op_Implicit(string s) { }
     }
     public static class UnicodeTextSafety
     {

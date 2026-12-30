@@ -1,7 +1,6 @@
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering.Fonts;
@@ -167,7 +166,7 @@ internal sealed record EmbeddedFont(
                 using var data = SKData.CreateCopy(program);
                 return SKTypeface.FromData(data);
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { return null; }
         }
     }
 

@@ -1,10 +1,9 @@
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Joins a reading-ordered letter run into copied or page text: word spaces,

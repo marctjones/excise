@@ -5,9 +5,11 @@ using System.Reactive.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Excise.App.Services;
@@ -15,7 +17,6 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
-using Excise.TestSupport;
 
 namespace Excise.App.Tests.UI;
 

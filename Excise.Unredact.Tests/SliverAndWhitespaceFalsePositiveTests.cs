@@ -1,12 +1,12 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Redaction.Recovery;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1625 — two independent reasons a clean court filing reported a failed
@@ -82,7 +82,7 @@ public class SliverAndWhitespaceFalsePositiveTests
         using var document = PdfDocument.Open(
             RecoveryFixtureBuilder.TextUnderBox("     ", fontSize: 14));
 
-        global::Excise.Core.Redaction.HiddenTextDetector.Scan(document, includeVisibleFailedRedactions: true)
+        Excise.HiddenContent.HiddenTextDetector.Scan(document, includeVisibleFailedRedactions: true)
             .Should().BeEmpty("a run of spaces carries no recoverable text");
     }
 
@@ -96,7 +96,7 @@ public class SliverAndWhitespaceFalsePositiveTests
         using var document = PdfDocument.Open(
             RecoveryFixtureBuilder.TextUnderBox("KILIMNIK", fontSize: 14));
 
-        global::Excise.Core.Redaction.HiddenTextDetector.Scan(document, includeVisibleFailedRedactions: true)
+        Excise.HiddenContent.HiddenTextDetector.Scan(document, includeVisibleFailedRedactions: true)
             .Should().NotBeEmpty("the whitespace rule must not suppress real covered text");
     }
 

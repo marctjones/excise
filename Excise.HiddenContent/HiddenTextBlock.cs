@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>Hidden text of one page that belongs together: a word, a line or a block.</summary>
 internal sealed record HiddenTextBlock(HiddenContentKind Kind, string Explanation, string Text, PdfRectangle Area);

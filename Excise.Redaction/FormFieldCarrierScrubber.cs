@@ -1,7 +1,8 @@
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Term-scrubs form field names, tooltips, values, rich text, captions and options.</summary>
 internal static class FormFieldCarrierScrubber
@@ -64,7 +65,7 @@ internal static class FormFieldCarrierScrubber
         // Fields outside that tree are walked too: extracting or merging pages leaves
         // widgets on a page with no /AcroForm, and viewers still show their tooltips.
         var changed = false;
-        var starts = Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
+        var starts = Excise.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
             .Where(d => RedactionObjectGraph.IsFormObject(document, d)).ToList<PdfObject>();
         if (FieldTree.FormEntry(document, "Fields") is { } fields)
             starts.Add(fields);

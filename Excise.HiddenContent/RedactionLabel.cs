@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Excise.Core.Redaction;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// The labels people print on a redaction to say why it is there: a FOIA exemption such as "(b)(6)", the section of a

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
+using Excise.Objects.Primitives;
 
 namespace Excise.App.Views;
 

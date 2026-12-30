@@ -7,10 +7,10 @@ using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
-using Excise.Core.Editing;
-using Excise.Core.Operations;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Authoring.Editing;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Redaction;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

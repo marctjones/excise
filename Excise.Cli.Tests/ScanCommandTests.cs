@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
-using Excise.Core.Safety;
+using Excise.Safety;
 using Excise.TestSupport;
 using Xunit;
 

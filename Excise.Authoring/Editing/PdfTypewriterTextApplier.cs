@@ -1,9 +1,9 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Editing;
+namespace Excise.Authoring.Editing;
 
 /// <summary>
 /// Flattens typewriter text overlays into page content streams.

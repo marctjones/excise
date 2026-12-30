@@ -1,4 +1,4 @@
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Collects what a layout run left out or approximated, counted by kind, so

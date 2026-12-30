@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
-using Excise.Core.Filters;
-using Excise.Core.Graphics;
+using Excise.Objects.Filters;
+using Excise.Objects.Pictures;
 
 namespace Excise.Formats.Pictures;
 

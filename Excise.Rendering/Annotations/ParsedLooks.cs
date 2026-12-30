@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Text;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
 
 namespace Excise.Rendering.Annotations;

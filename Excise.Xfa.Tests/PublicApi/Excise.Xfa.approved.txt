@@ -1,8 +1,8 @@
-namespace Excise.Core.Xfa
+namespace Excise.Xfa
 {
     public interface IXfaImageDecoder
     {
-        Excise.Core.Xfa.XfaDecodedImage? Decode(byte[] bytes);
+        Excise.Xfa.XfaDecodedImage? Decode(byte[] bytes);
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Width",
                 "Height"})]
@@ -10,11 +10,11 @@ namespace Excise.Core.Xfa
     }
     public static class PdfXfaLayout
     {
-        public static Excise.Core.Xfa.XfaLayoutResult ApplyXfaLayout(this Excise.Core.Document.PdfDocument document, Excise.Core.Xfa.XfaLayoutOptions? options = null, System.Threading.CancellationToken cancellationToken = default) { }
+        public static Excise.Xfa.XfaLayoutResult ApplyXfaLayout(this Excise.Core.Document.PdfDocument document, Excise.Xfa.XfaLayoutOptions? options = null, System.Threading.CancellationToken cancellationToken = default) { }
         public static bool HasXfaLayoutPages(this Excise.Core.Document.PdfDocument document) { }
         public static bool RemoveXfaForm(this Excise.Core.Document.PdfDocument document) { }
     }
-    public sealed class XfaDecodedImage : System.IEquatable<Excise.Core.Xfa.XfaDecodedImage>
+    public sealed class XfaDecodedImage : System.IEquatable<Excise.Xfa.XfaDecodedImage>
     {
         public XfaDecodedImage(int Width, int Height, byte[] Rgb, byte[]? Alpha) { }
         public byte[]? Alpha { get; init; }
@@ -29,7 +29,7 @@ namespace Excise.Core.Xfa
     public sealed class XfaLayoutOptions
     {
         public XfaLayoutOptions() { }
-        public Excise.Core.Xfa.IXfaImageDecoder? ImageDecoder { get; init; }
+        public Excise.Xfa.IXfaImageDecoder? ImageDecoder { get; init; }
         public bool RunFormCalc { get; init; }
         public System.TimeSpan TimeLimit { get; init; }
     }
@@ -45,7 +45,7 @@ namespace Excise.Core.Xfa
         public System.Collections.Generic.IReadOnlyDictionary<string, int> ScriptsNotRun { get; init; }
         public System.Collections.Generic.IReadOnlyDictionary<string, int> ScriptsRun { get; init; }
         public bool ShowsForm { get; }
-        public Excise.Core.Xfa.XfaLayoutStatus Status { get; init; }
+        public Excise.Xfa.XfaLayoutStatus Status { get; init; }
     }
     public enum XfaLayoutStatus
     {

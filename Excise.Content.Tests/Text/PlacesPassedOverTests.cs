@@ -1,10 +1,10 @@
 using System;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Text;
+using Excise.Content.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// A search passes over the places where a term can't start without folding the text there. What it passes over has to

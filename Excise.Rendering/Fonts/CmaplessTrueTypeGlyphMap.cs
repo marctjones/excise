@@ -1,5 +1,5 @@
 using System.Buffers.Binary;
-using Excise.Core.Fonts;
+using Excise.Fonts;
 
 namespace Excise.Rendering.Fonts;
 

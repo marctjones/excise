@@ -1,5 +1,4 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Images;
 using SkiaSharp;
 using static Excise.Rendering.Images.DeviceMapping;

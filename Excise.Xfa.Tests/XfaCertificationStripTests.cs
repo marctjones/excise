@@ -1,14 +1,13 @@
 using AwesomeAssertions;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
-using Excise.Core.Signatures;
-using Excise.Core.Redaction;
-using Excise.Core.Writing;
-using Excise.Core.Xfa;
+using Excise.Core.Document.Signing;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2024 (decisions 12 and 19 of docs/architecture/xfa-rendering.md): every save of a laid-out

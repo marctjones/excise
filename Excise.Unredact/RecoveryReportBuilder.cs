@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// #1587 — assembles one <see cref="RecoveryReport"/> from the marks a document
@@ -229,7 +229,7 @@ public sealed class RecoveryReportBuilder
             .GroupBy(x => x.Mark!.Id, StringComparer.Ordinal)
             .Select(under => new RecoveredPart(under.Key,
                 string.Join(' ', under.Select(x => x.Word.Text)),
-                under.Select(x => x.Word.Area).Aggregate(HiddenContent.PlaceList.Union)))
+                under.Select(x => x.Word.Area).Aggregate(Excise.HiddenContent.PlaceList.Union)))
             .ToList();
     }
 

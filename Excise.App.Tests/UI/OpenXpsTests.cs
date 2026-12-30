@@ -8,8 +8,8 @@ using Excise.App.Services;
 using Excise.App.Tests.Unit;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
+using Excise.App.ViewModels;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
 using Excise.Formats.Tests.Xps;
 using Xunit;
 

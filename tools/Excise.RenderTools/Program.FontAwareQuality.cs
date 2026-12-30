@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using SkiaSharp;

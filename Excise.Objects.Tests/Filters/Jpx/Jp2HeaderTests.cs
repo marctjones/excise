@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Filters.Jpx;
+using Excise.Objects.Filters.Jpx;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Filters.Jpx;
+namespace Excise.Objects.Tests.Filters.Jpx;
 
 /// <summary>
 /// #2279: the JP2 header's colour facts are read from the bytes as stored, so a

@@ -1,9 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2676: an object with <c>rotate</c> is turned counterclockwise about its anchor point, as on IRS Form 941-V.</summary>
 public class XfaRotatedObjectTests

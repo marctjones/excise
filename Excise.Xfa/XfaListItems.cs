@@ -1,4 +1,4 @@
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// The items a script gave a choice list (#2924), as one text that is kept, compared and undone like the other things

@@ -1,6 +1,11 @@
-namespace Excise.Core.Operations
+namespace Excise.Assembly
 {
-    public sealed class MergeDocumentsResult : System.IEquatable<Excise.Core.Operations.MergeDocumentsResult>
+    public interface IPdfJpegCodec
+    {
+        byte[]? Decode(byte[] jpeg, int width, int height, int components, int? colorTransform);
+        byte[]? Encode(byte[] samples, int width, int height, int components, int quality);
+    }
+    public sealed class MergeDocumentsResult : System.IEquatable<Excise.Assembly.MergeDocumentsResult>
     {
         public MergeDocumentsResult(string OutputPath, int PageCount, System.Collections.Generic.IReadOnlyList<string> DroppedCatalogEntries, bool EncryptionPreserved) { }
         public System.Collections.Generic.IReadOnlyList<string> DroppedCatalogEntries { get; init; }
@@ -10,9 +15,9 @@ namespace Excise.Core.Operations
     }
     public static class PdfDocumentAssembly
     {
-        public static Excise.Core.Operations.MergeDocumentsResult Merge(System.Collections.Generic.IReadOnlyList<string> inputPaths, string outputPath, System.Action<Excise.Core.Document.PdfDocument, string> requireAssemble, System.Threading.CancellationToken cancellationToken = default) { }
-        public static Excise.Core.Operations.MergeDocumentsResult Merge(System.Collections.Generic.IReadOnlyList<string> inputPaths, string outputPath, System.Action<Excise.Core.Document.PdfDocument, string> requireAssemble, System.Func<string, string?> userPasswordForSource, System.Threading.CancellationToken cancellationToken = default) { }
-        public static Excise.Core.Operations.SplitDocumentResult Split(Excise.Core.Document.PdfDocument source, string? userPassword, Excise.Core.Operations.SplitDocumentSpecification specification, string outputFolder, string baseName, System.Action<Excise.Core.Document.PdfDocument, string> requireAssemble, System.Threading.CancellationToken cancellationToken = default, bool replaceExisting = false) { }
+        public static Excise.Assembly.MergeDocumentsResult Merge(System.Collections.Generic.IReadOnlyList<string> inputPaths, string outputPath, System.Action<Excise.Core.Document.PdfDocument, string> requireAssemble, System.Threading.CancellationToken cancellationToken = default) { }
+        public static Excise.Assembly.MergeDocumentsResult Merge(System.Collections.Generic.IReadOnlyList<string> inputPaths, string outputPath, System.Action<Excise.Core.Document.PdfDocument, string> requireAssemble, System.Func<string, string?> userPasswordForSource, System.Threading.CancellationToken cancellationToken = default) { }
+        public static Excise.Assembly.SplitDocumentResult Split(Excise.Core.Document.PdfDocument source, string? userPassword, Excise.Assembly.SplitDocumentSpecification specification, string outputFolder, string baseName, System.Action<Excise.Core.Document.PdfDocument, string> requireAssemble, System.Threading.CancellationToken cancellationToken = default, bool replaceExisting = false) { }
     }
     public static class PdfDocumentMerger
     {
@@ -20,6 +25,11 @@ namespace Excise.Core.Operations
         public static Excise.Core.Document.PdfDocument Merge([System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Document",
                 "PageIndices"})] System.Collections.Generic.IReadOnlyList<System.ValueTuple<Excise.Core.Document.PdfDocument, System.Collections.Generic.IReadOnlyList<int>>> sources) { }
+    }
+    public static class PdfDocumentOptimizer
+    {
+        public static Excise.Assembly.PdfOptimizationResult Optimize(Excise.Core.Document.PdfDocument document, Excise.Assembly.PdfOptimizationOptions options, System.Threading.CancellationToken cancellationToken = default) { }
+        public static Excise.Assembly.PdfOptimizationResult SaveOptimizedCopy(byte[] savedPdf, string outputPath, Excise.Assembly.PdfOptimizationOptions options, Excise.Objects.Encryption.PdfEncryptionOptions? encryptionOptions = null, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public static class PdfDocumentSplitter
     {
@@ -29,54 +39,20 @@ namespace Excise.Core.Operations
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfDocument> SplitEveryNPages(Excise.Core.Document.PdfDocument source, int pagesPerChunk) { }
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfDocument> SplitToSinglePages(Excise.Core.Document.PdfDocument source) { }
     }
-    public enum SplitDocumentMode
-    {
-        Every = 0,
-        Single = 1,
-        Bookmarks = 2,
-        Boundaries = 3,
-    }
-    public sealed class SplitDocumentResult : System.IEquatable<Excise.Core.Operations.SplitDocumentResult>
-    {
-        public SplitDocumentResult(System.Collections.Generic.IReadOnlyList<string> WrittenPaths, System.Collections.Generic.IReadOnlyList<string> DroppedCatalogEntries, bool EncryptionPreserved) { }
-        public System.Collections.Generic.IReadOnlyList<string> DroppedCatalogEntries { get; init; }
-        public bool EncryptionPreserved { get; init; }
-        public System.Collections.Generic.IReadOnlyList<string> WrittenPaths { get; init; }
-    }
-    public sealed class SplitDocumentSpecification : System.IEquatable<Excise.Core.Operations.SplitDocumentSpecification>
-    {
-        public SplitDocumentSpecification(Excise.Core.Operations.SplitDocumentMode Mode, int PagesPerChunk = 1, System.Collections.Generic.IReadOnlyList<int>? Boundaries = null) { }
-        public System.Collections.Generic.IReadOnlyList<int>? Boundaries { get; init; }
-        public Excise.Core.Operations.SplitDocumentMode Mode { get; init; }
-        public int PagesPerChunk { get; init; }
-    }
-}
-namespace Excise.Core.Writing
-{
-    public interface IPdfJpegCodec
-    {
-        byte[]? Decode(byte[] jpeg, int width, int height, int components, int? colorTransform);
-        byte[]? Encode(byte[] samples, int width, int height, int components, int quality);
-    }
-    public static class PdfDocumentOptimizer
-    {
-        public static Excise.Core.Writing.PdfOptimizationResult Optimize(Excise.Core.Document.PdfDocument document, Excise.Core.Writing.PdfOptimizationOptions options, System.Threading.CancellationToken cancellationToken = default) { }
-        public static Excise.Core.Writing.PdfOptimizationResult SaveOptimizedCopy(byte[] savedPdf, string outputPath, Excise.Core.Writing.PdfOptimizationOptions options, Excise.Core.Encryption.PdfEncryptionOptions? encryptionOptions = null, System.Threading.CancellationToken cancellationToken = default) { }
-    }
-    public sealed class PdfOptimizationOptions : System.IEquatable<Excise.Core.Writing.PdfOptimizationOptions>
+    public sealed class PdfOptimizationOptions : System.IEquatable<Excise.Assembly.PdfOptimizationOptions>
     {
         public PdfOptimizationOptions() { }
         public bool DeduplicateStreams { get; init; }
         public int ImageDpiThreshold { get; init; }
-        public Excise.Core.Writing.IPdfJpegCodec? JpegCodec { get; init; }
+        public Excise.Assembly.IPdfJpegCodec? JpegCodec { get; init; }
         public int JpegQuality { get; init; }
-        public Excise.Core.Writing.PdfOptimizationPreset Preset { get; }
+        public Excise.Assembly.PdfOptimizationPreset Preset { get; }
         public bool RecompressStreams { get; init; }
         public bool RemovePrivateApplicationData { get; init; }
         public bool RemoveThumbnails { get; init; }
         public int? TargetImageDpi { get; init; }
-        public static Excise.Core.Writing.PdfOptimizationOptions ForPreset(Excise.Core.Writing.PdfOptimizationPreset preset, Excise.Core.Writing.IPdfJpegCodec? jpegCodec = null) { }
-        public static bool TryParsePreset(string? text, out Excise.Core.Writing.PdfOptimizationPreset preset) { }
+        public static Excise.Assembly.PdfOptimizationOptions ForPreset(Excise.Assembly.PdfOptimizationPreset preset, Excise.Assembly.IPdfJpegCodec? jpegCodec = null) { }
+        public static bool TryParsePreset(string? text, out Excise.Assembly.PdfOptimizationPreset preset) { }
     }
     public enum PdfOptimizationPreset
     {
@@ -85,17 +61,38 @@ namespace Excise.Core.Writing
         Standard = 2,
         Screen = 3,
     }
-    public sealed class PdfOptimizationResult : System.IEquatable<Excise.Core.Writing.PdfOptimizationResult>
+    public sealed class PdfOptimizationResult : System.IEquatable<Excise.Assembly.PdfOptimizationResult>
     {
         public PdfOptimizationResult() { }
         public int ImagesDownsampled { get; init; }
         public System.Collections.Generic.IReadOnlyDictionary<string, int> ImagesSkipped { get; init; }
         public long OutputSizeBytes { get; init; }
-        public Excise.Core.Writing.PdfOptimizationPreset Preset { get; init; }
+        public Excise.Assembly.PdfOptimizationPreset Preset { get; init; }
         public int PrivateDataEntriesRemoved { get; init; }
         public int StreamsDeduplicated { get; init; }
         public int StreamsRecompressed { get; init; }
         public int ThumbnailsRemoved { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> Warnings { get; init; }
+    }
+    public enum SplitDocumentMode
+    {
+        Every = 0,
+        Single = 1,
+        Bookmarks = 2,
+        Boundaries = 3,
+    }
+    public sealed class SplitDocumentResult : System.IEquatable<Excise.Assembly.SplitDocumentResult>
+    {
+        public SplitDocumentResult(System.Collections.Generic.IReadOnlyList<string> WrittenPaths, System.Collections.Generic.IReadOnlyList<string> DroppedCatalogEntries, bool EncryptionPreserved) { }
+        public System.Collections.Generic.IReadOnlyList<string> DroppedCatalogEntries { get; init; }
+        public bool EncryptionPreserved { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> WrittenPaths { get; init; }
+    }
+    public sealed class SplitDocumentSpecification : System.IEquatable<Excise.Assembly.SplitDocumentSpecification>
+    {
+        public SplitDocumentSpecification(Excise.Assembly.SplitDocumentMode Mode, int PagesPerChunk = 1, System.Collections.Generic.IReadOnlyList<int>? Boundaries = null) { }
+        public System.Collections.Generic.IReadOnlyList<int>? Boundaries { get; init; }
+        public Excise.Assembly.SplitDocumentMode Mode { get; init; }
+        public int PagesPerChunk { get; init; }
     }
 }

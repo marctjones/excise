@@ -1,7 +1,7 @@
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
-/// How <see cref="TextSelectionEngine.JoinText(System.Collections.Generic.IReadOnlyList{Excise.Core.Graphics.Letter}, WhitespaceMode)"/>
+/// How <see cref="TextSelectionEngine.JoinText(System.Collections.Generic.IReadOnlyList{Excise.Content.Text.Letter}, WhitespaceMode)"/>
 /// turns a run of selected glyphs into copied plain text — specifically what
 /// whitespace it inserts between lines. Word spacing (the space between glyphs
 /// on the same line) is identical in every mode; only the treatment of the

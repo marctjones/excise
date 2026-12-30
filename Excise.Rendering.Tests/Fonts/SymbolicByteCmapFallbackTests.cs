@@ -1,5 +1,6 @@
 using Excise.Rendering.Fonts;
-using Excise.Core.Graphics;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
@@ -7,8 +8,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
 using Excise.Rendering;
 using Excise.ReferenceTools;
 using SkiaSharp;
@@ -27,7 +26,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// rendered blank — even though the font's own (3,0)/(1,0) table maps every one
 /// of those codes to a real, outline-bearing glyph.
 ///
-/// The fix reuses <c>Excise.Core.Fonts.TrueTypeFontFile.GidForSymbolByte</c> —
+/// The fix reuses <c>Excise.Fonts.TrueTypeFontFile.GidForSymbolByte</c> —
 /// already implementing ISO 32000-2 §9.6.6.4's symbolic-TrueType lookup order
 /// ((3,0) at 0xF000|code, then bare code, then (1,0) bare code) for the
 /// extraction path (#791) — as a second byte→GID source in

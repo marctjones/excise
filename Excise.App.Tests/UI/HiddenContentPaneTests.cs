@@ -10,8 +10,8 @@ using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Document;
-using Excise.Core.HiddenContent;
-using Excise.Core.Primitives;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 

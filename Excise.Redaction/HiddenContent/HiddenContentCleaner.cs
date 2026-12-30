@@ -1,9 +1,9 @@
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Redaction;
-using Excise.Core.Xfa;
+using Excise.HiddenContent;
+using Excise.Objects.Encryption;
+using Excise.Xfa;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.Redaction.HiddenContent;
 
 /// <summary>One chosen kind of hidden content: how many findings there were, and how many the cleaned copy still has.</summary>
 internal readonly record struct HiddenContentRemoval(HiddenContentChoice Choice, int Found, int Left);
@@ -46,7 +46,7 @@ internal static class HiddenContentCleaner
         using var copy = PdfDocument.Open(document);
         var notRemoved = new List<CarrierResult>();
         // First, or the details below would take a certification out without a count.
-        var signaturesRemoved = Signatures.VoidedSignatures.Remove(copy, keepsBoxes: true, notRemoved);
+        var signaturesRemoved = Excise.Redaction.VoidedSignatures.Remove(copy, keepsBoxes: true, notRemoved);
         new Cleaning(copy, before, choices, notRemoved).Run(new Part(progress, 1), cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var bytes = copy.SaveToBytes();

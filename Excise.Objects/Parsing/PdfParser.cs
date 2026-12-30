@@ -1,7 +1,7 @@
 using System.Globalization;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Parsing;
+namespace Excise.Objects.Parsing;
 
 /// <summary>
 /// Parser for PDF objects.

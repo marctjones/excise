@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Redaction.Recovery;
-using Excise.ReferenceTools;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Leaks;

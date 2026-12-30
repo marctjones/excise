@@ -1,7 +1,8 @@
 using System.Xml.Linq;
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Adds or removes instances of a repeating subform of a laid-out dynamic form

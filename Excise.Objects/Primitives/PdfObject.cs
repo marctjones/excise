@@ -1,4 +1,4 @@
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// Base class for all PDF objects.

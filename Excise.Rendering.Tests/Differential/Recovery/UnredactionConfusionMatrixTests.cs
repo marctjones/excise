@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
+using Excise.Unredact;
 using Xunit;
 using static Excise.Rendering.Tests.Differential.UnredactionConfusionMatrix;
 

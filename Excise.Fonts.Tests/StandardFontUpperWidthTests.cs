@@ -1,8 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.Fonts;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// #1106 — <see cref="StandardFontMetrics"/> now resolves advance widths for

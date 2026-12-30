@@ -7,6 +7,7 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using Excise.App.Models;
 
 namespace Excise.App.Tests.UI;
 

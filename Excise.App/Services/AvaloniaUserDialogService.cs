@@ -5,7 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Excise.App.Controls;
 using Excise.App.Services.Host;
-using Excise.Core.Xfa;
+using Excise.Xfa;
 using Microsoft.Extensions.Logging;
 using System.Threading.Tasks;
 

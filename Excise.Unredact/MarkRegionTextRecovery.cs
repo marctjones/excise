@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.HiddenContent;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// #1606/#1592 — text still sitting inside a redaction MARK, found by reading
@@ -67,7 +68,7 @@ internal static class MarkRegionTextRecovery
                      .GroupBy(m => m.PageNumber))
         {
             beforePage?.Invoke(byPage.Key);
-            IReadOnlyList<Graphics.Letter> letters;
+            IReadOnlyList<Excise.Content.Text.Letter> letters;
             try { letters = document.GetPage(byPage.Key).Letters; }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadable.Add(byPage.Key); continue; }
             if (letters.Count == 0) continue;

@@ -12,7 +12,7 @@ using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.ReferenceTools;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
@@ -505,7 +505,7 @@ public class StickyNotePopupWorkflowTests
         popup.IsOpen.Should().BeTrue();
 
         var parentRef = popup.RawDictionary.GetOptional("Parent");
-        (reopened.Resolve(parentRef!) as Excise.Core.Primitives.PdfDictionary)
+        (reopened.Resolve(parentRef!) as Excise.Objects.Primitives.PdfDictionary)
             .Should().BeSameAs(note.RawDictionary,
                 "/Parent must resolve back to the SAME reloaded /Text dictionary");
 

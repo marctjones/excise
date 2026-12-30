@@ -1,8 +1,9 @@
 using System.Globalization;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
+using Excise.Objects.Localization;
 
-namespace Excise.Core.Operations;
+namespace Excise.Assembly;
 
 /// <summary>How <see cref="PdfDocumentAssembly.Split"/> groups pages into output files.</summary>
 public enum SplitDocumentMode

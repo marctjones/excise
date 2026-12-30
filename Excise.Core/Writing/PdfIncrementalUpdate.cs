@@ -2,10 +2,12 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Filters;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Core.Localization;
+using Excise.Objects.Encryption;
+using Excise.Objects.Filters;
+using Excise.Objects.IO;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Writing;
 

@@ -2,12 +2,11 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Filters;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Parsing;
+namespace Excise.Objects.Tests.Parsing;
 
 /// <summary>
 /// In-memory coverage for StreamDecompressor's filters and predictors (#350/#351)

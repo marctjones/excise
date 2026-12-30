@@ -1,13 +1,12 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #2655-#2662: places a redaction left something in the saved file and reported success.

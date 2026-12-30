@@ -78,7 +78,8 @@ unless Marc asks for the full run. The tag is the one package build.
 ## Design decisions
 
 - **Libraries are split by purpose.** `Excise.Redaction` and `Excise.Unredact` never refer to each other, and only
-  `Excise.Safety` refers to `Excise.Redaction`. Files keep the namespaces they had in `Excise.Core`.
+  `Excise.Safety` refers to `Excise.Redaction`. A namespace is the project's name
+  and the folder, such as `Excise.Content.Text`.
 - **Redaction removes content.** Glyphs, graphics and images leave the file, and the black box is only
   drawn on top. Anything the engine cannot remove is reported.
 - **Redaction can only remove text that extraction can read,** so a change to extraction changes redaction.

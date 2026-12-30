@@ -1,10 +1,11 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
+using Excise.Fonts;
 using Excise.TestSupport;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// A non-embedded simple font that is not one of the standard 14 and has no

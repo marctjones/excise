@@ -8,9 +8,9 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 
 namespace Excise.Avalonia.Controls;
 
@@ -181,7 +181,7 @@ internal sealed class ViewerSelectionPointer
             return _mapping.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY) &&
                    IsOverText(pageNumber, pdfX, pdfY, cachedLettersOnly);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return false;
         }

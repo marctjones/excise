@@ -4,8 +4,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
-using Excise.Core.IO;
-using Excise.Core.Primitives;
+using Excise.Objects.IO;
+using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;
@@ -52,7 +52,7 @@ internal sealed class SignedFileContentActions(
         {
             return await signatures.CheckSignedFileAsync(signedPath, content, CancellationToken.None);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "The signature check of {Path} failed", signedPath);
             return new SignatureReport([new() { StatusMessage = ex.Message }]);

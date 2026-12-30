@@ -2,10 +2,9 @@ using System;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using AwesomeAssertions;
-using Excise.Core.Signatures;
 using Xunit;
 
-namespace Excise.Core.Tests.Signatures;
+namespace Excise.Signatures.Tests;
 
 /// <summary>What a certificate was issued for decides whether it can confirm a signer (#2713).</summary>
 public class SigningPurposeTests

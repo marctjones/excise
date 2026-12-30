@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Excise.Core.IO;
+using Excise.Objects.IO;
 using Excise.Rendering.Verification;
 
 namespace Excise.RenderTools;

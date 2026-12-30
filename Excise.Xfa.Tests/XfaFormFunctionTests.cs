@@ -1,9 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
-using static Excise.Core.Tests.Xfa.XfaJavaScriptTests;
+using static Excise.Xfa.Tests.XfaJavaScriptTests;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2878: loops, and the functions and variables a form keeps in its <c>variables</c>, for all its scripts.</summary>
 public class XfaFormFunctionTests

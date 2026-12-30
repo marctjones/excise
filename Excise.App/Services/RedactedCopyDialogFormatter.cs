@@ -1,4 +1,4 @@
-using Excise.Core.Redaction;
+using Excise.Redaction;
 
 namespace Excise.App.Services;
 

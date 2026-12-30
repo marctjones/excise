@@ -4,7 +4,7 @@ using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;
@@ -103,7 +103,7 @@ internal sealed class TextCopyActions
                 ? new CopiedText(formatted.Text, formatted)
                 : new CopiedText(selectedText, null);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Could not read the selection's formatting; copying plain text only");
             return new CopiedText(selectedText, null);

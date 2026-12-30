@@ -1,8 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.Automation;
 using Xunit;
 
-namespace Excise.Core.Tests.Automation;
+namespace Excise.Commands.Tests;
 
 public class PdfCommandRegistryTests
 {

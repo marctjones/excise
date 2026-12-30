@@ -1,8 +1,9 @@
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Authoring;
+namespace Excise.Authoring;
 
 /// <summary>
 /// A friendly, high-level API for authoring PDFs from structured content
@@ -47,8 +48,8 @@ public sealed class PdfDocumentBuilder
     private double _cursorY;          // PDF coords (bottom-left origin), top of next block
     private int _autoFieldSeq;
     private PdfFont? _defaultFont;    // embedded font applied to text blocks (#398)
-    private Tagging.StructureTreeBuilder? _tagging;                  // tagged-PDF tree (#275)
-    private Tagging.StructureTreeBuilder.StructElem? _openElem;      // currently-open tagged block
+    private Excise.Authoring.Tagging.StructureTreeBuilder? _tagging;                  // tagged-PDF tree (#275)
+    private Excise.Authoring.Tagging.StructureTreeBuilder.StructElem? _openElem;      // currently-open tagged block
     private string? _openTag;
 
     private PdfDocumentBuilder(PageSize pageSize, PageMargins margins)
@@ -87,7 +88,7 @@ public sealed class PdfDocumentBuilder
     {
         if (_tagging == null)
         {
-            _tagging = new Tagging.StructureTreeBuilder(_document);
+            _tagging = new Excise.Authoring.Tagging.StructureTreeBuilder(_document);
             _document.RegisterPreSaveAction(() => _tagging!.Write());
         }
         return this;
@@ -131,7 +132,7 @@ public sealed class PdfDocumentBuilder
         _ => "H4"
     };
 
-    private void BeginTag(string structType, Tagging.StructureTreeBuilder.StructElem? parent = null)
+    private void BeginTag(string structType, Excise.Authoring.Tagging.StructureTreeBuilder.StructElem? parent = null)
     {
         if (_tagging == null) return;
         _openTag = structType;
@@ -158,7 +159,7 @@ public sealed class PdfDocumentBuilder
     /// When tagging, add a Form structure element referencing the field's widget
     /// annotation (/OBJR) so the control appears in the accessibility tree (#407).
     /// </summary>
-    private void TagFormField(Document.PdfField field, Tagging.StructureTreeBuilder.StructElem? parent = null)
+    private void TagFormField(Excise.Core.Document.PdfField field, Excise.Authoring.Tagging.StructureTreeBuilder.StructElem? parent = null)
     {
         if (_tagging == null) return;
         // PDF/UA 7.18.3: a page with annotations must declare /Tabs = /S.
@@ -586,7 +587,7 @@ public sealed class PdfDocumentBuilder
         FillableTableRow row,
         IReadOnlyList<string> columnHeaders,
         double[] weights,
-        Tagging.StructureTreeBuilder.StructElem? tableElem)
+        Excise.Authoring.Tagging.StructureTreeBuilder.StructElem? tableElem)
     {
         EnsurePage();
 
@@ -828,7 +829,7 @@ public sealed class PdfDocumentBuilder
         double cellPadding,
         double spaceAfter,
         bool gridLines = false,
-        Tagging.StructureTreeBuilder.StructElem? rowParent = null,
+        Excise.Authoring.Tagging.StructureTreeBuilder.StructElem? rowParent = null,
         string cellStructType = "TD")
     {
         EnsurePage();
@@ -856,7 +857,7 @@ public sealed class PdfDocumentBuilder
         double HeightOf(int lines) => lines * lineHeight + 2 * cellPadding;
 
         // Per-cell marked content tied to a TD/TH element (tables only).
-        var cellElems = new Tagging.StructureTreeBuilder.StructElem?[cols];
+        var cellElems = new Excise.Authoring.Tagging.StructureTreeBuilder.StructElem?[cols];
         if (_tagging != null && rowParent != null)
         {
             for (int c = 0; c < cols; c++)

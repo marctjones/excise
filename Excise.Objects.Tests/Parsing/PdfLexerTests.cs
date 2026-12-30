@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Parsing;
+using Excise.Objects.Parsing;
 using System.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Parsing;
+namespace Excise.Objects.Tests.Parsing;
 
 public class PdfLexerTests
 {

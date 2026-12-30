@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Something to draw, at a page position (top-left origin, points).

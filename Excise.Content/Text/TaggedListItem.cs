@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>A list item that text on a page belongs to.</summary>
 /// <param name="Level">Its nesting, from 0.</param>

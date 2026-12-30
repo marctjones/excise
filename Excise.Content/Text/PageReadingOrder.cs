@@ -1,9 +1,9 @@
-using Excise.Core.Graphics;
+using Excise.Objects.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Reading order of a page's letters: simple geometric order, column-aware
@@ -22,7 +22,7 @@ internal static class PageReadingOrder
     private static readonly List<double> EmptyBoundaries = new();
 
     /// <summary>
-    /// Letters are returned by Excise.Core.Text in glyph-emit order. To
+    /// Letters are returned by Excise.Content.Text in glyph-emit order. To
     /// produce a meaningful selection range we re-sort into reading order.
     /// Uses the <see cref="ReadingOrderStrategy.ColumnAware"/> strategy — the
     /// highest-quality copy default (#774). Overload kept parameterless so

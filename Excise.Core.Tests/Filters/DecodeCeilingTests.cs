@@ -1,14 +1,14 @@
 using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Filters;
-using Excise.Core.Filters.Ccitt;
-using Excise.Core.Filters.Jbig2;
-using Excise.Core.Filters.Jpx;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Filters;
+using Excise.Objects.Filters.Ccitt;
+using Excise.Objects.Filters.Jbig2;
+using Excise.Objects.Filters.Jpx;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Filters;

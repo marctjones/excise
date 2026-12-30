@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Excise.Cli.Commands;
-using Excise.Core.Automation;
+using Excise.Commands;
 
 namespace Excise.Cli;
 

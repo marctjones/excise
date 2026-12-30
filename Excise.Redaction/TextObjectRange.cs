@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using Excise.Core.Content;
+using Excise.Content;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// A text object of a content stream, as a closed index range of its operators: a <c>BT…ET</c>

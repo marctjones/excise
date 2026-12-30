@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Removes signature dictionaries, /Perms references and the /DSS store after a flatten (#1861),
@@ -16,7 +16,7 @@ internal static class SignatureDictionaryRemover
     internal static RedactedFeatureRemoval? RemoveVoidedSignatures(
         PdfDocument document, RedactionOptions options, ICollection<CarrierResult> refusals) =>
         options.RemoveVoidedCertification && !options.FlattenInteractiveContent
-        && Excise.Core.Signatures.VoidedSignatures.Remove(document, keepsBoxes: true, refusals) is > 0 and var count
+        && Excise.Redaction.VoidedSignatures.Remove(document, keepsBoxes: true, refusals) is > 0 and var count
             ? new RedactedFeatureRemoval("certificate signature(s)", count,
                 "they do not match a redacted copy; the original keeps them")
             : null;

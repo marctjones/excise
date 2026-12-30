@@ -18,7 +18,7 @@ namespace Excise.App.Services;
 /// <remarks>
 /// A recoverable exception on the UI thread is marked handled and the user is told, so the
 /// open documents can still be saved. Out-of-memory, a stack guard and the other
-/// <see cref="Excise.Core.ExceptionPolicy"/> non-recoverable exceptions still end the
+/// <see cref="Excise.Objects.ExceptionPolicy"/> non-recoverable exceptions still end the
 /// process, after the report is written. ReactiveUI's default handler rethrows a command's
 /// unobserved exception on the UI thread, so it arrives here too.
 /// </remarks>
@@ -64,7 +64,7 @@ internal sealed class CrashReporter
     internal bool HandleUiException(Exception ex)
     {
         var report = Report(ex, "UI thread");
-        if (!Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        if (!Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             return false;
 
         var where = report is null ? Strings.TheDetailsAreInTheLog : UiText.Format(Strings.AReportWasSavedTo, report);

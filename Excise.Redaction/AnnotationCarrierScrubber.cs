@@ -1,7 +1,8 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Term-scrubs annotation contents, subjects, overlay text, rich text and Preview copies.</summary>
 internal static class AnnotationCarrierScrubber

@@ -2,7 +2,7 @@ using System;
 using System.Reactive;
 using System.Security.Cryptography.X509Certificates;
 using Excise.App.Services;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

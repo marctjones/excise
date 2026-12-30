@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Counts and, under RemoveWhole, drops structure-tree /Alt and /ActualText with no content link (#1586).
@@ -77,11 +77,11 @@ internal static class UnlinkedAlternateText
     internal static (int Refused, int Removed) ResolveUnlinkedAlternateText(
         PdfDocument document, RedactionOptions options)
     {
-        if ((options.Carriers & Excise.Core.Redaction.RedactionCarriers.StructTree) == 0) return (0, 0);
+        if ((options.Carriers & Excise.Redaction.RedactionCarriers.StructTree) == 0) return (0, 0);
         var count = CountUnlinkedAlternateText(document);
         if (count == 0) return (0, 0);
-        if (options.CarrierPolicy.ModeFor(Excise.Core.Redaction.RedactionCarriers.StructTree)
-            != Excise.Core.Redaction.CarrierScrubMode.RemoveWhole)
+        if (options.CarrierPolicy.ModeFor(Excise.Redaction.RedactionCarriers.StructTree)
+            != Excise.Redaction.CarrierScrubMode.RemoveWhole)
         {
             return (count, 0);
         }

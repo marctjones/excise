@@ -1,14 +1,13 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2668: text a form sets narrower, and labels narrowed to fit their box, on shapes taken from IRS Form 941.</summary>
 public class XfaNarrowTextTests

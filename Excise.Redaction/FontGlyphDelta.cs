@@ -1,6 +1,7 @@
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Codes a font drew before the redaction and draws nowhere after, and that

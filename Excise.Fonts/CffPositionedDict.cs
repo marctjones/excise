@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// A DICT of a CFF font with the place of every operand in the font, for changing it (Technical Note #5176 §4).

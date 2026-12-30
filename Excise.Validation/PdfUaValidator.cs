@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Validation;
+namespace Excise.Validation;
 
 /// <summary>
 /// A bounded, honest PDF/UA-1 (ISO 14289-1) conformance <b>checker</b> — it

@@ -1,8 +1,8 @@
 using System.Text;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// Resolves a character code (and, under a registered encoding CMap, its CID)
@@ -262,7 +262,7 @@ internal sealed class GlyphUnicodeDecoder
         {
             damaged = true;
             data = stream.Filters is ["FlateDecode" or "Fl"] && stream.DecodeParams.Count == 0
-                ? Filters.FlateFilterDecoder.DecodeUntilDamage(stream.EncodedData, MaxDamagedToUnicodeBytes)
+                ? Excise.Objects.Filters.FlateFilterDecoder.DecodeUntilDamage(stream.EncodedData, MaxDamagedToUnicodeBytes)
                 : null;
             if (data is not { Length: > 0 }) return null;
         }

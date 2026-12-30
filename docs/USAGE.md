@@ -223,13 +223,13 @@ Excise never runs a script in such a file, opens an address in it or sends anyth
 
 ## Authoring PDFs from scratch (high-level)
 
-`Excise.Core.Authoring.PdfDocumentBuilder` is a friendly, flow-layout writer that
+`Excise.Authoring.PdfDocumentBuilder` is a friendly, flow-layout writer that
 handles word-wrap, pagination, and field placement so you never touch raw
 coordinates. It sits on top of the low-level `PdfGraphics` / `AcroFormAuthoring`
 API (drop down to those any time via `.Custom(...)` or `.Build()`).
 
 ```csharp
-using Excise.Core.Authoring;
+using Excise.Authoring;
 
 byte[] pdf = PdfDocumentBuilder.Create()           // US Letter, 1-inch margins
     .Heading("Membership Application")
@@ -257,7 +257,7 @@ alignment); page size/margins via `PageSize` and `PageMargins`. See issue #383.
 
 `Tools → Audit → Reveal Hidden Text` finds text that's been visually hidden by overlays:
 
-- **Yellow boxes** — structural detections from `Excise.Core.Redaction.HiddenTextDetector` (text covered by later filled rectangles, the classic bad-redaction pattern)
+- **Yellow boxes** — structural detections from `Excise.HiddenContent.HiddenTextDetector` (text covered by later filled rectangles, the classic bad-redaction pattern)
 
 Text inside images (a scanned page, a screenshot) is not checked: excise has no OCR (#2413).
 

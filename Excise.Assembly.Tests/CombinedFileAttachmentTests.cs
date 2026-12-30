@@ -1,11 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Operations;
+namespace Excise.Assembly.Tests;
 
 /// <summary>
 /// #2755: a combined file has the attachments of every file it was made of. Files made of some of the pages

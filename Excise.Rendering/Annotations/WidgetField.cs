@@ -1,5 +1,5 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Rendering.Annotations;
 

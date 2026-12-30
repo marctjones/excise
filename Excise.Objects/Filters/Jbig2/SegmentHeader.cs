@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Excise.Core.Filters.Jbig2;
+namespace Excise.Objects.Filters.Jbig2;
 
 /// <summary>
 /// JBIG2 segment header as defined in ISO 14492 Section 7.2.2.

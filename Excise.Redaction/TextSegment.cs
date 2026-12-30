@@ -1,7 +1,7 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Content.Text.Search;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Represents a segment of text that should be kept or removed during redaction.

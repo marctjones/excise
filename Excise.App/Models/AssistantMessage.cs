@@ -1,4 +1,4 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using ReactiveUI;
 
 namespace Excise.App.Models;

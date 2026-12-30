@@ -1,11 +1,9 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Content.Operators;
+namespace Excise.Content.Tests.Operators;
 
 /// <summary>
 /// Dedicated coverage for operators that were previously parsed but untested

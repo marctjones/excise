@@ -6,11 +6,10 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
 using AwesomeAssertions;
-using Excise.Core.Signatures;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Signatures;
+namespace Excise.Signatures.Tests;
 
 /// <summary>A signed <c>.p7m</c> file: taking the document out of it, and checking the signatures around it.</summary>
 public sealed class SignedEnvelopeTests : IDisposable

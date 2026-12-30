@@ -1,8 +1,9 @@
 using Org.BouncyCastle.Cms;
 using Excise.Core.Document;
-using Excise.Core.IO;
-using Excise.Core.Primitives;
+using Excise.Core.Document.Signing;
 using Excise.Core.Writing;
+using Excise.Objects.IO;
+using Excise.Objects.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -13,7 +14,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>
 /// Options controlling how a signature is applied by

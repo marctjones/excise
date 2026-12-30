@@ -1,10 +1,10 @@
-using Excise.Core.Primitives;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services.Host;
 using Excise.App.Models;
-using Excise.Core.Document;
 using Excise.App.Services;
-using Excise.Core.Text;
 using ReactiveUI;
 using System;
 using System.Collections.ObjectModel;

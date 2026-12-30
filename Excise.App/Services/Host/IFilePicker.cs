@@ -43,7 +43,7 @@ internal static class FilePickerFilters
 
     /// <summary>What File &gt; Open takes: those, signed files with one of them inside, and comments or form data that open with their PDF.</summary>
     internal static FilePickerFilter Openable { get; } =
-        new(Strings.AllSupportedFiles, [.. PagesFromFiles.Patterns, "*" + Excise.Core.Signatures.SignedEnvelope.Extension, "*.fdf", "*.xfdf"]);
+        new(Strings.AllSupportedFiles, [.. PagesFromFiles.Patterns, "*" + Excise.Signatures.SignedEnvelope.Extension, "*.fdf", "*.xfdf"]);
 
     /// <summary>Comments or form data without their PDF.</summary>
     internal static FilePickerFilter FormsData { get; } =

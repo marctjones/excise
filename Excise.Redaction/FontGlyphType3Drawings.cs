@@ -1,8 +1,8 @@
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// #2944: a Type3 glyph procedure can draw a picture, a form or text in another font, which all live outside it. When

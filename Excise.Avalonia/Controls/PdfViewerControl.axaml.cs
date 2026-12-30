@@ -16,11 +16,10 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Excise.Authoring.Editing;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 using Excise.Rendering;
 using Excise.Avalonia.Imaging;
 using SkiaSharp;
@@ -152,7 +151,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// How copied text is whitespaced between lines — paragraph/list-aware
     /// <see cref="WhitespaceMode.Smart"/> (default) or the older
     /// line-faithful mode. Independent of reading order: this only affects the
-    /// separators <see cref="TextSelectionEngine.JoinText(System.Collections.Generic.IReadOnlyList{Excise.Core.Graphics.Letter}, WhitespaceMode)"/>
+    /// separators <see cref="TextSelectionEngine.JoinText(System.Collections.Generic.IReadOnlyList{Excise.Content.Text.Letter}, WhitespaceMode)"/>
     /// inserts, so changing it needs no re-sort — only the accessible-text cache
     /// is dropped.
     /// </summary>

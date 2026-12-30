@@ -11,6 +11,9 @@ using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Xunit;
+using Excise.App.Models;
+using Excise.App.ViewModels;
+using Excise.Avalonia.Controls;
 
 namespace Excise.App.Tests.UI;
 

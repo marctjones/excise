@@ -1,4 +1,4 @@
-namespace Excise.Core.Signatures
+namespace Excise.Signatures
 {
     public sealed class SignatureApplicationOptions
     {
@@ -16,20 +16,20 @@ namespace Excise.Core.Signatures
     public class SignatureApplicationService
     {
         public SignatureApplicationService(System.Action<string>? diagnostics = null) { }
-        public byte[] SignDocument(Excise.Core.Document.PdfDocument document, System.Security.Cryptography.X509Certificates.X509Certificate2 certificate, Excise.Core.Signatures.SignatureApplicationOptions? options = null) { }
-        public void SignFile(string inputPath, string outputPath, System.Security.Cryptography.X509Certificates.X509Certificate2 certificate, Excise.Core.Signatures.SignatureApplicationOptions? options = null) { }
+        public byte[] SignDocument(Excise.Core.Document.PdfDocument document, System.Security.Cryptography.X509Certificates.X509Certificate2 certificate, Excise.Signatures.SignatureApplicationOptions? options = null) { }
+        public void SignFile(string inputPath, string outputPath, System.Security.Cryptography.X509Certificates.X509Certificate2 certificate, Excise.Signatures.SignatureApplicationOptions? options = null) { }
     }
     public class SignatureTrustEvaluator
     {
         public SignatureTrustEvaluator() { }
         public SignatureTrustEvaluator(System.Collections.Generic.IReadOnlyList<System.Security.Cryptography.X509Certificates.X509Certificate2> customTrustAnchors) { }
-        public virtual Excise.Core.Signatures.SignatureTrustResult Evaluate(byte[] signerCertificate, System.Collections.Generic.IReadOnlyList<byte[]> candidateChainCertificates) { }
+        public virtual Excise.Signatures.SignatureTrustResult Evaluate(byte[] signerCertificate, System.Collections.Generic.IReadOnlyList<byte[]> candidateChainCertificates) { }
     }
     public sealed class SignatureTrustResult
     {
         public SignatureTrustResult() { }
         public string Details { get; init; }
-        public Excise.Core.Signatures.SignatureTrustStatus Status { get; init; }
+        public Excise.Signatures.SignatureTrustStatus Status { get; init; }
     }
     public enum SignatureTrustStatus
     {
@@ -50,16 +50,16 @@ namespace Excise.Core.Signatures
         public string SignatureName { get; }
         public string SignedBy { get; }
         public System.DateTime SigningTime { get; }
-        public Excise.Core.Signatures.SignatureVerificationState State { get; }
+        public Excise.Signatures.SignatureVerificationState State { get; }
         public string StatusMessage { get; }
         public string TrustDetails { get; }
-        public Excise.Core.Signatures.SignatureTrustStatus TrustStatus { get; }
+        public Excise.Signatures.SignatureTrustStatus TrustStatus { get; }
         public int UnsignedTrailingContentBytes { get; }
     }
     public class SignatureVerificationService
     {
-        public SignatureVerificationService(System.Action<string>? diagnostics = null, Excise.Core.Signatures.SignatureTrustEvaluator? trustEvaluator = null) { }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Signatures.SignatureVerificationResult> VerifySignatures(string pdfPath) { }
+        public SignatureVerificationService(System.Action<string>? diagnostics = null, Excise.Signatures.SignatureTrustEvaluator? trustEvaluator = null) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Signatures.SignatureVerificationResult> VerifySignatures(string pdfPath) { }
     }
     public enum SignatureVerificationState
     {

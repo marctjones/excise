@@ -6,13 +6,15 @@ author annotations (text markup, shapes, stamps, ink and vertex paths — 15 typ
 subtypes). Cross-platform,
 trim/AOT-friendlier, MIT-licensed.
 
-This is the document layer. Up to version 3.53.0 this package also held what is now in packages of its own, with the
-same type names and namespaces: `Excise.Redaction` (`page.RedactArea`, `doc.RedactText`), `Excise.Authoring`
+This is the document layer. Up to version 3.53.0 this package also held what is now in packages of its own: `Excise.Redaction` (`page.RedactArea`, `doc.RedactText`), `Excise.Authoring`
 (`PdfDocumentBuilder`), `Excise.Assembly` (merge, split, shrink), `Excise.Signatures`, `Excise.Interchange`,
 `Excise.Validation`, `Excise.HiddenContent`, `Excise.Unredact`, `Excise.Safety` and `Excise.Commands`.
 
 Up to version 3.54.0 it also held XFA forms. To fill them in, add `Excise.Xfa` and call `XfaForms.Enable()` once when
 your program starts. Without it, setting a field of an XFA form throws.
+
+Since version 3.56.0 a namespace starts with the name of its package, so `Excise.Core.Redaction` is now
+`Excise.Redaction`. The changelog lists the old and new names.
 
 For rendering to bitmaps see
 [`Excise.Rendering`](https://www.nuget.org/packages/Excise.Rendering); for an Avalonia viewer
@@ -28,12 +30,13 @@ dotnet add package Excise.Core
 
 ```csharp
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 
 using var doc = PdfDocument.Open("sample.pdf");
 int pages = doc.PageCount;
 var page = doc.GetPage(1);
 
-foreach (var letter in page.Letters ?? Enumerable.Empty<Excise.Core.Graphics.Letter>())
+foreach (var letter in page.Letters ?? Enumerable.Empty<Excise.Content.Text.Letter>())
     Console.Write(letter.Value);
 
 foreach (var link in page.GetLinks())   { /* internal-document links */ }

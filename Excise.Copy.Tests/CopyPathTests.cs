@@ -1,6 +1,6 @@
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
 
 namespace Excise.Copy.Tests;
 
@@ -70,8 +70,8 @@ public class CopyPathTests
         text.Should().Contain("Left line 1").And.Contain("Right line 8");
     }
 
-    private static Excise.Core.Graphics.Letter LetterAt(
-        IReadOnlyList<Excise.Core.Graphics.Letter> reading, string word, bool last)
+    private static Excise.Content.Text.Letter LetterAt(
+        IReadOnlyList<Excise.Content.Text.Letter> reading, string word, bool last)
     {
         var joined = string.Concat(reading.Select(l => l.Value));
         var at = joined.IndexOf(word, StringComparison.Ordinal);

@@ -1,4 +1,4 @@
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>What the Hidden Content panel offers to remove, one checkbox each (#2688).</summary>
 internal enum HiddenContentChoice

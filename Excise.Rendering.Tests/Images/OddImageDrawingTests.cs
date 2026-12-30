@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Filters;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
@@ -94,7 +95,7 @@ public class OddImageDrawingTests
         using var document = PdfDocument.Open(pdf.Build());
         using var saved = PdfDocument.Open(document.SaveToBytes());
         saved.GetPage(1).Dictionary.ResolveDictionary(saved, "Resources")!.ResolveDictionary(saved, "XObject")!
-            .GetOptional("X").Should().BeOfType<Excise.Core.Primitives.PdfReference>();
+            .GetOptional("X").Should().BeOfType<Excise.Objects.Primitives.PdfReference>();
         using var again = new SkiaRenderer().RenderPage(saved.GetPage(1), new RenderOptions { Dpi = 72 });
         IsDark(again, 50, 50).Should().BeTrue();
     }

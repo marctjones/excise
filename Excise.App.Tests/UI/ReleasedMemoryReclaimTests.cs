@@ -19,6 +19,7 @@ using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using Excise.Core.Document;
 
 namespace Excise.App.Tests.UI;
 

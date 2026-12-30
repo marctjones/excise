@@ -1,62 +1,12 @@
-namespace Excise.Core.Authoring
-{
-    public readonly struct PageMargins : System.IEquatable<Excise.Core.Authoring.PageMargins>
-    {
-        public PageMargins(double Left, double Top, double Right, double Bottom) { }
-        public double Bottom { get; init; }
-        public double Left { get; init; }
-        public double Right { get; init; }
-        public double Top { get; init; }
-        public static Excise.Core.Authoring.PageMargins Default { get; }
-        public static Excise.Core.Authoring.PageMargins All(double points) { }
-        public static Excise.Core.Authoring.PageMargins Symmetric(double horizontal, double vertical) { }
-    }
-    public readonly struct PageSize : System.IEquatable<Excise.Core.Authoring.PageSize>
-    {
-        public PageSize(double Width, double Height) { }
-        public double Height { get; init; }
-        public double Width { get; init; }
-        public static Excise.Core.Authoring.PageSize A3 { get; }
-        public static Excise.Core.Authoring.PageSize A4 { get; }
-        public static Excise.Core.Authoring.PageSize A5 { get; }
-        public static Excise.Core.Authoring.PageSize Legal { get; }
-        public static Excise.Core.Authoring.PageSize Letter { get; }
-        public Excise.Core.Authoring.PageSize Landscape() { }
-        public Excise.Core.Authoring.PageSize Portrait() { }
-    }
-    public enum PdfAConformance
-    {
-        PdfA2B = 0,
-        PdfA1B = 1,
-    }
-}
-namespace Excise.Core.Content
-{
-    public static class PdfFormAutoDetector
-    {
-        public static int Apply(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<Excise.Core.Content.SuggestedField> suggestions) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.SuggestedField> Scan(Excise.Core.Document.PdfDocument doc) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.SuggestedField> ScanPage(Excise.Core.Document.PdfPage page) { }
-    }
-    public sealed class SuggestedField : System.IEquatable<Excise.Core.Content.SuggestedField>
-    {
-        public SuggestedField(Excise.Core.Document.PdfFieldType FieldType, Excise.Core.Primitives.PdfRectangle Rect, int PageNumber, string SuggestedName, string Reason) { }
-        public Excise.Core.Document.PdfFieldType FieldType { get; init; }
-        public int PageNumber { get; init; }
-        public string Reason { get; init; }
-        public Excise.Core.Primitives.PdfRectangle Rect { get; init; }
-        public string SuggestedName { get; init; }
-    }
-}
 namespace Excise.Core.Document
 {
     public static class AcroFormAuthoring
     {
-        public static Excise.Core.Document.PdfField AddCheckBox(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string fieldName, bool defaultChecked = false, bool readOnly = false, string? tooltip = null) { }
-        public static Excise.Core.Document.PdfField AddChoiceField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string fieldName, System.Collections.Generic.IEnumerable<string> options, string? defaultValue = null, bool readOnly = false, string? tooltip = null, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
-        public static Excise.Core.Document.PdfField AddDateField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string fieldName, string format = "yyyy-mm-dd", string? defaultValue = null, bool required = false, string? tooltip = null, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
-        public static Excise.Core.Document.PdfField AddSignatureField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string fieldName, string? tooltip = null) { }
-        public static Excise.Core.Document.PdfField AddTextField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string fieldName, string? defaultValue = null, bool multiline = false, bool readOnly = false, bool required = false, string? tooltip = null, int? maxLength = default, bool comb = false, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
+        public static Excise.Core.Document.PdfField AddCheckBox(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string fieldName, bool defaultChecked = false, bool readOnly = false, string? tooltip = null) { }
+        public static Excise.Core.Document.PdfField AddChoiceField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string fieldName, System.Collections.Generic.IEnumerable<string> options, string? defaultValue = null, bool readOnly = false, string? tooltip = null, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
+        public static Excise.Core.Document.PdfField AddDateField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string fieldName, string format = "yyyy-mm-dd", string? defaultValue = null, bool required = false, string? tooltip = null, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
+        public static Excise.Core.Document.PdfField AddSignatureField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string fieldName, string? tooltip = null) { }
+        public static Excise.Core.Document.PdfField AddTextField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string fieldName, string? defaultValue = null, bool multiline = false, bool readOnly = false, bool required = false, string? tooltip = null, int? maxLength = default, bool comb = false, Excise.Core.Graphics.PdfFont? appearanceFont = null) { }
         public static bool DateFieldIsAutoFormatted(this Excise.Core.Document.PdfDocument document) { }
         public static bool RemoveField(this Excise.Core.Document.PdfDocument document, string fieldName) { }
         public static void SetTabOrder(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.AcroFormAuthoring.TabOrder order) { }
@@ -117,6 +67,35 @@ namespace Excise.Core.Document
         public Excise.Core.Document.PdfPage InsertBlank(int index, double widthPoints = 612, double heightPoints = 792) { }
         public void Move(int fromIndex, int toIndex) { }
         public void RemoveAt(int index) { }
+    }
+    public readonly struct PageMargins : System.IEquatable<Excise.Core.Document.PageMargins>
+    {
+        public PageMargins(double Left, double Top, double Right, double Bottom) { }
+        public double Bottom { get; init; }
+        public double Left { get; init; }
+        public double Right { get; init; }
+        public double Top { get; init; }
+        public static Excise.Core.Document.PageMargins Default { get; }
+        public static Excise.Core.Document.PageMargins All(double points) { }
+        public static Excise.Core.Document.PageMargins Symmetric(double horizontal, double vertical) { }
+    }
+    public readonly struct PageSize : System.IEquatable<Excise.Core.Document.PageSize>
+    {
+        public PageSize(double Width, double Height) { }
+        public double Height { get; init; }
+        public double Width { get; init; }
+        public static Excise.Core.Document.PageSize A3 { get; }
+        public static Excise.Core.Document.PageSize A4 { get; }
+        public static Excise.Core.Document.PageSize A5 { get; }
+        public static Excise.Core.Document.PageSize Legal { get; }
+        public static Excise.Core.Document.PageSize Letter { get; }
+        public Excise.Core.Document.PageSize Landscape() { }
+        public Excise.Core.Document.PageSize Portrait() { }
+    }
+    public enum PdfAConformance
+    {
+        PdfA2B = 0,
+        PdfA1B = 1,
     }
     public sealed class PdfAcroForm
     {
@@ -191,28 +170,28 @@ namespace Excise.Core.Document
         public System.ValueTuple<double, double, double, double>? LineEndpoints { get; }
         public System.DateTimeOffset? ModDate { get; }
         public string? Name { get; }
-        public Excise.Core.Primitives.PdfRectangle? PopupRect { get; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle>? QuadPoints { get; }
-        public Excise.Core.Primitives.PdfDictionary RawDictionary { get; }
-        public Excise.Core.Primitives.PdfRectangle Rect { get; }
+        public Excise.Objects.Primitives.PdfRectangle? PopupRect { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfRectangle>? QuadPoints { get; }
+        public Excise.Objects.Primitives.PdfDictionary RawDictionary { get; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; }
         public Excise.Core.Document.PdfAnnotationSubtype Subtype { get; }
         public string? Uri { get; }
         [System.Runtime.CompilerServices.TupleElementNames(new string?[]?[] {
                 "X",
                 "Y"})]
         public System.Collections.Generic.IReadOnlyList<System.ValueTuple<double, double>>? Vertices { get; }
-        public Excise.Core.Primitives.PdfRectangle DisplayBox(int pageRotation, double? magnification) { }
+        public Excise.Objects.Primitives.PdfRectangle DisplayBox(int pageRotation, double? magnification) { }
         public override string ToString() { }
     }
     public static class PdfAnnotationAuthoring
     {
         public static System.Collections.Generic.IReadOnlyList<string> StandardStampNames { get; }
         public static Excise.Core.Document.PdfAnnotation AddArrowAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, double x1, double y1, double x2, double y2, string? contents = null, string? author = null, double red = 0, double green = 0, double blue = 0, double lineWidth = 1, string startLineEnding = "None", string endLineEnding = "ClosedArrow") { }
-        public static Excise.Core.Document.PdfAnnotation AddCircleAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
-        public static Excise.Core.Document.PdfAnnotation AddFreeTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string text, string? author = null, double fontSize = 12, double textRed = 0, double textGreen = 0, double textBlue = 0, Excise.Core.Document.PdfFreeTextQuadding quadding = 0, double borderWidth = 0, double? backgroundRed = default, double? backgroundGreen = default, double? backgroundBlue = default) { }
-        public static Excise.Core.Document.PdfAnnotation AddHighlightAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 1, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddHighlightAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 1, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddImageStampAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, byte[] rgbPixels, int pixelWidth, int pixelHeight, string? contents = null, string? author = null, byte[]? alphaPixels = null) { }
+        public static Excise.Core.Document.PdfAnnotation AddCircleAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
+        public static Excise.Core.Document.PdfAnnotation AddFreeTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string text, string? author = null, double fontSize = 12, double textRed = 0, double textGreen = 0, double textBlue = 0, Excise.Core.Document.PdfFreeTextQuadding quadding = 0, double borderWidth = 0, double? backgroundRed = default, double? backgroundGreen = default, double? backgroundBlue = default) { }
+        public static Excise.Core.Document.PdfAnnotation AddHighlightAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 1, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddHighlightAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 1, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddImageStampAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, byte[] rgbPixels, int pixelWidth, int pixelHeight, string? contents = null, string? author = null, byte[]? alphaPixels = null) { }
         public static Excise.Core.Document.PdfAnnotation AddInkAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "X",
                 "Y"})] System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<System.ValueTuple<double, double>>> strokes, string? contents = null, string? author = null, double red = 0, double green = 0, double blue = 0, double borderWidth = 2) { }
@@ -224,18 +203,18 @@ namespace Excise.Core.Document
                 "X",
                 "Y"})] System.Collections.Generic.IReadOnlyList<System.ValueTuple<double, double>> vertices, string? contents = null, string? author = null, double red = 0, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
         public static Excise.Core.Document.PdfAnnotation AddReply(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation parent, string contents, string? author = null) { }
-        public static Excise.Core.Document.PdfAnnotation AddSquareAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
-        public static Excise.Core.Document.PdfAnnotation AddSquigglyAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddSquigglyAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddStampAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string stampName, string? contents = null, string? author = null) { }
-        public static Excise.Core.Document.PdfAnnotation AddStrikeOutAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddStrikeOutAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string contents, string? author = null, bool open = false, string iconName = "Note", Excise.Core.Primitives.PdfRectangle? popupRect = default) { }
-        public static Excise.Core.Document.PdfAnnotation AddUnderlineAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddUnderlineAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddSquareAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0, double borderWidth = 1, double? interiorRed = default, double? interiorGreen = default, double? interiorBlue = default) { }
+        public static Excise.Core.Document.PdfAnnotation AddSquigglyAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddSquigglyAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddStampAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string stampName, string? contents = null, string? author = null) { }
+        public static Excise.Core.Document.PdfAnnotation AddStrikeOutAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddStrikeOutAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string contents, string? author = null, bool open = false, string iconName = "Note", Excise.Objects.Primitives.PdfRectangle? popupRect = default) { }
+        public static Excise.Core.Document.PdfAnnotation AddUnderlineAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
+        public static Excise.Core.Document.PdfAnnotation AddUnderlineAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
         public static double FreeTextHeightToFit(string text, double width, double fontSize = 12, double borderWidth = 0) { }
-        public static Excise.Core.Document.PdfAnnotation MoveTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation existing, Excise.Core.Primitives.PdfRectangle newRect) { }
-        public static Excise.Core.Document.PdfAnnotation MoveTextAnnotationPopup(this Excise.Core.Document.PdfDocument document, Excise.Core.Document.PdfAnnotation existing, Excise.Core.Primitives.PdfRectangle newPopupRect) { }
+        public static Excise.Core.Document.PdfAnnotation MoveTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation existing, Excise.Objects.Primitives.PdfRectangle newRect) { }
+        public static Excise.Core.Document.PdfAnnotation MoveTextAnnotationPopup(this Excise.Core.Document.PdfDocument document, Excise.Core.Document.PdfAnnotation existing, Excise.Objects.Primitives.PdfRectangle newPopupRect) { }
         public static bool RemoveAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation annotation) { }
         public static bool RemoveAnnotationThread(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Document.PdfAnnotation annotation) { }
         public static void SetAnnotationColor(this Excise.Core.Document.PdfAnnotation annotation, double red, double green, double blue) { }
@@ -326,16 +305,16 @@ namespace Excise.Core.Document
         ViewerDips = 2,
         ContinuousDips = 3,
     }
-    public class PdfDocument : Excise.Core.Primitives.IPdfObjectSource, System.IDisposable
+    public class PdfDocument : Excise.Objects.Primitives.IPdfObjectSource, System.IDisposable
     {
         public System.Collections.Generic.IReadOnlyDictionary<string, Excise.Core.Document.PdfAction> AdditionalActions { get; }
         public string? Author { get; }
-        public Excise.Core.Primitives.PdfDictionary Catalog { get; }
+        public Excise.Objects.Primitives.PdfDictionary Catalog { get; }
         public string? Creator { get; }
         public System.Collections.Generic.IReadOnlyDictionary<string, Excise.Core.Document.PdfAction> DocumentJavaScriptActions { get; }
-        public Excise.Core.Encryption.PdfPermissions EffectivePermissions { get; }
+        public Excise.Objects.Encryption.PdfPermissions EffectivePermissions { get; }
         public bool HasEmbeddedFiles { get; }
-        public Excise.Core.Primitives.PdfDictionary? Info { get; }
+        public Excise.Objects.Primitives.PdfDictionary? Info { get; }
         public bool IsDecrypting { get; }
         public bool IsEncrypted { get; }
         public bool IsTaggedPdf { get; }
@@ -346,36 +325,36 @@ namespace Excise.Core.Document
         public bool OpenedWithOwnerPassword { get; }
         public int PageCount { get; }
         public Excise.Core.Document.PageCollection Pages { get; }
-        public Excise.Core.Encryption.PdfPermissions Permissions { get; }
+        public Excise.Objects.Encryption.PdfPermissions Permissions { get; }
         public string? Producer { get; }
         public string? Subject { get; }
         public string? Title { get; }
-        public Excise.Core.Primitives.PdfDictionary Trailer { get; }
+        public Excise.Objects.Primitives.PdfDictionary Trailer { get; }
         public string Version { get; }
         public void Dispose() { }
         public int FlattenAcroForm() { }
         public Excise.Core.Document.PdfAcroForm? GetAcroForm() { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfEmbeddedFile> GetEmbeddedFiles() { }
         public System.Collections.Generic.IReadOnlyDictionary<string, Excise.Core.Document.NamedDestination> GetNamedDestinations() { }
-        public Excise.Core.Primitives.PdfObject GetObject(Excise.Core.Primitives.PdfReference reference) { }
-        public Excise.Core.Primitives.PdfObject GetObject(int objectNumber) { }
+        public Excise.Objects.Primitives.PdfObject GetObject(Excise.Objects.Primitives.PdfReference reference) { }
+        public Excise.Objects.Primitives.PdfObject GetObject(int objectNumber) { }
         public Excise.Core.Document.PdfOcgConfig GetOptionalContentGroupConfig() { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfOcg> GetOptionalContentGroups() { }
         public Excise.Core.Document.PdfPage GetPage(int pageNumber) { }
         public string? GetPageLabel(int pageNumber) { }
         public System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfPage> GetPages() { }
-        public Excise.Core.Encryption.PdfEncryptionOptions? GetReEncryptionOptions(string? userPassword) { }
-        public Excise.Core.Document.PdfStructElement? GetStructureTree() { }
+        public Excise.Objects.Encryption.PdfEncryptionOptions? GetReEncryptionOptions(string? userPassword) { }
+        public Excise.Content.PdfStructElement? GetStructureTree() { }
         public byte[]? GetXmpMetadata() { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> RemoveAllAttachments() { }
-        public Excise.Core.Primitives.PdfObject Resolve(Excise.Core.Primitives.PdfObject obj) { }
-        public string ResolveStructElementText(Excise.Core.Document.PdfStructElement element) { }
+        public Excise.Objects.Primitives.PdfObject Resolve(Excise.Objects.Primitives.PdfObject obj) { }
+        public string ResolveStructElementText(Excise.Content.PdfStructElement element) { }
         public void Save(System.IO.Stream outputStream) { }
         public void Save(string path) { }
-        public void Save(System.IO.Stream outputStream, Excise.Core.Encryption.PdfEncryptionOptions? encryptionOptions) { }
-        public void Save(string path, Excise.Core.Encryption.PdfEncryptionOptions? encryptionOptions) { }
+        public void Save(System.IO.Stream outputStream, Excise.Objects.Encryption.PdfEncryptionOptions? encryptionOptions) { }
+        public void Save(string path, Excise.Objects.Encryption.PdfEncryptionOptions? encryptionOptions) { }
         public byte[] SaveToBytes() { }
-        public byte[] SaveToBytes(Excise.Core.Encryption.PdfEncryptionOptions? encryptionOptions) { }
+        public byte[] SaveToBytes(Excise.Objects.Encryption.PdfEncryptionOptions? encryptionOptions) { }
         public void ScrubEmbeddedFiles() { }
         public void ScrubInfoKeys(params string[] keys) { }
         public void ScrubMetadata(bool scrubAttachments = true) { }
@@ -401,11 +380,11 @@ namespace Excise.Core.Document
         public System.DateTimeOffset? ModDate { get; init; }
         public string Name { get; init; }
         public int? PageNumber { get; init; }
-        public Excise.Core.Primitives.PdfDictionary RawDictionary { get; init; }
+        public Excise.Objects.Primitives.PdfDictionary RawDictionary { get; init; }
     }
     public static class PdfEmbeddedFileAuthoring
     {
-        public static Excise.Core.Primitives.PdfReference AddEmbeddedFile(this Excise.Core.Document.PdfDocument document, string fileName, byte[] data, string? mimeType = null, string? description = null) { }
+        public static Excise.Objects.Primitives.PdfReference AddEmbeddedFile(this Excise.Core.Document.PdfDocument document, string fileName, byte[] data, string? mimeType = null, string? description = null) { }
     }
     public sealed class PdfField
     {
@@ -427,8 +406,8 @@ namespace Excise.Core.Document
         public System.Collections.Generic.IReadOnlyList<string>? Options { get; }
         public int? PageNumber { get; }
         public string PartialName { get; }
-        public Excise.Core.Primitives.PdfDictionary RawDictionary { get; }
-        public Excise.Core.Primitives.PdfRectangle? Rect { get; }
+        public Excise.Objects.Primitives.PdfDictionary RawDictionary { get; }
+        public Excise.Objects.Primitives.PdfRectangle? Rect { get; }
         public string? Tooltip { get; }
         public string? Value { get; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfFieldWidget> Widgets { get; }
@@ -452,10 +431,10 @@ namespace Excise.Core.Document
     }
     public sealed class PdfFieldWidget
     {
-        public PdfFieldWidget(Excise.Core.Primitives.PdfRectangle rect, int? pageNumber, string? exportValue) { }
+        public PdfFieldWidget(Excise.Objects.Primitives.PdfRectangle rect, int? pageNumber, string? exportValue) { }
         public string? ExportValue { get; }
         public int? PageNumber { get; }
-        public Excise.Core.Primitives.PdfRectangle Rect { get; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; }
     }
     public enum PdfFreeTextQuadding
     {
@@ -465,18 +444,18 @@ namespace Excise.Core.Document
     }
     public sealed class PdfLink
     {
-        public PdfLink(Excise.Core.Primitives.PdfRectangle rect, int destinationPage) { }
+        public PdfLink(Excise.Objects.Primitives.PdfRectangle rect, int destinationPage) { }
         public string? Address { get; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> Boxes { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfRectangle> Boxes { get; }
         public string? DangerousActionType { get; }
         public double? DestinationLeft { get; }
         public int DestinationPage { get; }
         public double? DestinationTop { get; }
         public Excise.Core.Document.PdfLinkKind Kind { get; }
-        public Excise.Core.Primitives.PdfRectangle Rect { get; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; }
         public string? Uri { get; }
-        public static Excise.Core.Document.PdfLink DangerousLink(Excise.Core.Primitives.PdfRectangle rect, string actionType) { }
-        public static Excise.Core.Document.PdfLink ExternalLink(Excise.Core.Primitives.PdfRectangle rect, string uri) { }
+        public static Excise.Core.Document.PdfLink DangerousLink(Excise.Objects.Primitives.PdfRectangle rect, string actionType) { }
+        public static Excise.Core.Document.PdfLink ExternalLink(Excise.Objects.Primitives.PdfRectangle rect, string uri) { }
     }
     public enum PdfLinkKind
     {
@@ -486,17 +465,17 @@ namespace Excise.Core.Document
     }
     public sealed class PdfOcg : System.IEquatable<Excise.Core.Document.PdfOcg>
     {
-        public PdfOcg(string Name, bool IsVisibleByDefault, Excise.Core.Primitives.PdfDictionary RawDictionary) { }
+        public PdfOcg(string Name, bool IsVisibleByDefault, Excise.Objects.Primitives.PdfDictionary RawDictionary) { }
         public bool IsVisibleByDefault { get; init; }
         public string Name { get; init; }
-        public Excise.Core.Primitives.PdfDictionary RawDictionary { get; init; }
+        public Excise.Objects.Primitives.PdfDictionary RawDictionary { get; init; }
     }
     public sealed class PdfOcgConfig
     {
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfOcg> AllOcgs { get; }
         public string BaseState { get; }
         public string Intent { get; }
-        public Excise.Core.Primitives.PdfObject? LayerOrder { get; }
+        public Excise.Objects.Primitives.PdfObject? LayerOrder { get; }
         public System.Collections.Generic.IReadOnlySet<string> OffByDefault { get; }
         public bool IsVisibleByDefault(string ocgName) { }
     }
@@ -509,8 +488,8 @@ namespace Excise.Core.Document
     }
     public static class PdfOutlineAuthoring
     {
-        public static Excise.Core.Primitives.PdfReference AddChildOutlineItem(this Excise.Core.Document.PdfDocument document, Excise.Core.Primitives.PdfReference parentRef, string title, int pageNumber) { }
-        public static Excise.Core.Primitives.PdfReference AddOutlineItem(this Excise.Core.Document.PdfDocument document, string title, int pageNumber) { }
+        public static Excise.Objects.Primitives.PdfReference AddChildOutlineItem(this Excise.Core.Document.PdfDocument document, Excise.Objects.Primitives.PdfReference parentRef, string title, int pageNumber) { }
+        public static Excise.Objects.Primitives.PdfReference AddOutlineItem(this Excise.Core.Document.PdfDocument document, string title, int pageNumber) { }
     }
     public sealed class PdfOutlineItem
     {
@@ -525,60 +504,60 @@ namespace Excise.Core.Document
     {
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfOutlineItem> Parse(Excise.Core.Document.PdfDocument doc) { }
     }
-    public class PdfPage : Excise.Core.Content.IPdfPageContent
+    public class PdfPage : Excise.Content.IPdfPageContent
     {
         public System.Collections.Generic.IReadOnlyDictionary<string, Excise.Core.Document.PdfAction> AdditionalActions { get; }
-        public Excise.Core.Primitives.PdfRectangle ArtBox { get; }
-        public Excise.Core.Primitives.PdfRectangle BleedBox { get; }
-        public Excise.Core.Primitives.PdfRectangle CropBox { get; set; }
-        public Excise.Core.Primitives.PdfDictionary Dictionary { get; }
+        public Excise.Objects.Primitives.PdfRectangle ArtBox { get; }
+        public Excise.Objects.Primitives.PdfRectangle BleedBox { get; }
+        public Excise.Objects.Primitives.PdfRectangle CropBox { get; set; }
+        public Excise.Objects.Primitives.PdfDictionary Dictionary { get; }
         public Excise.Core.Document.PdfDocument Document { get; }
         public double? Duration { get; }
-        public Excise.Core.Primitives.PdfRectangle EffectiveCropBox { get; }
+        public Excise.Objects.Primitives.PdfRectangle EffectiveCropBox { get; }
         public double Height { get; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> Letters { get; }
-        public Excise.Core.Primitives.PdfRectangle MediaBox { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Content.Text.Letter> Letters { get; }
+        public Excise.Objects.Primitives.PdfRectangle MediaBox { get; }
         public int PageNumber { get; }
-        public Excise.Core.Primitives.PdfDictionary? Resources { get; }
+        public Excise.Objects.Primitives.PdfDictionary? Resources { get; }
         public int Rotation { get; set; }
         public string Text { get; }
-        public Excise.Core.Primitives.PdfStream? ThumbnailStream { get; }
+        public Excise.Objects.Primitives.PdfStream? ThumbnailStream { get; }
         public Excise.Core.Document.PdfPageTransition? Transition { get; }
-        public Excise.Core.Primitives.PdfRectangle TrimBox { get; }
+        public Excise.Objects.Primitives.PdfRectangle TrimBox { get; }
         public double UserUnit { get; set; }
         public double VisualHeight { get; }
         public double VisualWidth { get; }
         public double Width { get; }
         public string AddFont(Excise.Core.Graphics.PdfFont font) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfAnnotation> GetAnnotations() { }
-        public Excise.Core.Primitives.PdfObject? GetColorSpaceObject(string name) { }
-        public Excise.Core.Content.ContentStream GetContentStream() { }
+        public Excise.Objects.Primitives.PdfObject? GetColorSpaceObject(string name) { }
+        public Excise.Content.ContentStream GetContentStream() { }
         public byte[] GetContentStreamBytes() { }
-        public Excise.Core.Primitives.PdfDictionary? GetExtGState(string name) { }
-        public Excise.Core.Primitives.PdfDictionary? GetFont(string fontName) { }
+        public Excise.Objects.Primitives.PdfDictionary? GetExtGState(string name) { }
+        public Excise.Objects.Primitives.PdfDictionary? GetFont(string fontName) { }
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Name",
                 "Font"})]
-        public System.Collections.Generic.IEnumerable<System.ValueTuple<string, Excise.Core.Primitives.PdfDictionary>> GetFonts() { }
+        public System.Collections.Generic.IEnumerable<System.ValueTuple<string, Excise.Objects.Primitives.PdfDictionary>> GetFonts() { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField> GetFormFields() { }
         public Excise.Core.Graphics.PdfGraphics GetGraphics() { }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> GetLetters(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Content.Text.Letter> GetLetters(System.Threading.CancellationToken cancellationToken = default) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfLink> GetLinks() { }
-        public Excise.Core.Primitives.PdfDictionary? GetShading(string name) { }
+        public Excise.Objects.Primitives.PdfDictionary? GetShading(string name) { }
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Text",
                 "Positions"})]
-        public System.ValueTuple<string, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle?>> GetShownTextWithPositions(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.ValueTuple<string, System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfRectangle?>> GetShownTextWithPositions(System.Threading.CancellationToken cancellationToken = default) { }
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Text",
                 "Positions"})]
-        public System.ValueTuple<string, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle?>> GetTextWithPositions(System.Threading.CancellationToken cancellationToken = default) { }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Word> GetWords() { }
-        public Excise.Core.Primitives.PdfObject? GetXObject(string name) { }
-        public Excise.Core.Primitives.PdfObject? GetXObject(string name, Excise.Core.Primitives.PdfDictionary? containingStream) { }
-        public void SetContentStream(Excise.Core.Content.ContentStream content) { }
+        public System.ValueTuple<string, System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfRectangle?>> GetTextWithPositions(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Content.Text.Word> GetWords() { }
+        public Excise.Objects.Primitives.PdfObject? GetXObject(string name) { }
+        public Excise.Objects.Primitives.PdfObject? GetXObject(string name, Excise.Objects.Primitives.PdfDictionary? containingStream) { }
+        public void SetContentStream(Excise.Content.ContentStream content) { }
         public void SetContentStreamBytes(byte[] data) { }
-        public Excise.Core.Primitives.PdfRectangle ToContentStreamCoordinates(Excise.Core.Primitives.PdfRectangle visualRect) { }
+        public Excise.Objects.Primitives.PdfRectangle ToContentStreamCoordinates(Excise.Objects.Primitives.PdfRectangle visualRect) { }
         public override string ToString() { }
     }
     public sealed class PdfPageLabel : System.IEquatable<Excise.Core.Document.PdfPageLabel>
@@ -613,10 +592,10 @@ namespace Excise.Core.Document
         public double Y { get; }
         public double Y2 { get; }
         public Excise.Core.Document.PdfPageRect Relabel(Excise.Core.Document.PdfCoordinateSpace space, double? unitsPerPoint = default) { }
-        public Excise.Core.Primitives.PdfRectangle ToPdfRectangle() { }
+        public Excise.Objects.Primitives.PdfRectangle ToPdfRectangle() { }
         public override string ToString() { }
-        public static Excise.Core.Document.PdfPageRect FromContentPoints(int pageNumber, Excise.Core.Primitives.PdfRectangle rect) { }
-        public static Excise.Core.Document.PdfPageRect FromPdfRectangle(int pageNumber, Excise.Core.Primitives.PdfRectangle rect, Excise.Core.Document.PdfCoordinateSpace space, double? unitsPerPoint = default) { }
+        public static Excise.Core.Document.PdfPageRect FromContentPoints(int pageNumber, Excise.Objects.Primitives.PdfRectangle rect) { }
+        public static Excise.Core.Document.PdfPageRect FromPdfRectangle(int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, Excise.Core.Document.PdfCoordinateSpace space, double? unitsPerPoint = default) { }
         public static Excise.Core.Document.PdfPageRect ViewerDips(int pageNumber, double x, double y, double width, double height, double renderDpi) { }
         public static Excise.Core.Document.PdfPageRect VisualPoints(int pageNumber, double x, double y, double width, double height) { }
     }
@@ -674,7 +653,25 @@ namespace Excise.Core.Document
     }
     public static class SignatureAppearanceAuthoring
     {
-        public static void ApplyVisibleAppearance(Excise.Core.Document.PdfDocument document, Excise.Core.Primitives.PdfDictionary widget, System.Collections.Generic.IReadOnlyList<string> lines) { }
+        public static void ApplyVisibleAppearance(Excise.Core.Document.PdfDocument document, Excise.Objects.Primitives.PdfDictionary widget, System.Collections.Generic.IReadOnlyList<string> lines) { }
+    }
+}
+namespace Excise.Core.Forms
+{
+    public static class PdfFormAutoDetector
+    {
+        public static int Apply(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<Excise.Core.Forms.SuggestedField> suggestions) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Forms.SuggestedField> Scan(Excise.Core.Document.PdfDocument doc) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Forms.SuggestedField> ScanPage(Excise.Core.Document.PdfPage page) { }
+    }
+    public sealed class SuggestedField : System.IEquatable<Excise.Core.Forms.SuggestedField>
+    {
+        public SuggestedField(Excise.Core.Document.PdfFieldType FieldType, Excise.Objects.Primitives.PdfRectangle Rect, int PageNumber, string SuggestedName, string Reason) { }
+        public Excise.Core.Document.PdfFieldType FieldType { get; init; }
+        public int PageNumber { get; init; }
+        public string Reason { get; init; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; init; }
+        public string SuggestedName { get; init; }
     }
 }
 namespace Excise.Core.Graphics
@@ -686,8 +683,8 @@ namespace Excise.Core.Graphics
         public static readonly Excise.Core.Graphics.PdfBrush Green;
         public static readonly Excise.Core.Graphics.PdfBrush Red;
         public static readonly Excise.Core.Graphics.PdfBrush White;
-        public PdfBrush(Excise.Core.Graphics.PdfColor color) { }
-        public Excise.Core.Graphics.PdfColor Color { get; }
+        public PdfBrush(Excise.Content.PdfColor color) { }
+        public Excise.Content.PdfColor Color { get; }
         public double Opacity { get; init; }
     }
     public class PdfFont
@@ -701,7 +698,7 @@ namespace Excise.Core.Graphics
         public string Name { get; }
         public double Size { get; }
         public virtual bool CanEncodeFully(string text) { }
-        public Excise.Core.Primitives.PdfDictionary CreateFontDictionary() { }
+        public Excise.Objects.Primitives.PdfDictionary CreateFontDictionary() { }
         public virtual string EncodeString(string text) { }
         public virtual double MeasureWidth(string text) { }
         public override string ToString() { }
@@ -758,7 +755,7 @@ namespace Excise.Core.Graphics
         public void DrawRectangle(double x, double y, double width, double height, Excise.Core.Graphics.PdfBrush? fill, Excise.Core.Graphics.PdfPen? stroke) { }
         public void DrawString(string text, Excise.Core.Graphics.PdfFont font, Excise.Core.Graphics.PdfBrush brush, double x, double y) { }
         public void DrawString(string text, Excise.Core.Graphics.PdfFont font, Excise.Core.Graphics.PdfBrush brush, double x, double y, Excise.Core.Graphics.TextAlignment alignment) { }
-        public Excise.Core.Graphics.TextLayoutResult DrawText(string text, Excise.Core.Graphics.PdfFont font, Excise.Core.Graphics.PdfBrush brush, Excise.Core.Primitives.PdfRectangle bounds, Excise.Core.Graphics.TextAlignment alignment = 0, double lineSpacing = 1.2) { }
+        public Excise.Core.Graphics.TextLayoutResult DrawText(string text, Excise.Core.Graphics.PdfFont font, Excise.Core.Graphics.PdfBrush brush, Excise.Objects.Primitives.PdfRectangle bounds, Excise.Core.Graphics.TextAlignment alignment = 0, double lineSpacing = 1.2) { }
         public void EndMarkedContent() { }
         public void Fill(Excise.Core.Graphics.PdfBrush brush) { }
         public void FillAndStroke(Excise.Core.Graphics.PdfBrush brush, Excise.Core.Graphics.PdfPen pen) { }
@@ -800,8 +797,8 @@ namespace Excise.Core.Graphics
         public static readonly Excise.Core.Graphics.PdfPen Black;
         public static readonly Excise.Core.Graphics.PdfPen Red;
         public static readonly Excise.Core.Graphics.PdfPen White;
-        public PdfPen(Excise.Core.Graphics.PdfColor color, double width = 1) { }
-        public Excise.Core.Graphics.PdfColor Color { get; }
+        public PdfPen(Excise.Content.PdfColor color, double width = 1) { }
+        public Excise.Content.PdfColor Color { get; }
         public System.Collections.Generic.IReadOnlyList<double>? DashArray { get; init; }
         public double DashPhase { get; init; }
         public Excise.Core.Graphics.PdfLineCap LineCap { get; init; }
@@ -836,7 +833,7 @@ namespace Excise.Core.Writing
 {
     public class PdfDocumentWriter
     {
-        public PdfDocumentWriter(Excise.Core.Document.PdfDocument document, Excise.Core.Encryption.PdfEncryptionOptions? encryptionOptions = null) { }
+        public PdfDocumentWriter(Excise.Core.Document.PdfDocument document, Excise.Objects.Encryption.PdfEncryptionOptions? encryptionOptions = null) { }
         public void Write(System.IO.Stream stream) { }
     }
 }

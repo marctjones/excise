@@ -1,13 +1,12 @@
 using System;
 using System.IO;
 using System.Linq;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Cms;
 using Org.BouncyCastle.X509;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Core.Document.Signing;
 
 /// <summary>The name to call a signer by in a sentence. A claim until the signature is checked.</summary>
 internal static class SignerName

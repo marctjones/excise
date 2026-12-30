@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// The AcroForm fields ISO 32000-2 Annex K.2 asks of a writer that creates a PDF with <c>/XFA</c>

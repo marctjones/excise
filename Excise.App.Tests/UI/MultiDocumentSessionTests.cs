@@ -11,9 +11,9 @@ using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Workspace;
+using Excise.App.Views;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -345,18 +345,18 @@ public sealed class MultiDocumentSessionTests : IDisposable
         using var harness = new Harness();
         var a = harness.OpenWindow();
         var b = harness.OpenWindow();
-        b.ViewModel.RedactionPreferences.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.RemoveWhole);
+        b.ViewModel.RedactionPreferences.LinkUriPolicy.Should().Be(Excise.Redaction.CarrierScrubMode.RemoveWhole);
 
         var preferences = new PreferencesViewModel();
         preferences.LoadFromMainViewModel(a.ViewModel);
-        preferences.RedactionPreferences.LinkUriPolicy = Excise.Core.Redaction.CarrierScrubMode.Strip;
+        preferences.RedactionPreferences.LinkUriPolicy = Excise.Redaction.CarrierScrubMode.Strip;
         preferences.RedactionPreferences.WholeWord = true;
         a.ViewModel.ApplySavedPreferences(preferences);
 
-        b.ViewModel.RedactionPreferences.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.Strip,
+        b.ViewModel.RedactionPreferences.LinkUriPolicy.Should().Be(Excise.Redaction.CarrierScrubMode.Strip,
             "a redaction policy must never differ between two open windows");
         b.ViewModel.RedactionPreferences.WholeWord.Should().BeTrue();
-        harness.Settings.Current.Redaction.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.Strip);
+        harness.Settings.Current.Redaction.LinkUriPolicy.Should().Be(Excise.Redaction.CarrierScrubMode.Strip);
         await Task.CompletedTask;
     }
 

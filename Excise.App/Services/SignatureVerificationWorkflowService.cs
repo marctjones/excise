@@ -1,5 +1,6 @@
 using Excise.Core.Document;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
+using Excise.Signatures;
 using System;
 using System.Linq;
 using System.Threading;

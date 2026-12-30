@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// Adobe StandardEncoding (ISO 32000-2 Annex D.2), code to glyph name. It is

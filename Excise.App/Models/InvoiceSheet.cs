@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Excise.App.Services;
-using Excise.Core.Invoices;
+using Excise.Interchange.Invoices;
 
 namespace Excise.App.Models;
 

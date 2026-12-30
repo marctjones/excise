@@ -2,9 +2,10 @@ using System.Buffers.Binary;
 using System.Xml.Linq;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Pictures;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Decodes the image formats Excise.Core does not (#1575), for <see cref="XfaLayoutOptions.ImageDecoder"/>.

@@ -5,12 +5,12 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Xunit;
-using RecoveryFixtureBuilder = Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder;
+using RecoveryFixtureBuilder = Excise.TestSupport.Redaction.Recovery.RecoveryFixtureBuilder;
 
 namespace Excise.Rendering.Tests.Differential.Typography;
 

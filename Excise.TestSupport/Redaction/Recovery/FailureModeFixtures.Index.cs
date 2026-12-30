@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.TestSupport.Redaction.Recovery;
 
 /// <summary>
 /// #1645 — which fixtures belong to which mode, how to build each one, and

@@ -1,11 +1,10 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 using F = Excise.TestSupport.FormScriptFixtures;
 
-namespace Excise.Core.Tests.Forms;
+namespace Excise.Redaction.Tests.Forms;
 
 /// <summary>
 /// #2369: a formatted field stores one text and shows another. Redacting what the page shows must take the

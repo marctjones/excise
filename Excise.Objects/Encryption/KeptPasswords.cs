@@ -1,4 +1,4 @@
-namespace Excise.Core.Encryption;
+namespace Excise.Objects.Encryption;
 
 /// <summary>
 /// The passwords of an encrypted file as its <c>/Encrypt</c> dictionary holds them, for a save that has to keep

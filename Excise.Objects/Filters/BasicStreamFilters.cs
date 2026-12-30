@@ -1,7 +1,7 @@
 using System.IO.Compression;
-using Excise.Core.Parsing;
+using Excise.Objects.Parsing;
 
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 /// <summary>
 /// Stateless PDF stream filters that do not need document or image-stream context.

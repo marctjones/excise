@@ -3,8 +3,8 @@ using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
+using Excise.Xfa;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Xfa;

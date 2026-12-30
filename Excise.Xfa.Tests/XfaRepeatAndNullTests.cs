@@ -1,10 +1,9 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2032 (XFA Phase 3 S5): repeating subforms (occur defaults, instances added and removed through the

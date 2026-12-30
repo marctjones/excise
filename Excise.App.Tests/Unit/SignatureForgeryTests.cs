@@ -8,7 +8,7 @@ using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using Excise.TestSupport;
 using Xunit;
 

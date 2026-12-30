@@ -1,6 +1,6 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Encryption;
+namespace Excise.Objects.Encryption;
 
 internal enum CryptMethod
 {

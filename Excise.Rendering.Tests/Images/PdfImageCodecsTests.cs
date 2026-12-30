@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using BitMiracle.LibJpeg.Classic;
 using SkiaSharp;
 using Xunit;
+using Excise.Assembly;
 
 namespace Excise.Rendering.Tests.Images;
 

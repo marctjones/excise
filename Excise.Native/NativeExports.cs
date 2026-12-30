@@ -5,11 +5,11 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 
 namespace Excise.Native;
 

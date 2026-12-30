@@ -1,4 +1,7 @@
-namespace Excise.Core.Redaction;
+using Excise.Core.Document;
+using Excise.Objects.Localization;
+
+namespace Excise.Redaction;
 
 /// <summary>
 /// Warnings the engine recorded on the redaction ledger that the safety

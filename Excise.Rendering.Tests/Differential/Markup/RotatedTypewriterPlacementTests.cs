@@ -1,10 +1,11 @@
 using System;
 using System.IO;
 using AwesomeAssertions;
+using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.ReferenceTools;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Markup;

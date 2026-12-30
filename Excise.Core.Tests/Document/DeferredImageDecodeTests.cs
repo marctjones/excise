@@ -3,9 +3,8 @@ using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Filters;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;

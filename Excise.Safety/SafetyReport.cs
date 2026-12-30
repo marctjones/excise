@@ -1,7 +1,7 @@
-using Excise.Core.Localization;
-using Excise.Core.Primitives;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Safety;
+namespace Excise.Safety;
 
 /// <summary>What a finding says about the file.</summary>
 internal enum SafetyLevel

@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Excise.App.Services.Assistant;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 
 namespace Excise.App.ViewModels;
 

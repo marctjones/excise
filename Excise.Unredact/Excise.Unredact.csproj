@@ -5,8 +5,6 @@
   <PropertyGroup>
     <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
     <IsAotCompatible>true</IsAotCompatible>
-    <!-- Files keep the namespaces they had in Excise.Core, so that code that uses them still compiles. -->
-    <RootNamespace>Excise.Core</RootNamespace>
     <PackageId>Excise.Unredact</PackageId>
     <Authors>Marc Jones</Authors>
     <Description>Recovers text from under redactions that only cover it, to test a redaction. Part of Excise, a pure-managed PDF library for .NET.</Description>

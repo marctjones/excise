@@ -1,7 +1,8 @@
 using BitMiracle.LibJpeg.Classic;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Filters;
-using Excise.Core.Graphics;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Filters;
+using Excise.Objects.Parsing;
+using Excise.Objects.Pictures;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -167,7 +168,7 @@ internal static class DctImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             // #1679: a JPEG that cannot be decoded is refused (and stays eligible
             // for the generic decode); an out-of-memory must not be laundered
@@ -180,7 +181,7 @@ internal static class DctImageDecoder
             {
                 decompressor.jpeg_destroy();
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Malformed JPEG data can also make native cleanup fail.
             }
@@ -532,7 +533,7 @@ internal static class DctImageDecoder
         {
             throw;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             return null;
         }
@@ -542,7 +543,7 @@ internal static class DctImageDecoder
             {
                 decompressor.jpeg_destroy();
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Malformed JPEG data can also make native cleanup fail.
             }
@@ -553,7 +554,7 @@ internal static class DctImageDecoder
     /// The JPEG's components as they are stored, one byte each and with no colour transform, for a caller
     /// that knows what they mean. Null for a JPEG that cannot be decoded or has another number of them.
     /// </summary>
-    /// <exception cref="Excise.Core.Parsing.PdfParseException">Past the decode ceiling.</exception>
+    /// <exception cref="Excise.Objects.Parsing.PdfParseException">Past the decode ceiling.</exception>
     internal static (byte[] Samples, int Width, int Height)? DecodeSamples(byte[] jpeg, int components)
     {
         var decompressor = new jpeg_decompress_struct();
@@ -577,7 +578,7 @@ internal static class DctImageDecoder
                 decompressor, width * components, checked(width * height * components), CancellationToken.None);
             return (samples, width, height);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
         {
             return null;
         }
@@ -587,7 +588,7 @@ internal static class DctImageDecoder
             {
                 decompressor.jpeg_destroy();
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Malformed JPEG data can also make cleanup fail.
             }
@@ -794,19 +795,19 @@ internal static class DctImageDecoder
     /// The typed resource guard for an image past the ceiling either in its
     /// decoded output or, for a multi-scan JPEG, in its coefficient buffers.
     /// </summary>
-    private static Excise.Core.Parsing.PdfParseException CeilingRefusal(
+    private static Excise.Objects.Parsing.PdfParseException CeilingRefusal(
         string what, long width, long height, long bytesPerPixel, long coefficientBytes, long maxBytes)
     {
         try
         {
             StreamDecodeLimits.ThrowIfImageExceeds(what, width, height, bytesPerPixel, maxBytes);
         }
-        catch (Excise.Core.Parsing.PdfParseException ex) when (ex.IsResourceGuard)
+        catch (Excise.Objects.Parsing.PdfParseException ex) when (ex.IsResourceGuard)
         {
             return ex;
         }
 
-        return new Excise.Core.Parsing.PdfParseException(
+        return new Excise.Objects.Parsing.PdfParseException(
             $"{what} declares {width:N0} x {height:N0}, whose multi-scan decode needs {coefficientBytes:N0} bytes " +
             $"of whole-image coefficient buffers, past the {maxBytes:N0}-byte decode ceiling (ISO 32000-2 §7.4) " +
             "-- refused before allocating.")
@@ -887,7 +888,7 @@ internal static class DctImageDecoder
             (width, height) = (decompressor.Image_width, decompressor.Image_height);
             coefficientBytes = CoefficientBufferBytes(decompressor, SkiaBytesPerBlock);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return;
         }
@@ -897,7 +898,7 @@ internal static class DctImageDecoder
             {
                 decompressor.jpeg_destroy();
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Malformed JPEG data can also make native cleanup fail.
             }
@@ -975,7 +976,7 @@ internal static class DctImageDecoder
             decompressor.jpeg_read_header(true);
             return decompressor.jpeg_has_multiple_scans();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -985,7 +986,7 @@ internal static class DctImageDecoder
             {
                 decompressor.jpeg_destroy();
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Malformed JPEG data can also make native cleanup fail.
             }
@@ -1027,7 +1028,7 @@ internal static class DctImageDecoder
             reader.Finish();
             return ResizeToTarget(bitmap, request, reducedForCeiling);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             bitmap.Dispose();
             throw;

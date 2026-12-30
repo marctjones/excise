@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>Writes copied blocks as HTML, RTF and plain text (#2621).</summary>
 internal static partial class CopiedFormatting

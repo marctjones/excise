@@ -5,8 +5,6 @@
   <PropertyGroup>
     <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
     <IsAotCompatible>true</IsAotCompatible>
-    <!-- Files keep the namespaces they had in Excise.Core, so that code that uses them still compiles. -->
-    <RootNamespace>Excise.Core</RootNamespace>
     <PackageId>Excise.Authoring</PackageId>
     <Authors>Marc Jones</Authors>
     <Description>Making new PDFs: pages, text, tables, tags, PDF/A data, Bates numbers and typewriter text. Part of Excise, a pure-managed PDF library for .NET.</Description>

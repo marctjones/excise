@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.TestSupport.Fonts;
 
 /// <summary>
 /// Test-only surgery on a real TrueType font (DejaVu Sans) that REPLACES its

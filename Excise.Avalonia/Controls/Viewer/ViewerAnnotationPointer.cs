@@ -9,8 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 
 namespace Excise.Avalonia.Controls;
 
@@ -215,7 +214,7 @@ internal sealed class ViewerAnnotationPointer
         // control cannot make one person's comment appear to be another's. The
         // note body above stays prose and is left alone beyond newline
         // collapsing, per the issue's "preserve ordinary PDF prose" rule.
-        var author = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(
+        var author = Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(
             (annot.Author ?? "").Trim());
         var subtype = annot.Subtype.ToString();
 

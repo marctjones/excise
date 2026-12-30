@@ -1,12 +1,11 @@
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Tests.Fixtures;
+using Excise.TestSupport.Fixtures;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// Tests for CffSubsetter MVP implementation.
@@ -175,7 +174,7 @@ public class CffSubsetterTests
     /// <summary>The raw CFF table of Inconsolata, embedded as a test resource.</summary>
     private static byte[] RealCff()
     {
-        var asm = Assembly.GetExecutingAssembly();
+        var asm = System.Reflection.Assembly.GetExecutingAssembly();
         var name = asm.GetManifestResourceNames()
             .Single(n => n.EndsWith("Inconsolata.cff", System.StringComparison.Ordinal));
         using var s = asm.GetManifestResourceStream(name)!;

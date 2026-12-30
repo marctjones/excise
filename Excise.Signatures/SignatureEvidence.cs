@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 using Org.BouncyCastle.Asn1;
 using Org.BouncyCastle.Asn1.Ocsp;
 using Org.BouncyCastle.Asn1.X509;
@@ -12,7 +13,7 @@ using Org.BouncyCastle.Ocsp;
 using Org.BouncyCastle.Tsp;
 using Org.BouncyCastle.X509;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>What the issuer said about a certificate, in an answer the file carries.</summary>
 /// <param name="AsOf">When the issuer said it.</param>

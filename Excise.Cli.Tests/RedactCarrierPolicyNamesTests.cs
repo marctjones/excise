@@ -2,8 +2,7 @@ using System.Collections;
 using System.Reflection;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Xunit;
 
 namespace Excise.Cli.Tests;

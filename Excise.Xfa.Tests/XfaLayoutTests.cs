@@ -1,9 +1,10 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Xfa;
+using Excise.Core.Graphics;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #1547 phase 2: structural and safety contracts of <see cref="PdfXfaLayout"/>.

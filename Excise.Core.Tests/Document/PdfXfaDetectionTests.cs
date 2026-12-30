@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;

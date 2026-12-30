@@ -1,4 +1,4 @@
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// PDF null object. There is only one null object in PDF.

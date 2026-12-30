@@ -1,8 +1,9 @@
 using AwesomeAssertions;
 using BitMiracle.LibJpeg.Classic;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Core.Document;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 using Xunit;
 

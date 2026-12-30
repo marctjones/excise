@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Text;
+using Excise.Content.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// #2067: the stemmer and the irregular table behind the word-forms match. Each pair is

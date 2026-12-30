@@ -1,4 +1,4 @@
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
 using AwesomeAssertions;
 using Org.BouncyCastle.Asn1;
 using System;

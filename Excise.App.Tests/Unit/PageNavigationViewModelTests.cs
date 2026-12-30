@@ -5,7 +5,8 @@ using Excise.App.Models;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
-using Excise.Core.Primitives;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 

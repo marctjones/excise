@@ -7,9 +7,9 @@ using Avalonia.Automation.Peers;
 using AwesomeAssertions;
 using Excise.Avalonia.Automation;
 using Excise.Avalonia.Controls;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Avalonia.Tests;

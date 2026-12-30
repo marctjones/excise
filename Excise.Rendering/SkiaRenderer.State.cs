@@ -8,4 +8,4 @@ namespace Excise.Rendering;
 /// the colour they produced. A re-conversion applies only while the state still holds that
 /// colour in that space, so a later <c>rg</c> or <c>cs</c> is never overwritten (#2224).
 /// </summary>
-internal sealed record ColorOperandSource(string ColorSpace, IReadOnlyList<Excise.Core.Primitives.PdfObject> Operands, SKColor Produced);
+internal sealed record ColorOperandSource(string ColorSpace, IReadOnlyList<Excise.Objects.Primitives.PdfObject> Operands, SKColor Produced);

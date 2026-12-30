@@ -10,6 +10,8 @@ using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Xunit;
+using Excise.Core.Document;
+using Excise.TestSupport;
 
 namespace Excise.App.Tests.UI;
 
@@ -45,7 +47,7 @@ public sealed class MainWindowChildActionsTests : IDisposable
         var plain = TextPdf("plain.pdf", "Extract-forbidden text");
         var path = Path.Combine(_dir, "no-extract.pdf");
         using var doc = Excise.Core.Document.PdfDocument.Open(File.ReadAllBytes(plain));
-        doc.Save(path, new Excise.Core.Encryption.PdfEncryptionOptions
+        doc.Save(path, new Excise.Objects.Encryption.PdfEncryptionOptions
         {
             UserPassword = "",
             OwnerPassword = "owner-2381",

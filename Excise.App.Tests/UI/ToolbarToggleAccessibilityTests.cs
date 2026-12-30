@@ -11,6 +11,7 @@ using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.Views;
 using ReactiveUI;
 using Xunit;
+using Excise.App.ViewModels;
 
 namespace Excise.App.Tests.UI;
 

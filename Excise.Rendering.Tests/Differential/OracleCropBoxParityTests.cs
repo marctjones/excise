@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
+using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential;
 

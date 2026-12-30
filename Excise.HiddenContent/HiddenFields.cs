@@ -1,8 +1,9 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Xfa;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
+using Excise.Xfa;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>Finds the form fields and annotations that do not show, each with its reason (#2687).</summary>
 internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
@@ -236,13 +237,13 @@ internal static class AnnotationNames
 {
     public static string Of(PdfAnnotationSubtype subtype) => subtype switch
     {
-        PdfAnnotationSubtype.Text => Localization.Messages.Kind_Note,
-        PdfAnnotationSubtype.FreeText => Localization.Messages.Kind_TextBox,
+        PdfAnnotationSubtype.Text => Excise.Core.Localization.Messages.Kind_Note,
+        PdfAnnotationSubtype.FreeText => Excise.Core.Localization.Messages.Kind_TextBox,
         PdfAnnotationSubtype.Square => Messages.Kind_Rectangle,
         PdfAnnotationSubtype.Circle => Messages.Kind_Ellipse,
         PdfAnnotationSubtype.PolyLine => Messages.Kind_Polyline,
         PdfAnnotationSubtype.Squiggly => Messages.Kind_WavyUnderline,
-        PdfAnnotationSubtype.StrikeOut => Localization.Messages.Kind_Strikethrough,
+        PdfAnnotationSubtype.StrikeOut => Excise.Core.Localization.Messages.Kind_Strikethrough,
         PdfAnnotationSubtype.Ink => Messages.Kind_FreehandDrawing,
         PdfAnnotationSubtype.FileAttachment => Messages.Kind_FileAttachment,
         PdfAnnotationSubtype.Widget => Messages.Kind_FormField,

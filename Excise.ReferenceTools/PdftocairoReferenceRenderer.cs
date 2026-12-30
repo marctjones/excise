@@ -71,7 +71,7 @@ internal static class PdftocairoReferenceRenderer
 
         // pdftocairo's -singlefile mode emits exactly <prefix>.png with
         // no further suffix — easier to predict than the multi-file mode.
-        var outPrefix = Path.Combine(Excise.Core.IO.PrivateTemp.Root,
+        var outPrefix = Path.Combine(Excise.Objects.IO.PrivateTemp.Root,
             $"excise-pdftocairo-ref-{Guid.NewGuid():N}");
         var outPath = outPrefix + ".png";
 

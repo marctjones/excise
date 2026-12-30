@@ -1,4 +1,4 @@
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using AwesomeAssertions;
 using Excise.App.Services;
 using System;

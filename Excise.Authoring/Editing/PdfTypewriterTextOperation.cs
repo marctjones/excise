@@ -1,7 +1,6 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Editing;
+namespace Excise.Authoring.Editing;
 
 /// <summary>
 /// Editable text overlay that can be flattened into a page content stream.

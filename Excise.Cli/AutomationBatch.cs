@@ -4,10 +4,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Excise.Cli.Commands;
-using Excise.Core.Automation;
+using Excise.Commands;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Redaction;
+using Excise.Objects.Parsing;
+using Excise.Redaction;
 
 namespace Excise.Cli;
 
@@ -483,10 +483,10 @@ partial class Program
     /// typo that quietly gave you less redaction than you asked for is the
     /// failure mode this project keeps finding.
     /// </summary>
-    private static Excise.Core.Redaction.RedactionProfile ParseProfile(string? name) => name switch
+    private static Excise.Redaction.RedactionProfile ParseProfile(string? name) => name switch
     {
-        null or "" or "standard" => Excise.Core.Redaction.RedactionProfile.Standard,
-        "maximum" => Excise.Core.Redaction.RedactionProfile.Maximum,
+        null or "" or "standard" => Excise.Redaction.RedactionProfile.Standard,
+        "maximum" => Excise.Redaction.RedactionProfile.Maximum,
         _ => throw new AutomationContractException(
             "INVALID_PROFILE",
             $"redaction.apply profile '{name}' is not recognised. Use 'standard' or 'maximum'."),

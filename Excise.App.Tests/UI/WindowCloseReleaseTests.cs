@@ -11,6 +11,9 @@ using Excise.App.ViewModels;
 using Excise.App.Workspace;
 using Xunit;
 using Harness = Excise.App.Tests.UI.MultiDocumentSessionTests.Harness;
+using Excise.App.Tests.Utilities;
+using Excise.App.Views;
+using Excise.Avalonia.Controls;
 
 namespace Excise.App.Tests.UI;
 

@@ -1,6 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Excise.Rendering.Fonts;
 using Xunit;
 
@@ -98,12 +100,12 @@ internal static class SubstituteFontFixture
         // Helvetica's AFM widths for codes 32..126 (ASCII, the same names under WinAnsi), scaled.
         using var doc = PdfDocument.Open(OneLinePdf("Zqxwvut", 32, "", "x"));
         var font = (PdfDictionary)doc.Resolve(((PdfDictionary)doc.GetPage(1).Resources!["Font"])["F1"]);
-        var encoding = Excise.Core.Fonts.SimpleFontEncoding.Build(doc.Resolve, font)!;
+        var encoding = Excise.Fonts.SimpleFontEncoding.Build(doc.Resolve, font)!;
         var widths = new int[95];
         for (var code = 32; code <= 126; code++)
         {
             var name = encoding.GlyphName(code);
-            widths[code - 32] = name != null && Excise.Core.Fonts.StandardFontAfm.Latin.TryGetValue(name, out var afm)
+            widths[code - 32] = name != null && Excise.Fonts.StandardFontAfm.Latin.TryGetValue(name, out var afm)
                 ? (int)Math.Round(afm[4] * scale)
                 : 500;
         }
@@ -117,7 +119,7 @@ internal static class SubstituteFontFixture
         widths ??= VerdanaWidths;
         using var doc = PdfDocument.Open(OneLinePdf(baseFont, flags, extra, "x", widths));
         var font = (PdfDictionary)doc.Resolve(((PdfDictionary)doc.GetPage(1).Resources!["Font"])["F1"]);
-        var encoding = Excise.Core.Fonts.SimpleFontEncoding.Build(doc.Resolve, font)!;
+        var encoding = Excise.Fonts.SimpleFontEncoding.Build(doc.Resolve, font)!;
         var names = Enumerable.Range(0, 256).Select(encoding.GlyphName).ToArray();
         return SubstituteFontTraits.From(baseFont, font, doc.Resolve, widths.Select(w => (float)w).ToArray(), 32, names);
     }

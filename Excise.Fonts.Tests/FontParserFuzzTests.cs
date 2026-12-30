@@ -1,10 +1,9 @@
 using System;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Tests.Fixtures;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// Property-based / fuzz coverage for the embedded font-program parsers

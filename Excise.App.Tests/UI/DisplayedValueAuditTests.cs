@@ -19,6 +19,9 @@ using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using Excise.Rendering.Verification;
 using Excise.ReferenceTools;
+using Excise.App.Controls;
+using Excise.App.Models;
+using Excise.Core.Document;
 using Excise.TestSupport;
 using Xunit;
 
@@ -387,7 +390,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
         using (var doc = Excise.Core.Document.PdfDocument.CreateNew())
         {
             doc.Pages.AddBlank();
-            doc.Save(pdf, new Excise.Core.Encryption.PdfEncryptionOptions { UserPassword = "", OwnerPassword = "owner-qa", Permissions = permissions });
+            doc.Save(pdf, new Excise.Objects.Encryption.PdfEncryptionOptions { UserPassword = "", OwnerPassword = "owner-qa", Permissions = permissions });
         }
 
         var qpdf = QpdfReferenceTool.ShowEncryption(pdf)!;

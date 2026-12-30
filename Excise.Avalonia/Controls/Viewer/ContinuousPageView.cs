@@ -9,9 +9,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Text;
 using static Excise.Avalonia.Controls.PdfViewerControl;
 
 namespace Excise.Avalonia.Controls;
@@ -338,7 +337,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IDisposable
     /// page-space rect lands in the viewer's own coordinates, through the same slot geometry,
     /// so a host can lay its own editor over it. Null when the page has no slot yet.
     /// </summary>
-    internal Rect? PdfRectToViewerDips(Excise.Core.Primitives.PdfRectangle rect, int pageNumber)
+    internal Rect? PdfRectToViewerDips(Excise.Objects.Primitives.PdfRectangle rect, int pageNumber)
     {
         var items = ContinuousItems;
         var slots = Slots;
@@ -725,7 +724,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IDisposable
     internal void ClearContinuous() => Pipeline.ClearContinuous();
     internal void CancelContinuousCellRenders() => Pipeline.CancelContinuousCellRenders();
     internal void InvalidateContinuousCache(bool? keepComposites = null) => Pipeline.InvalidateContinuousCache(keepComposites);
-    internal void RecordContinuousImageSamples(Excise.Core.Document.PdfDocument renderedDocument, int pageNumber, IReadOnlyCollection<Excise.Core.Primitives.PdfStream> streams) =>
+    internal void RecordContinuousImageSamples(Excise.Core.Document.PdfDocument renderedDocument, int pageNumber, IReadOnlyCollection<Excise.Objects.Primitives.PdfStream> streams) =>
         Pipeline.RecordContinuousImageSamples(renderedDocument, pageNumber, streams);
     internal void ReleaseImageSamplesOfUnrealizedPages(IReadOnlySet<int>? realizedPages = null) =>
         Pipeline.ReleaseImageSamplesOfUnrealizedPages(realizedPages);

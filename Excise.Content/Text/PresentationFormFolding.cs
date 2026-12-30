@@ -1,4 +1,4 @@
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Combined presentation-form fold used by every matching path: the Arabic

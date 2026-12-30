@@ -1,9 +1,8 @@
 using System.Buffers.Binary;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>One writer for the font files Excise makes, cuts down or repairs (#2905).</summary>
 public class SfntWriterTests

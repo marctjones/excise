@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Excise.Core.Redaction.Recovery;
-using Excise.Core.Tests.Redaction.Recovery;
-using Excise.ReferenceTools;
 using Excise.TestSupport;
+using Excise.TestSupport.Redaction.Recovery;
+using Excise.Unredact;
+using Excise.ReferenceTools;
 using static Excise.Rendering.Tests.Differential.UnredactionConfusionMatrix;
 
 namespace Excise.Rendering.Tests.Differential;

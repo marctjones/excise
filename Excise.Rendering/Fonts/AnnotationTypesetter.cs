@@ -1,5 +1,5 @@
 using System.Globalization;
-using Excise.Core.Text;
+using Excise.Content.Text;
 using SkiaSharp;
 using SkiaSharp.HarfBuzz;
 using HbBuffer = HarfBuzzSharp.Buffer;
@@ -113,7 +113,7 @@ internal static class AnnotationTypesetter
             {
                 throw;
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // DllNotFoundException / TypeInitializationException when the native
                 // HarfBuzz library is not deployed, or anything the shaper throws.

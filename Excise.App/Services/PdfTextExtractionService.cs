@@ -51,7 +51,7 @@ internal class PdfTextExtractionService
 
             return text;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // #2385: rethrown, not turned into "": an empty string here made Copy and
             // scripting report "no text" for a page that could not be read.
@@ -101,7 +101,7 @@ internal class PdfTextExtractionService
 
             return result;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Error extracting all text from {FileName}", pdfPath);
             throw; // #2385: a failure is not an empty document

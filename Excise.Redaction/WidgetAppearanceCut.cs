@@ -1,7 +1,8 @@
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Cuts a term out of the appearances one scrub of a page reaches: the normal (<c>/N</c>), down

@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
-using static Excise.Core.Tests.Xfa.XfaJavaScriptTests;
+using static Excise.Xfa.Tests.XfaJavaScriptTests;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2754: a change to a dynamic XFA form worked out on a copy (<see cref="XfaFormWork"/>): the same result as on
@@ -100,7 +100,7 @@ public class XfaFormWorkTests
 
         var work = XfaFormWork.Fill(worked, Path("N"), $"{after}");
         if (numbersTaken)
-            worked.AddIndirectObject(new Excise.Core.Primitives.PdfDictionary());
+            worked.AddIndirectObject(new Excise.Objects.Primitives.PdfDictionary());
         Do(work);
         // Once more, so that the picture is there already.
         Do(XfaFormWork.Fill(worked, Path("N"), $"{after}"));
@@ -126,7 +126,7 @@ public class XfaFormWorkTests
     public void ACommentOnThePage_StaysWhenThePagesAreMovedIn()
     {
         using var document = Open(Pdf(TextField("A", 1)), out _);
-        PdfAnnotationAuthoring.AddHighlightAnnotation(document, 1, new Excise.Core.Primitives.PdfRectangle(10, 10, 50, 20), "Mine", "Me");
+        PdfAnnotationAuthoring.AddHighlightAnnotation(document, 1, new Excise.Objects.Primitives.PdfRectangle(10, 10, 50, 20), "Mine", "Me");
         Do(XfaFormWork.Fill(document, Path("A"), "x"));
         using var saved = PdfDocument.Open(document.SaveToBytes());
         saved.Pages[0].GetAnnotations().Select(a => a.Subtype).Should().BeEquivalentTo([PdfAnnotationSubtype.Highlight, PdfAnnotationSubtype.Widget]);

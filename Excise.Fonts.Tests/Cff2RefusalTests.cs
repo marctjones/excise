@@ -1,13 +1,12 @@
 using AwesomeAssertions;
 using System;
-using Excise.Core.Fonts;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// #657 — CFF2 is refused, and this pins that the refusal is CLEAN rather than
@@ -123,7 +122,7 @@ public class Cff2RefusalTests
     /// </summary>
     private static byte[] RealCff()
     {
-        var asm = Assembly.GetExecutingAssembly();
+        var asm = System.Reflection.Assembly.GetExecutingAssembly();
         var name = asm.GetManifestResourceNames()
             .Single(n => n.EndsWith("Inconsolata.cff", StringComparison.Ordinal));
         using var s = asm.GetManifestResourceStream(name)!;

@@ -1,10 +1,11 @@
 using System.Globalization;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Redaction.Recovery;
+using Excise.Core.Document;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #2151: a recovery channel that could not finish must say so. An empty result

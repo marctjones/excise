@@ -1,7 +1,7 @@
 using Excise.Core.Graphics;
-using static Excise.Core.Fonts.StandardFontFaces;
+using static Excise.Fonts.StandardFontFaces;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// What excise knows about a typeface that forms name and don't carry (Myriad Pro, Minion Pro, Arial): one row for
@@ -52,7 +52,7 @@ internal sealed record XfaTypeface(string Name, Family? StandIn = null, (double 
             return PdfFont.StandardFonts.Symbol;
         if (name.Contains("dingbat", StringComparison.Ordinal) || name.Contains("wingding", StringComparison.Ordinal))
             return PdfFont.StandardFonts.ZapfDingbats;
-        return Fonts.StandardFontFaces.Name(StandInFor(name), bold, italic);
+        return Excise.Fonts.StandardFontFaces.Name(StandInFor(name), bold, italic);
     }
 
     /// <summary>

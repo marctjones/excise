@@ -1,6 +1,6 @@
 using System.CommandLine;
 using System.Text.Json;
-using Excise.Core.IO;
+using Excise.Objects.IO;
 
 namespace Excise.RenderTools;
 
@@ -61,7 +61,7 @@ partial class Program
         try
         {
             try { SaveRoutes.Open(File.ReadAllBytes(file), password).Dispose(); }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return ("excise cannot open it", ex.Message, []); }
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { return ("excise cannot open it", ex.Message, []); }
 
             bool damaged;
             try
@@ -77,7 +77,7 @@ partial class Program
             var status = work.Result.Count == 0 ? "same" : "different";
             return (damaged ? status + ", damaged original" : status, null, work.Result);
         }
-        catch (AggregateException ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex.InnerException!))
+        catch (AggregateException ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex.InnerException!))
         {
             return ("failed", $"{ex.InnerException!.GetType().Name}: {ex.InnerException.Message}", []);
         }

@@ -2,12 +2,11 @@ using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Safety;
+using Excise.Objects.Encryption;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Security;
+namespace Excise.Safety.Tests;
 
 /// <summary>What the scan for hostile and damaged files reports, and what it must leave alone.</summary>
 public class SafetyScannerTests

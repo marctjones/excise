@@ -1,9 +1,10 @@
 using Excise.App.Models;
+using Excise.Authoring.Editing;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Editing;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using System;
 using System.Collections.Generic;
 using System.IO;

@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// The encoding built into a Type 1 font program (<c>/FontFile</c>): the

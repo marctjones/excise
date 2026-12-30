@@ -7,11 +7,12 @@ using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using AwesomeAssertions;
-using Excise.Core.Editing;
-using Excise.Core.Primitives;
+using Excise.Authoring.Editing;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
-using PdfRectangle = Excise.Core.Primitives.PdfRectangle;
+using PdfRectangle = Excise.Objects.Primitives.PdfRectangle;
 
 namespace Excise.App.Tests.Controls;
 

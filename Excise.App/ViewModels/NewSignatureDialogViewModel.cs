@@ -184,7 +184,7 @@ internal sealed class NewSignatureDialogViewModel : ReactiveObject
         {
             picture = await Task.Run(() => SignaturePictures.FromFile(path, removePaper));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             picture = null;
         }

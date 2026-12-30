@@ -1,4 +1,5 @@
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Graphics;
 

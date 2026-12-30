@@ -1,11 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Text;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.TestSupport.Content;
 
 /// <summary>
 /// Shared fixture plumbing for the content-stream gates: a minimal single-page

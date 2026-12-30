@@ -1,4 +1,4 @@
-namespace Excise.Core;
+namespace Excise.Objects;
 
 /// <summary>
 /// The one filter for a broad <c>catch</c> (#2365): which exceptions a

@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text;
 using Excise.App.Models;
+using Excise.Authoring.Editing;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
 using Excise.Redaction;
 
 namespace Excise.App.Services;

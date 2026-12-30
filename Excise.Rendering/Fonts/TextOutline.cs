@@ -1,5 +1,5 @@
 using System.Text;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering.Fonts;

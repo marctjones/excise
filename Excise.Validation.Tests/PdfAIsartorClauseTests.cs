@@ -4,13 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Validation;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Validation;
+namespace Excise.Validation.Tests;
 
 /// <summary>
 /// #1784: <see cref="PdfAStructuralValidator"/> checked against files excise did

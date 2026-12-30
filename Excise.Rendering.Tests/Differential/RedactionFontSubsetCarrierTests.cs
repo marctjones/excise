@@ -1,4 +1,9 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
+using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Redaction;
+using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -8,12 +13,8 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Redaction;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential;

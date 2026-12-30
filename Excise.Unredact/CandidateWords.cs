@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Excise.Core.Document;
+using Excise.Objects;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>A word or name that a redaction could have taken out, and where it was found.</summary>
 /// <param name="Text">As it was written.</param>

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Excise.Core.Xfa.FormCalc;
+namespace Excise.Xfa.FormCalc;
 
 // Dates and times, financial functions and picture clauses. Dates count days from 1 = 1900-01-01
 // (no 1900 leap-day quirk) and times count milliseconds; the locale is fixed to en-US, so the locale

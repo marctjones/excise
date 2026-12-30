@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reactive;
-using Excise.Core.Writing;
+using Excise.Assembly;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

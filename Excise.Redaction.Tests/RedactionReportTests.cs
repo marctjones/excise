@@ -1,11 +1,10 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Tests.Content;
-using Excise.Core.Redaction;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1089 — <c>RedactText</c> must report what it VERIFIED, not what it

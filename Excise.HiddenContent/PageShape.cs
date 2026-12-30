@@ -1,9 +1,7 @@
-using Excise.Core.Content;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
+using Excise.Content;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>
 /// A path in page space that can say whether a point is inside it: filled (either winding rule) or stroked.

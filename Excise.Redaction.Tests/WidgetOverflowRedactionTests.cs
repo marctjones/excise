@@ -1,14 +1,14 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.TestSupport;
 using Xunit;
 using F = Excise.TestSupport.WidgetOverflowFixtures;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #2041: a term a widget's appearance draws OUTSIDE its <c>/Rect</c> (a scrolled multiline

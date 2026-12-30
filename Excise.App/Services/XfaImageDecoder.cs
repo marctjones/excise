@@ -1,4 +1,5 @@
-using Excise.Core.Xfa;
+using Excise.Core.Graphics;
+using Excise.Xfa;
 using SkiaSharp;
 using Excise.Formats.Pictures;
 

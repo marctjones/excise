@@ -1,4 +1,4 @@
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// The built-in encoding of the standard ZapfDingbats font: code to glyph name

@@ -99,7 +99,7 @@ internal class ScriptingService
 
             // The script's entry point takes the submission array: slot 0 holds the
             // globals, slot 1 receives the submission itself.
-            var factory = Assembly.Load(dll.ToArray()).GetType("Script")!.GetMethod("<Factory>")!;
+            var factory = System.Reflection.Assembly.Load(dll.ToArray()).GetType("Script")!.GetMethod("<Factory>")!;
             Task<object?> run;
             try
             {

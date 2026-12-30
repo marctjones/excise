@@ -1,8 +1,8 @@
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
-using Excise.Core.Xfa;
+using Excise.Xfa;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Removes redacted terms from document-level text carriers (issue #608).

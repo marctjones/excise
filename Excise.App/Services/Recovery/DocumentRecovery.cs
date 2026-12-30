@@ -130,7 +130,7 @@ internal sealed class DocumentRecovery(RecoveryStore store, IRecoverySource sour
             var stop = _stop.Token;
             Writing = Task.Run(() => Write(path, snapshot, stop), CancellationToken.None);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // Keeping a copy must never get in the way of the work itself. The next edit tries again.
             _firstEdit = null;
@@ -151,7 +151,7 @@ internal sealed class DocumentRecovery(RecoveryStore store, IRecoverySource sour
                     stream, snapshot.Header, snapshot.State, snapshot.Changes, snapshot.WholeDocument, snapshot.Key, stop));
             }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             if (!stop.IsCancellationRequested)
                 logger.LogWarning(ex, "Could not write a recovery copy");

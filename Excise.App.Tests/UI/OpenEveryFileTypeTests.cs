@@ -10,10 +10,11 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
+using Excise.App.Workspace;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering;
-using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 

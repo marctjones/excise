@@ -1,10 +1,10 @@
 using AwesomeAssertions;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using System.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Parsing;
+namespace Excise.Objects.Tests.Parsing;
 
 /// <summary>
 /// Unit tests for XRefParser.

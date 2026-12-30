@@ -1,8 +1,8 @@
 using System.Xml.Linq;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Static-XFA support for #1898: which of the XFA template's own

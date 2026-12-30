@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Redaction.Recovery;
-using Excise.Core.Tests.Redaction.Recovery;
+using Excise.TestSupport.Redaction.Recovery;
+using Excise.Unredact;
 
 namespace Excise.Rendering.Tests.Differential;
 

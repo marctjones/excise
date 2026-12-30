@@ -1,4 +1,4 @@
-namespace Excise.Core.Tests.Content;
+namespace Excise.TestSupport.Content;
 
 /// <summary>
 /// One-page PDFs for the #2242 word-break shapes found on real producers: each

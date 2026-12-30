@@ -1,6 +1,6 @@
 using Excise.Core.Document;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Term-scrubs marked-content property lists (#1854).</summary>
 internal static class MarkedContentTermScrubber
@@ -11,7 +11,7 @@ internal static class MarkedContentTermScrubber
     /// </summary>
     internal static bool ScrubMarkedContent(PdfDocument document, CarrierScrub scrub)
     {
-        var changed = Excise.Core.Redaction.MarkedContentCarrierScrubber.ScrubTerm(
+        var changed = Excise.Redaction.MarkedContentCarrierScrubber.ScrubTerm(
             document, value => scrub.TryApply(value, out var replacement) ? replacement : null, out var unreadable);
         // #2607: page text reads /ActualText, and a named property list is not in the content
         // stream, so no rewrite of the stream would drop the text already extracted.

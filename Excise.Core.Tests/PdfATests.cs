@@ -3,13 +3,14 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Authoring;
+using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Tests.Fixtures;
-using Excise.Core.Redaction;   // RedactText (#1499)
-using Excise.TestSupport;              // SavedPdfLeakScanner (#1499)
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
 namespace Excise.Core.Tests;
@@ -382,7 +383,7 @@ public class PdfATests
     {
         var letters = page.Letters;
         var text = new StringBuilder();
-        var owner = new List<Excise.Core.Graphics.Letter>();
+        var owner = new List<Excise.Content.Text.Letter>();
         foreach (var letter in letters)
         {
             text.Append(letter.Value);

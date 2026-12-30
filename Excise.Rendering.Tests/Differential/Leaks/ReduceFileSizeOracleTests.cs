@@ -1,11 +1,12 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Writing;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
@@ -113,7 +114,7 @@ public sealed class ReduceFileSizeOracleTests : IDisposable
         result.OutputSizeBytes.Should().BeLessThan(new FileInfo(source).Length / 2);
         using (var reopened = PdfDocument.Open(reduced))
         {
-            var image = (Excise.Core.Primitives.PdfStream)reopened.GetPage(1).GetXObject("Im1")!;
+            var image = (Excise.Objects.Primitives.PdfStream)reopened.GetPage(1).GetXObject("Im1")!;
             image.GetDirectInt("Width").Should().Be(300);
             image.Filters.Should().Equal("DCTDecode");
         }

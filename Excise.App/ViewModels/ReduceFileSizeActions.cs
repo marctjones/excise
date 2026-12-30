@@ -6,7 +6,9 @@ using System.Text;
 using System.Threading.Tasks;
 using Excise.App.Services.Host;
 using Excise.App.Services;
-using Excise.Core.Writing;
+using Excise.Assembly;
+using Excise.Core.Document;
+using Excise.Objects.Encryption;
 using Excise.Rendering;
 using Microsoft.Extensions.Logging;
 
@@ -142,7 +144,7 @@ internal sealed class ReduceFileSizeActions
             "Reduce File Size ({Preset}): {Before} -> {After} bytes",
             preset, beforeBytes, result.OutputSizeBytes);
         var summary = DescribeReduceFileSizeResult(outputPath, beforeBytes, result);
-        var certification = Excise.Core.Signatures.CertificationStripper.Describe(document.CertificationRemovals).ToList();
+        var certification = Excise.Core.Document.Signing.CertificationStripper.Describe(document.CertificationRemovals).ToList();
         if (document.DescribeUnreadableObjects() is { } lost)
             certification.Add(lost);
         if (certification.Count > 0)

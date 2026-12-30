@@ -2,11 +2,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Content.Tests;
 
 /// <summary>
 /// #1093 — byte-splicing: an edit to one operator must not put every OTHER

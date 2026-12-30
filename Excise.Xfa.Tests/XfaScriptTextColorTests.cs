@@ -1,9 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2633: a formula may set the color of a field's or label's text, as Ontario's standard lease does.</summary>
 public class XfaScriptTextColorTests

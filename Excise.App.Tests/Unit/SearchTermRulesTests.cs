@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Redaction;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

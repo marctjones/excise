@@ -1,4 +1,4 @@
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Which characters are strongly right to left: Hebrew, Arabic, Syriac, Thaana, N'Ko and their neighbours,

@@ -351,7 +351,7 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
             Recovery?.Adopt(work.CopyPath);
             _putBackCopy = work.CopyPath;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // The copy is not adopted, so it is offered again and nothing in it is lost.
             _logger.LogError(ex, "Part of the unsaved work could not be put back");

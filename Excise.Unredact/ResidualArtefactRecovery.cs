@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Excise.Core.Document;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// #1592 — the "tool-specific leftovers" class: material a redactor forgot to

@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// #2878: an entry as the keystrokes that make it, for a <c>change</c> script that reads <c>xfa.event.change</c>.

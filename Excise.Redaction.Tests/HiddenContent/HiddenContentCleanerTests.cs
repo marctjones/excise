@@ -3,15 +3,15 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.HiddenContent;
-using Excise.Core.Primitives;
+using Excise.HiddenContent;
+using Excise.Objects.Encryption;
+using Excise.Redaction.HiddenContent;
 using Excise.TestSupport;
 using Xunit;
 using static Excise.TestSupport.HiddenPageFixtures;
 using static Excise.TestSupport.PdfPieces;
 
-namespace Excise.Core.Tests.HiddenContent;
+namespace Excise.Redaction.Tests.HiddenContent;
 
 /// <summary>
 /// #2688: what is chosen leaves the file, and nothing else does. The saved bytes are searched with

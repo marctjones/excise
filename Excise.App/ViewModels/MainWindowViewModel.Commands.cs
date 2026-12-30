@@ -3,7 +3,7 @@ using ReactiveUI;
 using System;
 using System.Reactive;
 using Excise.App.Models;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using Excise.App.Services.Input;
 using Excise.Avalonia.Controls;
 

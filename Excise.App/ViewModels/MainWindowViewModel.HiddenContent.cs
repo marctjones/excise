@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
+using Excise.App.Tests.Utilities;
 
 namespace Excise.App.Tests.Unit;
 

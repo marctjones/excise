@@ -1,12 +1,11 @@
 using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Filters;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Parsing;
+namespace Excise.Objects.Tests.Parsing;
 
 /// <summary>
 /// Additional tests for StreamDecompressor to improve coverage from ~80% to ~95%.

@@ -160,8 +160,7 @@ public security contracts and encryption state.
 `core-security` owns document-dependent structural and conformance validation.
 It may inspect the authoritative document and content models, but encryption
 code does not depend on validation and validation does not move into the
-document model. The public namespace is `Excise.Core.Encryption`, matching its folder (renamed from
-`Excise.Core.Security` in #2157); source-root and component ownership establish dependency direction. There is
+document model. The public namespace is `Excise.Objects.Encryption`, matching its library and folder; source-root and component ownership establish dependency direction. There is
 one standard security handler and one writer encryption path.
 
 ## AD-012 — Font interpretation owns shared glyph decoding facts
@@ -197,7 +196,7 @@ different PDF quantization rule requires a named typed policy and evidence that
 the precision loss is part of the file-format behavior rather than an
 accidental local formatter.
 
-## AD-014 — Redaction has a physical owner without breaking API namespaces
+## AD-014 — Redaction has a physical owner, and namespaces follow the libraries
 
 **Status:** accepted
 
@@ -208,13 +207,12 @@ It consumes the authoritative content, document, font, text, filter, primitive,
 and writing contracts; it must not copy those engines or introduce a second
 redaction pipeline.
 
-Files keep the namespaces they had in `Excise.Core` when they move to another library, so
-that code that uses the packages still compiles once it refers to the new package. This
-replaces the rule of 2026-12-18 (#2157) that every namespace matches its folder.
+A namespace is the library's name followed by the folder, such as `Excise.Content.Text`.
+A file that moves to another library takes the namespace of its new place. Between 3.54.0
+and 3.55.0 moved files kept their `Excise.Core` namespaces for compatibility; 3.56.0 renamed
+them (decision of 2026-12-30), without forwarding the old names and without a new major version.
 
-Namespace names do not override source-root ownership. Relocations preserve Git
-history and do not change code provenance; a further public namespace redesign
-requires an explicit versioned API decision and approval-baseline change.
+Relocations preserve Git history and do not change code provenance.
 
 ## AD-015 — One object store owns document identity and parser lifetime
 

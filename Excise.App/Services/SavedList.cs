@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
-using Excise.Core.IO;
+using Excise.Objects.IO;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services;
@@ -28,7 +28,7 @@ internal static class SavedFile
         {
             return parse(text);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger?.LogWarning(ex, "The file with {What} is damaged; keeping it aside and starting a new one", what);
             File.Move(path, path + ".damaged", overwrite: true);
@@ -102,7 +102,7 @@ internal sealed class SavedList<TFile, TItem>(
         {
             return action();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Could not {Verb} {What}", verb, what);
             return null;

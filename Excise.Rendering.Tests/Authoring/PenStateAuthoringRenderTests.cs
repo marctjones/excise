@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.ReferenceTools;

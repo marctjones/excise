@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
+using Excise.App.Models;
 using Excise.Core.Document;
 
 namespace Excise.App.Views;

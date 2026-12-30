@@ -9,7 +9,7 @@ using Excise.App.Services.Input;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
-using Excise.Core.Document;
+using Excise.App.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

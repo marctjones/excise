@@ -1,7 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using System.Text;
 using Xunit;
 
@@ -351,7 +352,7 @@ public class PdfDocumentTests
 
         // #884: PDF 32000-1 §7.3.10 — an indirect reference to an undefined
         // object is not an error; it resolves to null. This used to throw.
-        doc.GetObject(9999).Should().BeSameAs(Excise.Core.Primitives.PdfNull.Instance);
+        doc.GetObject(9999).Should().BeSameAs(Excise.Objects.Primitives.PdfNull.Instance);
     }
 
     [Fact]
@@ -510,7 +511,7 @@ public class PdfDocumentTests
 
         // #884: PDF 32000-1 §7.3.10 — an indirect reference to an undefined
         // object is not an error; it resolves to null. This used to throw.
-        doc.GetObject(9999).Should().BeSameAs(Excise.Core.Primitives.PdfNull.Instance);
+        doc.GetObject(9999).Should().BeSameAs(Excise.Objects.Primitives.PdfNull.Instance);
     }
 
     [Fact]
@@ -793,7 +794,7 @@ public class PdfDocumentTests
         // See #884: PDF 32000-1 §7.3.10. An object number absent from the xref
         // is the same condition as a FREE entry, which this reader already
         // resolved to null two lines further down — the two are now consistent.
-        doc.GetObject(99999).Should().BeSameAs(Excise.Core.Primitives.PdfNull.Instance);
+        doc.GetObject(99999).Should().BeSameAs(Excise.Objects.Primitives.PdfNull.Instance);
     }
 
     #endregion

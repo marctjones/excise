@@ -1,5 +1,5 @@
 using System.CommandLine;
-using Excise.Core.Automation;
+using Excise.Commands;
 
 using Excise.Cli;
 

@@ -1,10 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Primitives;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.ColorSpaces;
+namespace Excise.Objects.Tests.ColorSpaces;
 
 /// <summary>
 /// Type 4 (PostScript calculator) functions, ISO 32000-2 §7.10.5. Expected values

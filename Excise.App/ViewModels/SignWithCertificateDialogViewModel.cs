@@ -1,7 +1,7 @@
 using Avalonia.Media;
 using Excise.App.Services;
 using Excise.App.Services.Host;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
@@ -164,7 +164,7 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
         {
             found = await Task.Run(installed.Read);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             ListText = Strings.TheCertificatesOnThisComputerCould;
             return;
@@ -385,7 +385,7 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
             Problem = Strings.ThePasswordIsWrongOrThis;
             return;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             Problem = UiText.Format(Strings.TheCertificateCouldNotBeOpened, ex.Message);
             return;

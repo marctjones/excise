@@ -1,7 +1,5 @@
-using Excise.Core.Content;
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// The tables of a page that are read from its lines and dots (#2621), and the reading order that follows their

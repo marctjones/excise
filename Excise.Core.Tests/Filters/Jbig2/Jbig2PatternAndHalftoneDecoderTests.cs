@@ -1,5 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.Filters.Jbig2;
+using Excise.Core.Document;
+using Excise.Objects.Filters.Jbig2;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
@@ -217,7 +219,7 @@ public class Jbig2PatternAndHalftoneDecoderTests
         Assert.SkipWhen(path == null, TestRepoLayout.AbsenceReason("pdf.js corpus fixture", fixture));
 
         using var doc = Excise.Core.Document.PdfDocument.Open(File.ReadAllBytes(path!));
-        var image = (Excise.Core.Primitives.PdfStream)doc.GetObject(5);
+        var image = (Excise.Objects.Primitives.PdfStream)doc.GetObject(5);
 
         // #1468: resolving an image XObject no longer decodes it; the decode
         // runs on first read. Attempt it before asking whether it succeeded.

@@ -2,7 +2,7 @@
 // Copyright 2014 The PDFium Authors; original code copyright 2014 Foxit Software Inc.
 // BSD-style license: see LICENSE-pdfium.md beside this file.
 
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
 internal static partial class PdfColorConverter
 {

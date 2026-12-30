@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Automation;
+using Excise.Commands;
 using Excise.TestSupport;
 using Xunit;
 

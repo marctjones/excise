@@ -1,7 +1,6 @@
 using System.Globalization;
-using Excise.Core.Graphics;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Finds tables of two columns that rows of dots lead across, without lines, as the tax tables of the US Code

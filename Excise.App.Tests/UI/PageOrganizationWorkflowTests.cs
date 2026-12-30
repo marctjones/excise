@@ -1,11 +1,11 @@
-using Excise.Core.Signatures;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Signatures;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
-using Excise.Core.Document;
-using Excise.Core.Text;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

@@ -34,7 +34,7 @@ internal sealed class DocumentOutline : ViewModelBase
             RaiseHasNodes();
             _logger.LogInformation(">>> STEP 8b: Outline parsed — {Count} top-level entries", outline.Count);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Failed to parse document outline");
             Clear();

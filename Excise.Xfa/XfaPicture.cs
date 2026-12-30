@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>The category of a picture clause (XFA 3.3 p1155-1157, p1184-1185).</summary>
 internal enum XfaPictureCategory

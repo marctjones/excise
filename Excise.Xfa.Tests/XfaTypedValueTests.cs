@@ -1,8 +1,7 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Xfa;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2636 / #2638: typed numbers and dates are read the way the field shows them, and never guessed.</summary>
 public class XfaTypedValueTests

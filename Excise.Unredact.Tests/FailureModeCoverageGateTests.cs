@@ -4,9 +4,10 @@ using System.Linq;
 using System.Text.Json;
 using AwesomeAssertions;
 using Excise.TestSupport;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// #1645 — every failure mode carries at least 3 fixtures, or a registered

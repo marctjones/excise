@@ -10,9 +10,9 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Xfa;
+using Excise.Objects.Encryption;
 using Excise.TestSupport;
+using Excise.Xfa;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -177,7 +177,7 @@ public sealed class XfaGuiScriptTests : IDisposable
     {
         public List<string> Asked { get; } = [];
         public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
-        public Task<int> AskForFormAsync(string title, string message, Excise.Core.Xfa.XfaQuestionButtons buttons)
+        public Task<int> AskForFormAsync(string title, string message, Excise.Xfa.XfaQuestionButtons buttons)
         {
             Asked.Add($"{title}: {message} {buttons}");
             return Task.FromResult(answer);
@@ -215,7 +215,7 @@ public sealed class XfaGuiScriptTests : IDisposable
         File.WriteAllBytes(path, XfaTestForms.BuildPdf(XfaTestForms.Template(Text("A", 1)
             + Button("Clear", 1, $"<event activity=\"click\">{JavaScript("if (xfa.host.messageBox('Clear A?', '', 0, 2) == 4) A.rawValue = 'cleared';")}</event>"), layout: "position"),
             XfaTestForms.Data("<A>mine</A>")));
-        var answers = new Answers(Excise.Core.Xfa.XfaQuestion.Yes);
+        var answers = new Answers(Excise.Xfa.XfaQuestion.Yes);
         var vm = MainWindowViewModelTestFactory.Create(dialogService: answers);
         await vm.LoadDocumentAsync(path);
 

@@ -13,7 +13,7 @@ using Excise.App.Services;
 using Excise.App.Services.Assistant;
 using Excise.App.Services.Host;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -241,7 +241,7 @@ internal sealed class AssistantPaneViewModel : ViewModelBase
             _logger.LogWarning("The assistant did not answer: {Reason}", ex.GetType().Name);
             answer.Error = ex.Message;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "The assistant failed");
             answer.Error = Strings.SomethingWentWrongInExciseAnd;
@@ -352,7 +352,7 @@ internal sealed class AssistantPaneViewModel : ViewModelBase
                 else if (page.ShowsOnlyPictures)
                     pictures++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException && Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (ex is not OperationCanceledException && Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 _logger.LogWarning(ex, "The text of page {Page} could not be read for the assistant", number);
                 unread++;

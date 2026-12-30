@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Safety;
+namespace Excise.Safety;
 
 /// <summary>
 /// Looks at the names of attached files. The files themselves are not unpacked, so unlike

@@ -1,6 +1,6 @@
 using System;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// The document-level text carriers a term scrub may touch (#1188). A PDF

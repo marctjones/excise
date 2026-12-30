@@ -4,14 +4,13 @@ using System.Linq;
 using System.Net;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Tests.Content;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
+using Excise.TestSupport.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>Copied text with its formatting, for apps that keep it (#2621).</summary>
 public class CopiedFormattingTests

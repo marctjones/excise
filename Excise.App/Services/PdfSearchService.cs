@@ -1,10 +1,10 @@
-using Excise.Core.Primitives;
+using Excise.Authoring.Editing;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging;
 using System.Text;
-using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -314,7 +314,7 @@ internal class PdfSearchService
         {
             return page.GetAnnotations()
                 .Where(a => !string.IsNullOrEmpty(a.Contents)
-                    || a.RawDictionary.GetOptional("V") is Excise.Core.Primitives.PdfString { Value.Length: > 0 })
+                    || a.RawDictionary.GetOptional("V") is Excise.Objects.Primitives.PdfString { Value.Length: > 0 })
                 .ToArray();
         }
         catch (Exception ex) when (IsSearchFailure(ex))
@@ -347,7 +347,7 @@ internal class PdfSearchService
             // the raw dict (annot.V isn't exposed on PdfAnnotation since
             // it's field-level, but the underlying RawDictionary keeps it).
             var vObj = annot.RawDictionary.GetOptional("V");
-            if (vObj is Excise.Core.Primitives.PdfString vStr)
+            if (vObj is Excise.Objects.Primitives.PdfString vStr)
             {
                 if (!string.IsNullOrEmpty(vStr.Value))
                 {
@@ -440,7 +440,7 @@ internal class PdfSearchService
     internal TimeSpan RegexTimeout { get; init; } = TimeSpan.FromSeconds(2);
 
     private static bool IsSearchFailure(Exception ex) =>
-        ex is not RegexMatchTimeoutException && Excise.Core.ExceptionPolicy.IsRecoverable(ex);
+        ex is not RegexMatchTimeoutException && Excise.Objects.ExceptionPolicy.IsRecoverable(ex);
 
     /// <summary>
     /// The caller's substring needle in the matching space, exactly as redaction

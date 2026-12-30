@@ -1,7 +1,7 @@
 using System.Text;
-using static Excise.Core.Fonts.CMapTokenizer;
+using static Excise.Fonts.CMapTokenizer;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>One <c>notdefchar</c> / <c>notdefrange</c> entry: every code of
 /// <paramref name="Bytes"/> length in [Low, High] maps to the single <paramref name="Cid"/>.</summary>
@@ -471,7 +471,7 @@ internal sealed class CidCMap
             // CMap needs about 29,000 writes; a full 2-byte range 65,536.
             _rangeWrites += end - lowCode + 1;
             if (_rangeWrites > MaxTotalRangeWrites)
-                throw new Parsing.PdfParseException(
+                throw new Excise.Objects.Parsing.PdfParseException(
                     $"CMap ranges expand to more than {MaxTotalRangeWrites} code mappings; refused (#2300).");
 
             for (var code = (long)lowCode; code <= end; code++)

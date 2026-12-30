@@ -1,10 +1,9 @@
 using System.Buffers.Binary;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>One answer to a damaged table list, for every reader (#2899).</summary>
 public class SfntTablesTests

@@ -1,5 +1,7 @@
 using AwesomeAssertions;
 using Excise.Cli.Commands;
+using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Redaction;
 using Xunit;
 
@@ -75,7 +77,7 @@ public sealed class RedactCommandHandlerTests : IDisposable
 
         result.Count.Should().Be(1);
         result.CarrierNotes.Should().ContainSingle(n => n.StartsWith(
-            Excise.Core.Redaction.RedactedCopySafetyPolicy.SourceRepairedNotePrefix, StringComparison.Ordinal));
+            Excise.Redaction.RedactedCopySafetyPolicy.SourceRepairedNotePrefix, StringComparison.Ordinal));
     }
 
     [Theory]

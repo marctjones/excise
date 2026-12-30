@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using SkiaSharp;
 using static Excise.Rendering.Tests.RendererMigration.MigrationFixture;
+using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.RendererMigration;
 

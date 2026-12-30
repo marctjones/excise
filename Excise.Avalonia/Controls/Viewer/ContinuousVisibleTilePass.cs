@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using static Excise.Avalonia.Controls.PdfViewerControl;
+using Excise.Core.Document;
 
 namespace Excise.Avalonia.Controls;
 

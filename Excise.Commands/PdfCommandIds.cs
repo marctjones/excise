@@ -1,4 +1,4 @@
-namespace Excise.Core.Automation;
+namespace Excise.Commands;
 
 /// <summary>
 /// Stable semantic command identifiers shared by GUI, CLI, automation, and

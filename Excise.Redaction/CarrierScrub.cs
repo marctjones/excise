@@ -1,7 +1,8 @@
 using System.Text;
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// The per-carrier scrub decision, in one place (#1188). Each carrier walker

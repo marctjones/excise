@@ -1,5 +1,5 @@
-using Excise.Core.IO;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -140,7 +140,7 @@ internal sealed class PdfDocumentMetadata
         // catalog no longer points at it.
         _document.Catalog.Remove("Metadata");
         // #2657: a page, picture, form or font can have a packet of its own (§14.3.2).
-        var dictionaries = Excise.Core.Redaction.RedactionObjectGraph.ReachableDictionaries(_document);
+        var dictionaries = Excise.Core.Document.RedactionObjectGraph.ReachableDictionaries(_document);
         foreach (var (owner, key) in ObjectMetadata(dictionaries))
             owner.Remove(key);
         // One that something still reaches under another key loses its content. With the entries
@@ -156,7 +156,7 @@ internal sealed class PdfDocumentMetadata
     /// named "Metadata" too, so the stream has to be one.
     /// </summary>
     internal List<(PdfDictionary Owner, string Key)> ObjectMetadata() =>
-        ObjectMetadata(Excise.Core.Redaction.RedactionObjectGraph.ReachableDictionaries(_document));
+        ObjectMetadata(Excise.Core.Document.RedactionObjectGraph.ReachableDictionaries(_document));
 
     private List<(PdfDictionary Owner, string Key)> ObjectMetadata(List<PdfDictionary> dictionaries) =>
         dictionaries

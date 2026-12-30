@@ -2,6 +2,8 @@ using Xunit;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Avalonia;
+using Excise.App.Tests.Utilities;
+using Excise.App.ViewModels;
 using Excise.Core.Document;
 
 namespace Excise.App.Tests.Unit;

@@ -1,6 +1,6 @@
-using Excise.Core.Graphics;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Finds the rows of tables by where their cells stand (#2750, #2770), so that a selection reads a

@@ -1,5 +1,5 @@
 using Avalonia.Input;
-using Excise.Core.Automation;
+using Excise.Commands;
 
 namespace Excise.App.Services.Input;
 

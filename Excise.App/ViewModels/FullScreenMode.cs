@@ -1,7 +1,7 @@
 using System;
 using Excise.App.Services;
 using Excise.App.Services.Input;
-using Excise.Core.Automation;
+using Excise.Commands;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

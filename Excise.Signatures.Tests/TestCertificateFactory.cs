@@ -7,9 +7,8 @@ using Org.BouncyCastle.Security;
 using Org.BouncyCastle.X509;
 using System;
 using System.Collections.Concurrent;
-using Excise.Core.Signatures;
 
-namespace Excise.Core.Tests.Signatures;
+namespace Excise.Signatures.Tests;
 
 /// <summary>
 /// A signing identity for signature tests: the leaf certificate + key that

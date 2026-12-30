@@ -1,10 +1,10 @@
 using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #637: a real-world PDF (IRS-1040-instructions.pdf, page 47) wraps long

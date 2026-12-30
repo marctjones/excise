@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Reactive;
 using Excise.App.Services.Printing;
-using Excise.Core.Editing;
-using Excise.Core.Redaction;
+using Excise.Authoring.Editing;
+using Excise.Redaction;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

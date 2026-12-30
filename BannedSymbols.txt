@@ -19,8 +19,8 @@ T:System.Security.Cryptography.SHA1;Broken for security; use SHA-256 or stronger
 T:System.Security.Cryptography.DES;Broken cipher; no PDF security handler uses it
 T:System.Security.Cryptography.TripleDES;Weak cipher; no PDF security handler uses it
 T:System.Security.Cryptography.RC2;Weak cipher; no PDF security handler uses it
-M:System.IO.Path.GetTempFileName;Predictable file in the shared temp directory; use Excise.Core.IO.PrivateTemp (#2096)
-M:System.IO.Path.GetTempPath;Shared temp directory other users can list; use Excise.Core.IO.PrivateTemp.Root (#2096)
+M:System.IO.Path.GetTempFileName;Predictable file in the shared temp directory; use Excise.Objects.IO.PrivateTemp (#2096)
+M:System.IO.Path.GetTempPath;Shared temp directory other users can list; use Excise.Objects.IO.PrivateTemp.Root (#2096)
 M:System.Diagnostics.Process.Start(System.String);Pass a ProcessStartInfo with ArgumentList
 M:System.Diagnostics.Process.Start(System.String,System.String);Arguments as one string are re-split by the callee; use ArgumentList
 M:System.Diagnostics.ProcessStartInfo.#ctor(System.String,System.String);Arguments as one string are re-split by the callee; use ArgumentList

@@ -1,9 +1,9 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Redaction.Recovery;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>#3009: a bookmark that still has the words blacked out on its page, and all those that don't.</summary>
 public sealed class BookmarkRecoveryTests

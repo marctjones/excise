@@ -1,10 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
-using static Excise.Core.Tests.Xfa.XfaButtonTests;
-using static Excise.Core.Tests.Xfa.XfaJavaScriptTests;
+using static Excise.Xfa.Tests.XfaButtonTests;
+using static Excise.Xfa.Tests.XfaJavaScriptTests;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2924: what real forms' scripts do with choice lists, captions and typed dates.</summary>
 public class XfaListAndCaptionScriptTests

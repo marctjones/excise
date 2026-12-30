@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Excise.Core.Localization;
+using Excise.Objects.Localization;
 
 namespace Excise.App.Localization;
 

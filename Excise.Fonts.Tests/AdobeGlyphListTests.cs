@@ -1,9 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// Tests for the AGL "component-joined" underscore convention added for

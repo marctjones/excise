@@ -1,4 +1,4 @@
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Folds the Latin ligatures of the Alphabetic Presentation Forms block —

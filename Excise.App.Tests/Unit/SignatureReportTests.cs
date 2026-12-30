@@ -4,7 +4,8 @@ using System.Linq;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.Core.Signatures;
+using Excise.Core.Document.Signing;
+using Excise.Signatures;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

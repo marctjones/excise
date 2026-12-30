@@ -1,8 +1,9 @@
 using System.Globalization;
 using System.Xml.Linq;
+using Excise.Content;
 using Excise.Core.Graphics;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>Colour parsing for XFA (<c>"r,g,b"</c>) and CSS in rich text.</summary>
 internal static class XfaColor
@@ -179,7 +180,7 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
         foreach (var c in text)
         {
             // EncodeString writes '?' for what WinAnsi lacks.
-            var glyph = Fonts.WinAnsiEncoding.TryMap(c, out var code) ? code : (byte)'?';
+            var glyph = Excise.Fonts.WinAnsiEncoding.TryMap(c, out var code) ? code : (byte)'?';
             units += own?.WidthOf(glyph) ?? XfaMyriadWidths.Of(glyph, Bold, Italic);
         }
         return units * Size / 1000 * HorizontalScale;

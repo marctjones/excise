@@ -1,7 +1,8 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Interchange;
+namespace Excise.Interchange;
 
 /// <summary>Takes the form values or the comments out of a PDF, to be written as FDF or XFDF. The PDF is not changed.</summary>
 internal static class FormsDataExport

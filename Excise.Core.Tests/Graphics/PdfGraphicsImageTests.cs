@@ -1,7 +1,9 @@
 using AwesomeAssertions;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Pictures;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Graphics;

@@ -1,5 +1,5 @@
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using ReactiveUI;
 
 namespace Excise.App.Models;

@@ -1,7 +1,6 @@
-using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Reading order for pages set in columns of running text (#2619). A gutter here is a strip that

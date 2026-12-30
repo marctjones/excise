@@ -6,8 +6,8 @@ using System.Text;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
@@ -18,7 +18,7 @@ namespace Excise.Core.Tests.Parsing;
 ///
 /// <para><b>What this adds over the fuzzing already here.</b>
 /// <see cref="ParserFuzzTests"/> flips random BYTES in a hand-built minimal
-/// PDF; <see cref="Excise.Core.Tests.Fonts.FontParserFuzzTests"/> does the
+/// PDF; <see cref="Excise.Fonts.Tests.FontParserFuzzTests"/> does the
 /// same for font programs. Both mutate below the level of PDF syntax, so
 /// almost every mutation lands in a string literal or a stream payload and
 /// the interesting structural shapes — a reference retargeted at the wrong
@@ -489,7 +489,7 @@ public class StructureAwareFuzzTests
 
     /// <summary>The names in a page's <c>/XObject</c> resources.</summary>
     private static HashSet<string> XObjectNames(PdfPage page) =>
-        page.Resources?.TryGet<Excise.Core.Primitives.PdfDictionary>("XObject") is { } xobjects
+        page.Resources?.TryGet<Excise.Objects.Primitives.PdfDictionary>("XObject") is { } xobjects
             ? xobjects.Keys.Select(k => k.Value).ToHashSet(StringComparer.Ordinal)
             : new HashSet<string>(StringComparer.Ordinal);
 

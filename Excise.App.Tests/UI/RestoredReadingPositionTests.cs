@@ -9,6 +9,8 @@ using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
+using Excise.App.ViewModels;
+using Excise.TestSupport;
 
 namespace Excise.App.Tests.UI;
 

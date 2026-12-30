@@ -1,10 +1,11 @@
-using Excise.Core.Signatures;
-using Microsoft.Extensions.Logging;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Operations;
-using Excise.Core.Encryption;
-using Excise.Core.Xfa;
+using Excise.Core.Document.Signing;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.Signatures;
+using Excise.Xfa;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -83,9 +84,9 @@ internal class PdfDocumentService
     /// AES-256), same permissions, same metadata-coverage choice, and the
     /// password the document was opened with. Null when no document is
     /// loaded or the source was not encrypted — safe to pass straight to
-    /// <see cref="PdfDocument.Save(string, Excise.Core.Encryption.PdfEncryptionOptions?)"/>.
+    /// <see cref="PdfDocument.Save(string, Excise.Objects.Encryption.PdfEncryptionOptions?)"/>.
     /// </summary>
-    public Excise.Core.Encryption.PdfEncryptionOptions? GetReEncryptionOptions()
+    public Excise.Objects.Encryption.PdfEncryptionOptions? GetReEncryptionOptions()
         => _currentDocument?.GetReEncryptionOptions(_currentUserPassword);
 
     /// <summary>
@@ -218,7 +219,7 @@ internal class PdfDocumentService
             if (document.DetectXfaForm() != PdfXfaFormKind.Dynamic)
                 return null;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "XFA detection failed");
             return null;

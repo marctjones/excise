@@ -1,5 +1,8 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Core.Document.Signing;
+using Excise.Objects;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,7 +15,7 @@ using Org.BouncyCastle.X509;
 using System.Linq;
 using System.Threading;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>
 /// Consolidated per-signature verdict combining cryptographic validity and
@@ -346,7 +349,7 @@ public class SignatureVerificationService
                 result.StatusMessage = Messages.TheSignersCertificateIsNotIn;
                 return result;
             }
-            result.SignerName = Excise.Core.Signatures.SignerName.Of(certificate);
+            result.SignerName = Excise.Core.Document.Signing.SignerName.Of(certificate);
             VerifySigner(cms, signer, certificate, content, new SignatureEvidence(), result);
             if (result.ByteRangeIntegrityChecked)
                 result.StatusMessage = result.IsValid
@@ -455,7 +458,7 @@ public class SignatureVerificationService
         var result = new SignatureVerificationResult
         {
             SignatureName = name,
-            SignerName = Excise.Core.Signatures.SignerName.Of(document, valueDict),
+            SignerName = Excise.Core.Document.Signing.SignerName.Of(document, valueDict),
             Reason = Text(document, valueDict, "Reason"),
             ClaimedTime = PdfDate.Parse(Text(document, valueDict, "M")),
             StatedTime = PdfDate.Parse(Text(document, valueDict, "M")),
@@ -820,7 +823,7 @@ public class SignatureVerificationService
             return;
         }
         result.StampedTime = stamp.Time;
-        result.StampedBy = Excise.Core.Signatures.SignerName.Of(stamp.Service);
+        result.StampedBy = Excise.Core.Document.Signing.SignerName.Of(stamp.Service);
         var service = stamp.Service.GetEncoded();
         using var platformCertificate = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(service);
         result.IsStampTrusted = SigningPurpose.Allows(platformCertificate, isTimestamp: true)

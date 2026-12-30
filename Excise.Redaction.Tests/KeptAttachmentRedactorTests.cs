@@ -1,13 +1,12 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
 using Xunit;
 using static Excise.Core.Document.PdfAttachmentGraph;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>#2864: what a redaction decides for one kept attachment, by the kind of file, before anything is written.</summary>
 public class KeptAttachmentRedactorTests

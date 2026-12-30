@@ -3,11 +3,11 @@ using System.Text;
 using AwesomeAssertions;
 using AwesomeAssertions.Execution;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Paper;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 

@@ -3,12 +3,10 @@ using System.Globalization;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Redaction.Recovery;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>
 /// The words that could have filled a gap are measured in the font of the file. The expected widths are worked out by

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Globalization;
-using static Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder;
+using static Excise.TestSupport.Redaction.Recovery.RecoveryFixtureBuilder;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.TestSupport.Redaction.Recovery;
 
 /// <summary>
 /// #1645 batch 2 — the MARK families: a box drawn by an annotation, a box

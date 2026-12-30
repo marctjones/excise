@@ -4,11 +4,11 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Excise.Rendering;
 using SkiaSharp;
 using Xunit;
 using Excise.ReferenceTools;
-using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Imaging;
 

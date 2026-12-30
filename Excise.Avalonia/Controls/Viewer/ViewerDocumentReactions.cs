@@ -1,5 +1,7 @@
 using System;
 using Excise.Core.Document;
+using Excise.Core.Localization;
+using Excise.Objects.Localization;
 
 namespace Excise.Avalonia.Controls;
 
@@ -136,7 +138,7 @@ internal sealed class ViewerDocumentReactions
             var page = _viewer.Document.GetPage(_viewer.CurrentPage);
             _viewer.Annotations = page.GetAnnotations();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _viewer.Annotations = null;
         }

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>A place in a CFF font that moves on as it is read (Technical Note #5176 §3 and §5).</summary>
 internal struct CffReader(byte[] data)

@@ -1,10 +1,8 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// <see cref="CidCMap"/> and <see cref="ToUnicodeCMapParser"/> lex CMaps with one

@@ -1,5 +1,5 @@
 using Excise.Avalonia.Controls;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

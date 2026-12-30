@@ -1,10 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Content.Tests.Text;
 
 /// <summary>
 /// Drags into, inside and over tables (#2750, #2770). The pages are laid out letter by letter here,

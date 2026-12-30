@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 using Xunit;
 
@@ -513,7 +514,7 @@ public class FullPageImageRenderFidelityTests
             var page = doc.GetPage(1);
 
             // Public API only.
-            var image = (Excise.Core.Primitives.PdfStream)page.GetXObject("Im0")!;
+            var image = (Excise.Objects.Primitives.PdfStream)page.GetXObject("Im0")!;
             var nativeWidth = image.GetDirectInt("Width");
             var nativeHeight = image.GetDirectInt("Height");
             nativeWidth.Should().Be(ImageWidth);

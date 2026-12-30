@@ -1,5 +1,6 @@
 using Excise.App.Services.Input;
-using Excise.Core.Automation;
+using Excise.App.ViewModels;
+using Excise.Commands;
 using global::Avalonia.Controls;
 using global::Avalonia.Input;
 

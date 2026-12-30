@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.TestSupport.Redaction.Recovery;
 
 /// <summary>
 /// #1587 — hand-writes single-page PDFs with a redaction mark and a chosen leak

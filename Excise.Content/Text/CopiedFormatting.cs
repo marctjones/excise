@@ -1,12 +1,10 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using Excise.Core.Content;
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>One page's share of a selection: its plain text and the letters that text was joined from.</summary>
 internal sealed record CopiedPart(IPdfPageContent Page, string Text, IReadOnlyList<Letter> Letters);

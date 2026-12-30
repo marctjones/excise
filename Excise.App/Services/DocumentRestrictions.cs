@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 
 namespace Excise.App.Services;
 

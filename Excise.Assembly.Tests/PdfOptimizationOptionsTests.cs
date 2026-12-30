@@ -1,8 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.Writing;
 using Xunit;
 
-namespace Excise.Core.Tests.Writing;
+namespace Excise.Assembly.Tests;
 
 public class PdfOptimizationOptionsTests
 {

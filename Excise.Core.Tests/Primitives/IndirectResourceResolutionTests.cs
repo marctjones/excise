@@ -2,9 +2,10 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Tests.Content;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
+using Excise.TestSupport.Content;
 using Xunit;
 
 namespace Excise.Core.Tests.Primitives;

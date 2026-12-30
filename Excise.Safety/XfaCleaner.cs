@@ -1,10 +1,10 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
+using Excise.Xfa;
 
-namespace Excise.Core.Safety;
+namespace Excise.Safety;
 
 /// <summary>
 /// Takes the scripts and requests for outside files out of an XFA form. A static form works without its XFA part, as

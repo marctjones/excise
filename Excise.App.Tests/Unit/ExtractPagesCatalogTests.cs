@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using Excise.App.Services;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Microsoft.Extensions.Logging.Abstractions;

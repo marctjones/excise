@@ -3,12 +3,10 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1052 — the explicit whole-word alternative #1000's substring default
@@ -44,7 +42,7 @@ public sealed class WholeWordRedactionTests
         "<< /Title (Sleeman met Lee) >>");
 
     private static string TitleOf(PdfDocument doc) =>
-        (doc.Resolve(doc.Info!.GetOptional("Title")!) as Excise.Core.Primitives.PdfString)?.Value
+        (doc.Resolve(doc.Info!.GetOptional("Title")!) as Excise.Objects.Primitives.PdfString)?.Value
         ?? "";
 
     [Fact]

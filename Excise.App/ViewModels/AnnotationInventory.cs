@@ -96,7 +96,7 @@ internal sealed class AnnotationInventory : ViewModelBase
         {
             return document == null ? PdfCommentInventory.Empty : PdfCommentInventory.Read(document);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // A document excise cannot fully parse must not break opening it;
             // the notice and the list are information, not a gate.

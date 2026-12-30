@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using Excise.Core.Redaction.Recovery;
+using Excise.Unredact;
 
 namespace Excise.TestSupport.Redaction.Recovery;
 

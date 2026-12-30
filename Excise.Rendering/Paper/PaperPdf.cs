@@ -1,6 +1,6 @@
+using Excise.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Writing;
+using Excise.Objects.Encryption;
 using SkiaSharp;
 
 namespace Excise.Rendering.Paper;

@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Inlines Form XObjects (<c>Do</c> targets whose <c>/Subtype</c> is
@@ -78,7 +77,7 @@ internal static class FormXObjectFlattener
         PdfRectangle redactionArea,
         out List<ContentOperator> output,
         out HashSet<int> inlinedFormObjects,
-        List<Excise.Core.Primitives.PdfStream>? cutForms = null)
+        List<Excise.Objects.Primitives.PdfStream>? cutForms = null)
     {
         // Fast path: no Form XObjects referenced anywhere → nothing to do.
         if (!ReferencesAnyForm(page, operations))
@@ -310,7 +309,7 @@ internal static class FormXObjectFlattener
             ctx.RepeatedOperators += formOps.Count + form.DecodedData.Length / 16 + 8;
             // Refused, never cut short: what was left out would stay in the file unredacted.
             if (ctx.RepeatedOperators > MaxRepeatedOperators)
-                throw new Excise.Core.Parsing.PdfParseException(
+                throw new Excise.Objects.Parsing.PdfParseException(
                     "This page repeats its form XObjects too often to redact safely (#2648)");
         }
         var formResources = ctx.Resolve(form.GetOptional("Resources")) as PdfDictionary

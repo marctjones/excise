@@ -1,4 +1,4 @@
-namespace Excise.Core.Automation;
+namespace Excise.Commands;
 
 /// <summary>
 /// Describes one stable parameter accepted by a excise semantic command.

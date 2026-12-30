@@ -1,14 +1,14 @@
 using System.IO;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Xunit;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// Security-oriented redaction regressions for content that can overlap the
@@ -24,7 +24,7 @@ public sealed class AdversarialRedactionRegressionTests
             if (op.Name != "Do" || op.Operands.Count == 0) continue;
             var name = op.GetName(0);
             if (!string.IsNullOrEmpty(name)
-                && page.GetXObject(name!) is Excise.Core.Primitives.PdfStream s
+                && page.GetXObject(name!) is Excise.Objects.Primitives.PdfStream s
                 && s.GetDirectNameOrNull("Subtype") == "Image")
                 n++;
         }
@@ -73,8 +73,8 @@ public sealed class AdversarialRedactionRegressionTests
         using var doc = PdfDocument.Open(Pdf());
         var report = doc.RedactText("SECRETWORD", new RedactionOptions
         {
-            Carriers = Excise.Core.Redaction.RedactionCarriers.All
-                       & ~Excise.Core.Redaction.RedactionCarriers.ActionUris,
+            Carriers = Excise.Redaction.RedactionCarriers.All
+                       & ~Excise.Redaction.RedactionCarriers.ActionUris,
         });
 
         var uri = report.Carriers.Single(c => c.Carrier == "link /A /URI");
@@ -140,7 +140,7 @@ public sealed class AdversarialRedactionRegressionTests
             .Where(name => !string.IsNullOrEmpty(name))
             .ToArray();
         var hasFlateReplacement = imageNames.Any(name =>
-            page.GetXObject(name!) is Excise.Core.Primitives.PdfStream image &&
+            page.GetXObject(name!) is Excise.Objects.Primitives.PdfStream image &&
             image.GetDirectNameOrNull("Subtype") == "Image" && image.GetDirectNameOrNull("Filter") == "FlateDecode");
         hasFlateReplacement.Should().BeTrue(
             "the saved page must reference the fresh Flate image, not the original JBIG2 bytes");
@@ -675,7 +675,7 @@ public sealed class AdversarialRedactionRegressionTests
 
     private static string Obj(string body) => body;
 
-    private static PdfRectangle BoundingBoxOf(IReadOnlyList<Excise.Core.Graphics.Letter> letters)
+    private static PdfRectangle BoundingBoxOf(IReadOnlyList<Excise.Content.Text.Letter> letters)
     {
         return new PdfRectangle(
             letters.Min(l => l.GlyphRectangle.Left),

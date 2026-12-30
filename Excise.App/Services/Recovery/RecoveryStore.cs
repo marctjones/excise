@@ -1,4 +1,4 @@
-using Excise.Core.IO;
+using Excise.Objects.IO;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -146,7 +146,7 @@ internal sealed class RecoveryStore(ILogger<RecoveryStore> logger) : IDisposable
             using var stream = File.OpenRead(path);
             return RecoveryFile.ReadHeader(stream);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "A recovery copy cannot be read");
             return null;
@@ -208,7 +208,7 @@ internal sealed class RecoveryStore(ILogger<RecoveryStore> logger) : IDisposable
             result = action();
             return true;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Could not {What}", what);
             result = default;

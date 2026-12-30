@@ -1,8 +1,8 @@
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>What a Type 3 font is, and which of its carriers the scrub owns.</summary>
 internal static class FontGlyphType3Descriptor

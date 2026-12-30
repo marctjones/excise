@@ -1,4 +1,4 @@
-namespace Excise.Core.Safety;
+namespace Excise.Safety;
 
 /// <summary>Looks before the start and after the end of the PDF, where a second file can hide.</summary>
 internal static class FileEndsCheck

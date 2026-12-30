@@ -1,9 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
-using static Excise.Core.Tests.Xfa.XfaJavaScriptTests;
+using static Excise.Xfa.Tests.XfaJavaScriptTests;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2878: pressing a button of a dynamic XFA form runs its click script, and nothing it can start leaves the form.</summary>
 public class XfaButtonTests

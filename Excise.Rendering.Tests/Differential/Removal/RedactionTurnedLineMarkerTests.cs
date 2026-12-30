@@ -6,8 +6,9 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using SkiaSharp;
@@ -220,7 +221,7 @@ public class RedactionTurnedLineMarkerTests : IDisposable
     /// <summary>Every non-space glyph's cell in page space (y up), from mutool's stext quads.</summary>
     private static List<(string Char, PdfRectangle Box)> Cells(string path)
     {
-        var outPath = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-turned-{Guid.NewGuid():N}.xml");
+        var outPath = Path.Combine(Excise.Objects.IO.PrivateTemp.Root, $"excise-turned-{Guid.NewGuid():N}.xml");
         var xml = ReferenceProcess.RunToTextFile("mutool",
             new[] { "draw", "-o", outPath, "-F", "stext", path, "1" }, outPath, 60_000);
         xml.Should().NotBeNull();

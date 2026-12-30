@@ -1,13 +1,13 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 using F = Excise.TestSupport.MultiPageWidgetFixtures;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #2259: a scrubbed field's appearance is kept only when it is shown not to draw the term, and
@@ -89,10 +89,10 @@ public class AppearanceFreeOfTermRuleTests
     {
         var widget = document.GetPage(1).GetFormFields().Single(f => f.FullName == F.FieldName)
             .WidgetDictionaries[page - 1];
-        if (document.Resolve(widget.GetOptional("AP") ?? Excise.Core.Primitives.PdfNull.Instance)
-                is not Excise.Core.Primitives.PdfDictionary ap
-            || document.Resolve(ap.GetOptional("N") ?? Excise.Core.Primitives.PdfNull.Instance)
-                is not Excise.Core.Primitives.PdfStream normal)
+        if (document.Resolve(widget.GetOptional("AP") ?? Excise.Objects.Primitives.PdfNull.Instance)
+                is not Excise.Objects.Primitives.PdfDictionary ap
+            || document.Resolve(ap.GetOptional("N") ?? Excise.Objects.Primitives.PdfNull.Instance)
+                is not Excise.Objects.Primitives.PdfStream normal)
             return null;
         return Encoding.Latin1.GetString(normal.DecodedData);
     }

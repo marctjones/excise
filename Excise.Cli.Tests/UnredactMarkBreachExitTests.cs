@@ -2,6 +2,7 @@ using System.IO;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
 using Xunit;
+using Excise.TestSupport;
 
 namespace Excise.Cli.Tests;
 

@@ -1,5 +1,5 @@
 using System.Globalization;
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// PDF indirect object reference. References other objects by object and generation number.

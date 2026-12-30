@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Primitives;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.ColorSpaces;
+namespace Excise.Objects.Tests.ColorSpaces;
 
 /// <summary>
 /// #2230: ExtGState <c>/BM</c> (ISO 32000-2 §11.6.3, §11.3.5) is a name or an array of names;

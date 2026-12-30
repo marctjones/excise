@@ -1,4 +1,4 @@
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// Text in the file that looks as if a word was cut out of it, and the words that would mend it. Every word is a guess:

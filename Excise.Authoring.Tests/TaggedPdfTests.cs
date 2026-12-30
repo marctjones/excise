@@ -1,12 +1,11 @@
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Authoring;
+namespace Excise.Authoring.Tests;
 
 /// <summary>
 /// Tests for tagged-PDF (logical structure tree) authoring via the builder (#275).

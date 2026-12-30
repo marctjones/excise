@@ -3,6 +3,7 @@ using System.IO;
 using AwesomeAssertions;
 using Excise.App.Services.Printing;
 using Xunit;
+using Excise.App.Tests.Utilities;
 
 namespace Excise.App.Tests.Unit;
 

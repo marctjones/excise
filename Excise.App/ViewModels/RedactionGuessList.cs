@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reactive;
 using Excise.App.Localization;
-using Excise.Core.Redaction.Recovery;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

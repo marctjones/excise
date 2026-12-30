@@ -1,7 +1,7 @@
 using System.Text;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Encryption;
+namespace Excise.Objects.Encryption;
 
 /// <summary>
 /// How one save encrypts its file: the key made for it, the <c>/Encrypt</c> dictionary that describes the key,

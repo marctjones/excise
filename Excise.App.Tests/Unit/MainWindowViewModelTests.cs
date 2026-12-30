@@ -1,13 +1,14 @@
 using System.Collections.ObjectModel;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
+using Excise.App.Tests.Utilities;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
+using Excise.Signatures;
 using Avalonia;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Excise.Avalonia.Controls;
-using Excise.Core.Document;
 using Excise.App.Services;
 using Excise.App.ViewModels;
 using System;

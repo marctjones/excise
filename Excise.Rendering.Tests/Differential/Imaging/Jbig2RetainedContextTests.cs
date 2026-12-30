@@ -1,7 +1,7 @@
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
 using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
@@ -155,8 +155,8 @@ public class Jbig2RetainedContextTests
     private static Report? ClassifyFirstJbig2Stream(string path)
     {
         using var doc = PdfDocument.Open(path);
-        var asm = typeof(Excise.Core.Filters.PdfFilterRegistry).Assembly;
-        var classifier = asm.GetType("Excise.Core.Filters.Jbig2.Jbig2CapabilityClassifier");
+        var asm = typeof(Excise.Objects.Filters.PdfFilterRegistry).Assembly;
+        var classifier = asm.GetType("Excise.Objects.Filters.Jbig2.Jbig2CapabilityClassifier");
         classifier.Should().NotBeNull("the classifier type must still exist under that name");
         var analyze = classifier!.GetMethod("Analyze",
             System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);

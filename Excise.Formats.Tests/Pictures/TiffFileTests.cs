@@ -4,6 +4,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Excise.Formats.Pictures;
 using Excise.ReferenceTools;
+using Excise.Core.Document;
 using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;

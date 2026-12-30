@@ -7,7 +7,6 @@ using Excise.App.Services.Host;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
-using Excise.Core.Redaction;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -176,7 +175,7 @@ public class SettingsStoreSeamTests
             ContinuousScrollEnabled = false,
             ReadingOrderStrategy = "Raw",
             WhitespaceMode = "Preserve",
-            Redaction = new RedactionPreferences { WholeWord = true, Profile = Excise.Core.Redaction.RedactionProfile.Maximum },
+            Redaction = new RedactionPreferences { WholeWord = true, Profile = Excise.Redaction.RedactionProfile.Maximum },
             PerformancePreset = "LowMemory",
             TileCacheBudgetMb = 42,
         };

@@ -1,9 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.Content.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>Kept text attachments: text written with codes (#2763), amounts and dates written another way (#2764).</summary>
 public class AttachedTextTests

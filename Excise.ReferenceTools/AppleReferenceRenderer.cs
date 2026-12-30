@@ -35,7 +35,7 @@ internal static class AppleReferenceRenderer
             return new ReferenceRenderResult(null, "HOST_MISSING",
                 "Excise.RenderTools.dll not found; build it or set EXCISE_RENDERTOOLS_DLL", 0);
 
-        var png = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-apple-{Guid.NewGuid():N}.png");
+        var png = Path.Combine(Excise.Objects.IO.PrivateTemp.Root, $"excise-apple-{Guid.NewGuid():N}.png");
         try
         {
             var args = new List<string>

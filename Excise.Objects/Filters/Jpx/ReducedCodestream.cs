@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace Excise.Core.Filters.Jpx;
+namespace Excise.Objects.Filters.Jpx;
 
 /// <summary>
 /// Rewrites the header of a JPEG 2000 codestream so that it describes only the image's lower

@@ -5,8 +5,7 @@ using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Draws the covering boxes a redaction leaves on the page (#2824). The overlay is a separate
@@ -45,9 +45,9 @@ internal static class RedactionMarkOverlay
         // the box is accessible only where somebody remembered to check.
         foreach (var rect in rects)
         {
-            ops.Add(new ContentOperator("BMC", new Excise.Core.Primitives.PdfObject[]
+            ops.Add(new ContentOperator("BMC", new Excise.Objects.Primitives.PdfObject[]
             {
-                new Excise.Core.Primitives.PdfName("Artifact"),
+                new Excise.Objects.Primitives.PdfName("Artifact"),
             }));
             ops.Add(ContentOperator.SaveState());
             ops.Add(ContentOperator.SetFillRgb(r, g, b));

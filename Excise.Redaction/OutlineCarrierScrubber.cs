@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Walks outline items, including damaged /Prev-only items, and term-scrubs titles.</summary>
 internal static class OutlineCarrierScrubber

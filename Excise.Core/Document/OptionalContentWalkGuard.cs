@@ -1,4 +1,4 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using System.Collections.Generic;
 
 namespace Excise.Core.Document;

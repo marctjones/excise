@@ -1,11 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Core.Editing;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;

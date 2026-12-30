@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Text picture clauses (XFA 3.3 p1183-1184): <c>A</c> a letter, <c>X</c> any character, <c>O</c> and

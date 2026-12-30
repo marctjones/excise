@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Excise.Core.Document.Signing;
+using Excise.Objects.Localization;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>
 /// A certificate to sign with, its private key, and the issuers' certificates found with it, which go

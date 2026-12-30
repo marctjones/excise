@@ -221,6 +221,7 @@ namespace Android.Content
     using Android.Database;
     using Android.OS;
     using AndroidUri = Android.Net.Uri;
+using Excise.TestSupport;
 
     [Flags]
     public enum ActivityFlags { GrantReadUriPermission = 1, GrantWriteUriPermission = 2, NewTask = 0x10000000 }

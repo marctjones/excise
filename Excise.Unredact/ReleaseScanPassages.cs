@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Content.Text;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// Long hidden passages on a scan: blacked-out paragraphs, or a whole page with little but its header left. Few words

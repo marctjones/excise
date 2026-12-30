@@ -1,9 +1,10 @@
 using Excise.App.Models;
+using Excise.Authoring.Editing;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Encryption;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services;

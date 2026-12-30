@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// Per-CID vertical metrics from a CIDFont's <c>/W2</c> array

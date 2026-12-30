@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
-using Excise.Core.Xfa;
+using Excise.HiddenContent;
+using Excise.Objects;
+using Excise.Objects.Primitives;
+using Excise.Xfa;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// What a redaction did NOT examine, so the caller can say so.
@@ -206,7 +209,7 @@ internal sealed record RedactionCarrierAudit(
         foreach (var term in TermsBelowScrubFloor)
         {
             lines.Add(("document metadata",
-                $"'{Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(term)}' is shorter than {ScrubFloor} characters, so document metadata was not " +
+                $"'{Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(term)}' is shorter than {ScrubFloor} characters, so document metadata was not " +
                 "scrubbed for it. Page content was still redacted."));
         }
 

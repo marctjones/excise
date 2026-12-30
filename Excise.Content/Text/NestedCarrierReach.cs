@@ -1,9 +1,6 @@
-using Excise.Core.Content;
-using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Text;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// #2065: where on the page each nested text carrier can put its text, so an

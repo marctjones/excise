@@ -1,7 +1,6 @@
-using Excise.Core.ColorSpaces;
-using Excise.Core.Content;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Shadings;
 using Excise.Rendering.Transparency;
 using Excise.Rendering.Paper;
@@ -27,7 +26,7 @@ internal partial class RenderContext
         return FillWithPattern(path, pattern);
     }
 
-    private bool FillWithPattern(SKPath path, Excise.Core.Primitives.PdfDictionary pattern)
+    private bool FillWithPattern(SKPath path, Excise.Objects.Primitives.PdfDictionary pattern)
     {
         if (pattern.ResolveInt(_page.Document, "PatternType", 0) == 1)
             return RenderTilingPattern(path, pattern);
@@ -38,7 +37,7 @@ internal partial class RenderContext
         var shadingObj = pattern.GetOptional("Shading");
         if (shadingObj == null)
             return false;
-        var shading = _page.Document.Resolve(shadingObj) as Excise.Core.Primitives.PdfDictionary;
+        var shading = _page.Document.Resolve(shadingObj) as Excise.Objects.Primitives.PdfDictionary;
         if (shading == null)
             return false;
 
@@ -144,9 +143,9 @@ internal partial class RenderContext
     /// <summary>What preparing a cell inside a cell costs besides its content, as <see cref="MayDrawAgain"/> counts.</summary>
     private const int PixelsOfNestedCell = 2000;
 
-    private bool RenderTilingPattern(SKPath clipPath, Excise.Core.Primitives.PdfDictionary pattern)
+    private bool RenderTilingPattern(SKPath clipPath, Excise.Objects.Primitives.PdfDictionary pattern)
     {
-        if (pattern is not Excise.Core.Primitives.PdfStream stream)
+        if (pattern is not Excise.Objects.Primitives.PdfStream stream)
             return false;
 
         var content = stream.DecodedDataOrEmpty;
@@ -172,7 +171,7 @@ internal partial class RenderContext
 
         var paintType = pattern.ResolveInt(_page.Document, "PaintType", 1);
         var patternResources = pattern.GetOptional("Resources") is { } resObj
-            ? _page.Document.Resolve(resObj) as Excise.Core.Primitives.PdfDictionary
+            ? _page.Document.Resolve(resObj) as Excise.Objects.Primitives.PdfDictionary
             : null;
         var patternMatrix = GetMatrix(ResolveArray(pattern, "Matrix"));
         var inverseCtm = PatternSpaceBaseToUser();

@@ -1,7 +1,6 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Graphics;
+namespace Excise.Content.Text;
 
 /// <summary>
 /// Represents a single letter (glyph) extracted from a PDF page.
@@ -173,19 +172,19 @@ public class Letter
     /// </summary>
     internal PdfDictionary? SourceWidget
     {
-        get => _source as PdfDictionary ?? (_source as Text.ActualTextSpan)?.Widget;
+        get => _source as PdfDictionary ?? (_source as Excise.Content.Text.ActualTextSpan)?.Widget;
         set => _source = value;
     }
 
     /// <summary>
     /// #2607: the outermost marked-content span with an <c>/ActualText</c> this glyph was drawn
     /// in, or null. <see cref="Value"/> stays what the glyph itself says;
-    /// <see cref="Text.ActualTextReading"/> reads the span's text instead. Set after
+    /// <see cref="Excise.Content.Text.ActualTextReading"/> reads the span's text instead. Set after
     /// <see cref="SourceWidget"/>, which the span then carries.
     /// </summary>
-    internal Text.ActualTextSpan? ActualText
+    internal Excise.Content.Text.ActualTextSpan? ActualText
     {
-        get => _source as Text.ActualTextSpan;
+        get => _source as Excise.Content.Text.ActualTextSpan;
         set => _source = value ?? (object?)SourceWidget;
     }
 

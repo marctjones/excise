@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 internal static class PdfPredictor
 {

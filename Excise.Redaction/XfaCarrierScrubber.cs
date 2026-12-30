@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Xfa;
+using Excise.Xfa;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Term-scrubs XFA XML packets.</summary>
 internal static class XfaCarrierScrubber

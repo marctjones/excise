@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
-namespace Excise.Core.Xfa.FormCalc;
+namespace Excise.Xfa.FormCalc;
 
 /// <summary>
 /// A tree-walking FormCalc interpreter (#1570). It can reach exactly what <see cref="IFcHost"/> and

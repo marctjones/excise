@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 using static Excise.TestSupport.Redaction.Recovery.ReleasePairFixture;
 
-namespace Excise.Core.Tests.Redaction.Recovery;
+namespace Excise.Unredact.Tests;
 
 /// <summary>Two releases of one document, redacted differently: what the one hides and the other still has. All made up.</summary>
 public class ReleaseComparisonTests

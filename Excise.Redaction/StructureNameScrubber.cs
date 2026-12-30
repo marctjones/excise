@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// The internal names of the document structure (ISO 32000-2 §14.7): tag names, element IDs, attribute classes and

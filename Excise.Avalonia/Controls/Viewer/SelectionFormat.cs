@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Excise.Core.Text;
+using Excise.Content.Text;
 
 namespace Excise.Avalonia.Controls;
 

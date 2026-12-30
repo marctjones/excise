@@ -1,11 +1,10 @@
 using System.Globalization;
 using System.Text;
-using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
-using Excise.Core.Writing;
+using Excise.Objects.IO;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Interchange;
+namespace Excise.Interchange;
 
 /// <summary>Reads and writes FDF, the Forms Data Format (ISO 32000-2 §12.7.8).</summary>
 internal static class FdfFormat

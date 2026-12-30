@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;

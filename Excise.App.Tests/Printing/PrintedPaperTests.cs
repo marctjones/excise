@@ -10,8 +10,9 @@ using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Printing;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using SkiaSharp;
 

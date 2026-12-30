@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.HiddenContent;
-using Excise.Core.Primitives;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
 using ReactiveUI;
 
 namespace Excise.App.Models;

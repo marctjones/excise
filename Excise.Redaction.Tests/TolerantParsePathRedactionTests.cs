@@ -2,11 +2,10 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Xunit;
 using Excise.TestSupport;
+using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// Redaction must still remove text from documents that only open because the
@@ -129,7 +128,7 @@ public class TolerantParsePathRedactionTests
     [Fact]
     public void TruncatedObjStmIndex_DocumentOpens_AndRedactionStillRemovesTheText()
     {
-        var pdf = Excise.Core.Tests.Parsing.MalformedXRefFixtures
+        var pdf = Excise.TestSupport.Parsing.MalformedXRefFixtures
             .BuildNarrowXRefWidthObjStmPdf(ContentFor(Secret, Keep));
 
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
@@ -155,7 +154,7 @@ public class TolerantParsePathRedactionTests
     [Fact]
     public void ReconstructedXRef_DocumentOpens_AndRedactionStillRemovesTheText()
     {
-        var pdf = Excise.Core.Tests.Parsing.MalformedXRefFixtures
+        var pdf = Excise.TestSupport.Parsing.MalformedXRefFixtures
             .BuildTruncatedTerminalXRefPdf(ContentFor(Secret, Keep));
 
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
@@ -181,7 +180,7 @@ public class TolerantParsePathRedactionTests
     [Fact]
     public void UnterminatedStream_DocumentOpens_AndRedactionStillRemovesTheText()
     {
-        var pdf = Excise.Core.Tests.Parsing.MalformedXRefFixtures
+        var pdf = Excise.TestSupport.Parsing.MalformedXRefFixtures
             .BuildUnterminatedHugeLengthStreamPdf(ContentFor(Secret, Keep));
 
         using var doc = PdfDocument.Open(new MemoryStream(pdf));

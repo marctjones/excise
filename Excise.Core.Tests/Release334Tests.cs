@@ -2,10 +2,10 @@ using System.Diagnostics;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.Core.Tests.Content;
+using Excise.Redaction;
 using Excise.TestSupport;
-using Excise.Core.Tests.Redaction.Recovery;
+using Excise.TestSupport.Content;
+using Excise.TestSupport.Redaction.Recovery;
 using Xunit;
 
 namespace Excise.Core.Tests;

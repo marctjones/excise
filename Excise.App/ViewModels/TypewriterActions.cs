@@ -6,10 +6,11 @@ using System.Reactive;
 using Excise.Avalonia.Controls;
 using ReactiveUI;
 using Excise.App.Services;
+using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Encryption;
-using Excise.Core.Primitives;
+using Excise.Core.Graphics;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;

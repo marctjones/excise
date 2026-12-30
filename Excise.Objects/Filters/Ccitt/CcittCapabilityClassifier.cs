@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Filters.Ccitt;
+namespace Excise.Objects.Filters.Ccitt;
 
 /// <summary>
 /// What a CCITTFaxDecode stream ASKS FOR, and which of those excise supports.

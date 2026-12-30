@@ -1,9 +1,10 @@
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Safety;
+namespace Excise.Safety;
 
 /// <summary>How much of a file to look at.</summary>
 internal enum SafetyScanDepth

@@ -1,8 +1,8 @@
 using System.Globalization;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Operations;
+namespace Excise.Assembly;
 
 /// <summary>
 /// The files attached to a document as a whole, when pages of it go into another one (#2755). A combined file

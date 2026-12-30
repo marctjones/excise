@@ -1,8 +1,8 @@
 using System.Xml;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>
 /// Keeps the XFA datasets of a STATIC XFA form consistent with the AcroForm
@@ -122,7 +122,7 @@ internal sealed class XfaStaticDataSync
         // #2024, decision 12: a filled save strips the certification and says so. Any fill of a
         // static XFA form counts, including one whose datasets value could not be written: the
         // field's /V changed and the full rewrite voids the signatures either way.
-        Excise.Core.Signatures.CertificationStripper.StripOnEverySave(document);
+        Excise.Core.Document.Signing.CertificationStripper.StripOnEverySave(document);
 
         if (_snapshot == null || !_snapshot.IsCurrent(document))
         {

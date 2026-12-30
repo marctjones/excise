@@ -1,8 +1,9 @@
 using System.Diagnostics;
 using System.Xml.Linq;
 using AwesomeAssertions;
+using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Core.Editing;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Xunit;
 

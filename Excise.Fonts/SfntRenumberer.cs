@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// Writes a small TrueType program again with its glyphs in another order, without those nothing draws. Only for a

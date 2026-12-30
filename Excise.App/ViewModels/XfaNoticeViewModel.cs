@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Excise.App.Services;
 using Excise.Core.Document;
+using Excise.Xfa;
 using Excise.App.Models;
-using Excise.Core.Xfa;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -185,7 +185,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
             {
                 kind = document.DetectXfaForm();
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // A notice must never stop a document opening. #2385: but a dynamic form
                 // whose detection failed opens on its placeholder page, so say why.
@@ -222,7 +222,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
         HasXfaLayoutWarnings = IsXfaFormLaidOut && _documentService.XfaLayout is { } layout
             && (_document.Pdf?.XfaFillSession is { } session
                 ? session.CalculationProblems.Count > 0
-                    || layout.Omissions.Any(o => !o.StartsWith(Excise.Core.Xfa.XfaReport.LimitNote, StringComparison.Ordinal))
+                    || layout.Omissions.Any(o => !o.StartsWith(Excise.Xfa.XfaReport.LimitNote, StringComparison.Ordinal))
                 : layout.Omissions.Count > 0 || layout.ScriptFailures.Count > 0);
     }
 
@@ -230,7 +230,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     /// #2640: why the form cannot be finished here, or null. Scripts that add sections do not run, and a form
     /// can wait for a script to unlock its fields: filling the few that are open does not complete either.
     /// </summary>
-    internal static string? WhyNotCompletable(Excise.Core.Xfa.XfaLayoutResult layout)
+    internal static string? WhyNotCompletable(Excise.Xfa.XfaLayoutResult layout)
     {
         // What a person would fill: not buttons, and not the values the form works out itself.
         var fields = layout.Fields.Where(f => f.PageIndex >= 0 && !f.InPageArea && !f.CalculateBlocksUserValue
@@ -249,11 +249,11 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
 
     /// <summary>
     /// #2024: say what a save removed of the form's certification (the strip runs inside the save,
-    /// see <see cref="Excise.Core.Signatures.CertificationStripper"/>). Nothing when nothing was removed.
+    /// see <see cref="Excise.Core.Document.Signing.CertificationStripper"/>). Nothing when nothing was removed.
     /// </summary>
     internal void ReportCertificationRemovals(IReadOnlyList<string>? removals)
     {
-        var lines = Excise.Core.Signatures.CertificationStripper.Describe(removals).ToList();
+        var lines = Excise.Core.Document.Signing.CertificationStripper.Describe(removals).ToList();
         if (lines.Count == 0)
             return;
         // The document on screen, reloaded or stripped in place, is no longer certified.

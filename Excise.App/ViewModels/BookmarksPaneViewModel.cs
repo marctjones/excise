@@ -5,7 +5,7 @@ using System.Reactive;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

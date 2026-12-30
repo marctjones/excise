@@ -2,14 +2,14 @@ using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Parsing;
-using Excise.Core.Safety;
-using Excise.Core.Xfa;
+using Excise.Objects.Encryption;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Excise.Xfa;
 using Xunit;
 
-namespace Excise.Core.Tests.Security;
+namespace Excise.Safety.Tests;
 
 /// <summary>What a cleaned copy loses and keeps. The saved bytes are read as text too, not only with Excise's own scan.</summary>
 public class SafetyCleanerTests
@@ -220,9 +220,9 @@ public class SafetyCleanerTests
         using (var document = PdfDocument.Open(source))
         {
             var form = document.Catalog.ResolveDictionary(document, "AcroForm")!;
-            var stream = document.Resolve(form.GetOptional("XFA")!) is Excise.Core.Primitives.PdfArray parts
-                ? parts.Select(document.Resolve).OfType<Excise.Core.Primitives.PdfStream>().First()
-                : (Excise.Core.Primitives.PdfStream)document.Resolve(form.GetOptional("XFA")!);
+            var stream = document.Resolve(form.GetOptional("XFA")!) is Excise.Objects.Primitives.PdfArray parts
+                ? parts.Select(document.Resolve).OfType<Excise.Objects.Primitives.PdfStream>().First()
+                : (Excise.Objects.Primitives.PdfStream)document.Resolve(form.GetOptional("XFA")!);
             stream.DecodedData = [.. "<!DOCTYPE a [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"u8, .. stream.DecodedData];
             hostile = document.SaveToBytes();
         }
@@ -296,7 +296,7 @@ public class SafetyCleanerTests
         using var saved = PdfDocument.Open(copy.Bytes);
         saved.PageCount.Should().Be(1);
         saved.GetPage(1).Text.Should().Contain("Ordinary page text");
-        ((Excise.Core.Primitives.PdfDictionary)saved.Resolve(saved.Catalog.GetOptional("Pages")!)).ResolveArray(saved, "Kids")!.Count.Should().Be(1);
+        ((Excise.Objects.Primitives.PdfDictionary)saved.Resolve(saved.Catalog.GetOptional("Pages")!)).ResolveArray(saved, "Kids")!.Count.Should().Be(1);
     }
 
     [Fact]

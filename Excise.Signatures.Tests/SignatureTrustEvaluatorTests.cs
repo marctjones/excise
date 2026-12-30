@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Excise.Core.Signatures;
+using Excise.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Xunit;
 
-namespace Excise.Core.Tests.Signatures;
+namespace Excise.Signatures.Tests;
 
 /// <summary>
 /// Deterministic trust-chain tests for issue #466. Every trust anchor is

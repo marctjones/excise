@@ -2,9 +2,10 @@ using System;
 using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.ReferenceTools;
+using Excise.Core.Graphics;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Removal;
@@ -56,7 +57,7 @@ public class RedactionProfileAccessibilityTests
     private static byte[] TaggedFixture(string fontPath)
     {
         var font = Excise.Core.Graphics.PdfFont.FromTrueType(File.ReadAllBytes(fontPath), 11);
-        return Excise.Core.Authoring.PdfDocumentBuilder.Create()
+        return Excise.Authoring.PdfDocumentBuilder.Create()
             .Tagged().DefaultFont(font).Language("en-US").Title("Accessible Sample")
             .Heading("Overview", 1)
             .Paragraph($"The witness {Secret} gave a statement.")

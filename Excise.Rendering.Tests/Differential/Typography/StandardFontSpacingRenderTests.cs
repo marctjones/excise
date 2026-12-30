@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Tests.Content;
+using Excise.TestSupport.Content;
 using SkiaSharp;
 using Xunit;
 

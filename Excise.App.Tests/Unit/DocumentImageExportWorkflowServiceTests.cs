@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.App.Services;
+using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
 using Microsoft.Extensions.Logging.Abstractions;
 using SkiaSharp;

@@ -1,11 +1,10 @@
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>#2567: finding a term's matches, and redacting them except the ones a reviewer kept.</summary>
 public class ReviewedTermRedactionTests

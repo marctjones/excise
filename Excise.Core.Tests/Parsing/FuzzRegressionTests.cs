@@ -4,12 +4,13 @@ using System.Linq;
 using AwesomeAssertions;
 using System.Text;
 using System.Threading.Tasks;
-using Excise.Core.ColorSpaces;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.Fonts;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Parsing;
@@ -75,7 +76,7 @@ public class FuzzRegressionTests
             "<< /Type /FontDescriptor /FontName /Helvetica /Flags 32 /MissingWidth 250 >>",
             "500");
 
-        IReadOnlyList<Excise.Core.Graphics.Letter>? letters = null;
+        IReadOnlyList<Excise.Content.Text.Letter>? letters = null;
         await AdversarialInputContract.WithinBudget("#2299", Budget, () =>
         {
             using var doc = PdfDocument.Open(pdf);
@@ -107,7 +108,7 @@ public class FuzzRegressionTests
         await AdversarialInputContract.WithinBudget("#2300", TimeSpan.FromSeconds(15), () =>
         {
             var act = () => CidCMap.Parse(bytes);
-            act.Should().Throw<Excise.Core.Parsing.PdfParseException>().WithMessage("*#2300*");
+            act.Should().Throw<Excise.Objects.Parsing.PdfParseException>().WithMessage("*#2300*");
         });
     }
 
@@ -122,7 +123,7 @@ public class FuzzRegressionTests
         CidCMap.Parse(CMapWithFullTwoByteRanges(16)).Mapping.Should().HaveCount(65536);
 
         var act = () => CidCMap.Parse(CMapWithFullTwoByteRanges(17));
-        act.Should().Throw<Excise.Core.Parsing.PdfParseException>();
+        act.Should().Throw<Excise.Objects.Parsing.PdfParseException>();
     }
 
     /// <summary>
@@ -240,7 +241,7 @@ public class FuzzRegressionTests
         ];
         using var doc = PdfDocument.Open(pdf);
 
-        doc.GetObject(3).Should().Be(Excise.Core.Primitives.PdfNull.Instance,
+        doc.GetObject(3).Should().Be(Excise.Objects.Primitives.PdfNull.Instance,
             "an object stream listed inside itself cannot be read, and must not hang");
     }
 
@@ -443,7 +444,7 @@ public class FuzzRegressionTests
 
         var open = () => PdfDocument.Open(Encoding.ASCII.GetBytes(pdf));
 
-        open.Should().Throw<Excise.Core.Parsing.PdfParseException>();
+        open.Should().Throw<Excise.Objects.Parsing.PdfParseException>();
     }
 
     private static byte[] CMapWithFullTwoByteRanges(int ranges)

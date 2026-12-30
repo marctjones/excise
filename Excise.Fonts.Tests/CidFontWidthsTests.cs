@@ -1,9 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// Spec-driven tests for <see cref="CidFontWidths"/> — the shared parser for

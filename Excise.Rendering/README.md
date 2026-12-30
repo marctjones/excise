@@ -87,7 +87,7 @@ reduced resolution by dropping wavelet levels.
 
 ## Color preview boundary
 
-`Excise.Core.ColorSpaces.PdfColorConverter` is the shared CMYK-to-RGB boundary used
+`Excise.Objects.ColorSpaces.PdfColorConverter` is the shared CMYK-to-RGB boundary used
 by renderer-facing color spaces. Raw `/DeviceCMYK` uses excise's deterministic
 process screen-preview conversion when a document does not provide a calibrated
 CMYK preview. `/DefaultCMYK`, ICCBased CMYK, and PDF/X output intents are used

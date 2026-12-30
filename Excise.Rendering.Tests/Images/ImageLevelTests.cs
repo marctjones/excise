@@ -1,9 +1,9 @@
 using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 using Xunit;
 

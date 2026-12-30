@@ -1,8 +1,8 @@
 using System;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.Core.Editing;
-using Excise.Core.Graphics;
+using Excise.Authoring.Editing;
+using Excise.Content;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

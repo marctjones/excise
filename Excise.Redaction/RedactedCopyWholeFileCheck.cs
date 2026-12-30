@@ -1,7 +1,12 @@
 using System.Linq;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
+using Excise.HiddenContent;
+using Excise.Objects;
+using Excise.Objects.Localization;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Runs <see cref="WholeFileCheck"/> for a redacted copy and words what it finds. It only reports, and never repeats

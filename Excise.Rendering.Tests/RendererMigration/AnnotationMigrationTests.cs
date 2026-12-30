@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using SkiaSharp;
 using static Excise.Rendering.Tests.RendererMigration.MigrationFixture;
+using Excise.Core.Document;
 
 namespace Excise.Rendering.Tests.RendererMigration;
 
@@ -319,7 +320,7 @@ public class AnnotationMigrationTests
         using var onPage = Render(bytes);
 
         using var document = Excise.Core.Document.PdfDocument.Open(bytes);
-        Excise.Core.Interchange.AppearanceImport.Draw(document, document.GetPage(1).GetAnnotations()[0].RawDictionary);
+        Excise.Interchange.AppearanceImport.Draw(document, document.GetPage(1).GetAnnotations()[0].RawDictionary);
         var savedBytes = document.SaveToBytes();
         using var saved = Render(savedBytes);
 

@@ -1,7 +1,7 @@
-using Excise.Core.Content;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Content;
 
 /// <summary>
 /// The glyph-space advance a Type 3 glyph procedure declares in its leading <c>d0</c> or

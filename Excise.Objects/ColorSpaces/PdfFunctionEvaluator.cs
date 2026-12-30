@@ -1,7 +1,7 @@
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using System.Runtime.CompilerServices;
 
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
 /// <summary>
 /// Evaluates PDF functions (ISO 32000-2 §7.10): Types 0, 2, 3 and 4, and arrays of

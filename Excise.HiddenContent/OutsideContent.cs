@@ -1,7 +1,6 @@
-using Excise.Core.Primitives;
-using Excise.Core.Redaction.Recovery;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>What a page draws outside its visible part, one kind at a time.</summary>
 internal sealed class OutsideContent

@@ -5,7 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
+using Excise.Rendering;
 using Xunit;
 
 namespace Excise.Avalonia.Tests;
@@ -127,7 +128,7 @@ public class DecodedImageSampleRetentionTests
         var retention = new DecodedImageSampleRetention();
         var image = DecodedStream(64);
         var request = new Excise.Rendering.RawSampleImageDecodeRequest(
-            image.DecodedData, 8, 8, 8, Excise.Core.ColorSpaces.PdfColorSpace.DeviceGray, 1, null, null);
+            image.DecodedData, 8, 8, 8, Excise.Objects.ColorSpaces.PdfColorSpace.DeviceGray, 1, null, null);
         var levels = Excise.Rendering.RawSampleImageDecoder.BuildLevels(request, 1)!;
         var slot = Excise.Rendering.ImageLevelCache.SlotFor(image);
         lock (slot)

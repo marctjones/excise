@@ -1,3 +1,5 @@
+using Excise.TestSupport;
+
 namespace Excise.Core.Tests.Repository;
 
 /// <summary>Reads the checkout's own source files for the tests in this folder.</summary>

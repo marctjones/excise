@@ -1,13 +1,14 @@
 using System.Buffers;
 using System.Text;
 using System.Xml.Linq;
-using Excise.Core.Content;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
-using Excise.Core.Xfa;
+using Excise.Objects;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
+using Excise.Xfa;
 
-namespace Excise.Core.Redaction;
+namespace Excise.HiddenContent;
 
 /// <summary>The kinds of place <see cref="WholeFileCheck"/> names in its report.</summary>
 internal enum WholeFilePlace

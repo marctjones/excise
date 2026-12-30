@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using ReactiveUI;
 using System;
 using System.Linq;
@@ -483,7 +483,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
 
             popup.IsResized = false;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Error flushing open sticky-note popup before save");
         }

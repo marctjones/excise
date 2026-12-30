@@ -1,8 +1,8 @@
 using System.CommandLine;
 using System.Globalization;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 
 namespace Excise.Cli.Commands;
 

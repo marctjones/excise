@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
 using SkiaSharp;
 using System;
 using System.Collections.Generic;

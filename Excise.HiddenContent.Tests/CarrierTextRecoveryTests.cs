@@ -2,10 +2,9 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.HiddenContent.Tests;
 
 /// <summary>
 /// CarrierTextRecovery is the RC18 unredact CERTAIN-channel reader for text that

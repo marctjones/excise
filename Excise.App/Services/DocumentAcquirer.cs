@@ -1,7 +1,8 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using Excise.Core.Parsing;
+using Excise.Core.Document;
+using Excise.Objects.Parsing;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.Services;
@@ -146,7 +147,7 @@ internal sealed class DocumentAcquirer
     internal static string DescribeFailure(Exception exception, PageFileKind? kind = null)
     {
         // The converter's own refusals are written for the user.
-        if ((kind != null && exception is InvalidDataException) || exception is Excise.Core.Signatures.SignedEnvelopeException)
+        if ((kind != null && exception is InvalidDataException) || exception is Excise.Signatures.SignedEnvelopeException)
             return exception.Message;
 
         // Plain words, no PDF internals (#2480); the exception itself is logged.

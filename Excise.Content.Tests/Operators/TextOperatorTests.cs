@@ -1,9 +1,8 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
 using Xunit;
 
-namespace Excise.Core.Tests.Content.Operators;
+namespace Excise.Content.Tests.Operators;
 
 /// <summary>
 /// Tests for text operators.

@@ -1,8 +1,7 @@
-using Excise.Core.Primitives;
+using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
 using Excise.Avalonia.Controls;
 using Excise.App.Models;
-using Excise.Core.Document;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using ReactiveUI;
@@ -16,9 +15,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
-using Excise.Core.Text;
-using Excise.Core.Encryption;
-using Excise.Core.Signatures;
 
 namespace Excise.App.ViewModels;
 
@@ -70,10 +66,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <inheritdoc cref="DocumentLoadActions.LastTiming"/>
     public DocumentOpenTiming? LastDocumentOpenTiming => DocumentLoad.LastTiming;
 
-    private Excise.Core.Text.ReadingOrderStrategy _readingOrderStrategy =
-        Excise.Core.Text.ReadingOrderStrategy.ColumnAware;
-    private Excise.Core.Text.WhitespaceMode _whitespaceMode =
-        Excise.Core.Text.WhitespaceMode.Smart;
+    private Excise.Content.Text.ReadingOrderStrategy _readingOrderStrategy =
+        Excise.Content.Text.ReadingOrderStrategy.ColumnAware;
+    private Excise.Content.Text.WhitespaceMode _whitespaceMode =
+        Excise.Content.Text.WhitespaceMode.Smart;
     private RedactionPreferences _redactionPreferences = new();
     private PdfPageRect? _currentRedactionPageArea;
     private string _operationStatus = string.Empty;
@@ -254,7 +250,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         FormFields.XfaRuns.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(IsXfaScriptNoticeOpen));
         FormFields.XfaRuns.Ask = question => _dialogService.AskForFormAsync(
-            FormFieldActions.FormQuestionTitle, Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(question.Text), question.Buttons);
+            FormFieldActions.FormQuestionTitle, Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(question.Text), question.Buttons);
         History.BeforeReplay = FormFields.XfaRuns.SettledAsync;
         Permissions.IsFormBusy = () => FormFields.XfaRuns.IsBusy;
         AnnotationTools = new AnnotationToolModes(PageTool, this);
@@ -622,16 +618,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// Reading-order strategy for text selection/copy (#774), bound two-way to
     /// the viewer control's <c>ReadingOrderStrategy</c>. Persisted with the
     /// window settings via <see cref="ApplyReadingOrderStrategyPreference"/>.
-    /// Default is <see cref="Excise.Core.Text.ReadingOrderStrategy.ColumnAware"/>.
+    /// Default is <see cref="Excise.Content.Text.ReadingOrderStrategy.ColumnAware"/>.
     /// </summary>
-    public Excise.Core.Text.ReadingOrderStrategy ReadingOrderStrategy
+    public Excise.Content.Text.ReadingOrderStrategy ReadingOrderStrategy
     {
         get => _readingOrderStrategy;
         set => this.RaiseAndSetIfChanged(ref _readingOrderStrategy, value);
     }
 
     /// <summary>Apply a persisted reading-order strategy on startup (#774).</summary>
-    public void ApplyReadingOrderStrategyPreference(Excise.Core.Text.ReadingOrderStrategy strategy)
+    public void ApplyReadingOrderStrategyPreference(Excise.Content.Text.ReadingOrderStrategy strategy)
     {
         ReadingOrderStrategy = strategy;
     }
@@ -639,16 +635,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>
     /// Copied-text whitespace mode, bound two-way to the viewer control's
     /// <c>WhitespaceMode</c>. Persisted with the window settings. Default is
-    /// paragraph/list-aware <see cref="Excise.Core.Text.WhitespaceMode.Smart"/>.
+    /// paragraph/list-aware <see cref="Excise.Content.Text.WhitespaceMode.Smart"/>.
     /// </summary>
-    public Excise.Core.Text.WhitespaceMode WhitespaceMode
+    public Excise.Content.Text.WhitespaceMode WhitespaceMode
     {
         get => _whitespaceMode;
         set => this.RaiseAndSetIfChanged(ref _whitespaceMode, value);
     }
 
     /// <summary>Apply a persisted whitespace mode on startup.</summary>
-    public void ApplyWhitespaceModePreference(Excise.Core.Text.WhitespaceMode mode)
+    public void ApplyWhitespaceModePreference(Excise.Content.Text.WhitespaceMode mode)
     {
         WhitespaceMode = mode;
     }

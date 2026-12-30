@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
+using Excise.Objects.ColorSpaces;
 using SkiaSharp;
 using Xunit;
 

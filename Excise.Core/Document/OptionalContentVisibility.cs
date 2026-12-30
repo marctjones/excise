@@ -1,4 +1,5 @@
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,7 +18,7 @@ namespace Excise.Core.Document;
 /// <c>/BaseState</c>), so two OCGs that share a <c>/Name</c> are distinguished.
 ///
 /// This is the single source of truth shared by text extraction (which sets
-/// <see cref="Excise.Core.Graphics.Letter.IsInHiddenOptionalContent"/>), redaction, the
+/// <see cref="Excise.Content.Text.Letter.IsInHiddenOptionalContent"/>), redaction, the
 /// renderer and any other consumer that must agree with a compliant viewer on which layers
 /// are hidden by default (#336, #2865). The renderer differs in two things only, both in
 /// <see cref="IsDrawn"/>.

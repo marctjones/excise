@@ -1,5 +1,5 @@
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -27,7 +27,7 @@ internal static class PdfDocumentOpening
     {
         // Taken before parsing so it describes the bytes the document reads
         // (#1683); see OnDiskFileState.FromSource.
-        var source = IO.OnDiskFileState.FromSource(stream);
+        var source = Excise.Objects.IO.OnDiskFileState.FromSource(stream);
         var document = PdfDocumentOpenPipeline.Open(
             stream, ownsStream, options?.AllowEncrypted ?? false, options?.UserPassword, options?.Changes);
         document.SourceFileState = source;
@@ -61,6 +61,6 @@ internal static class PdfDocumentOpening
         });
         var trailer = new PdfDictionary { ["Root"] = catalogReference };
         return new PdfDocument(new PdfDocumentOpenResult(
-            store, trailer, catalog, Info: null, version, Excise.Core.Encryption.PdfPermissions.AllAllowed));
+            store, trailer, catalog, Info: null, version, Excise.Objects.Encryption.PdfPermissions.AllAllowed));
     }
 }

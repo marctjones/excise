@@ -1,11 +1,10 @@
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Authoring;
+namespace Excise.Authoring.Tests;
 
 /// <summary>
 /// Tests for <see cref="PdfDocumentBuilder.FillableTable"/> — a table whose body

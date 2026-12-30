@@ -1,10 +1,10 @@
 using AwesomeAssertions;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Security;
+namespace Excise.Objects.Tests.Security;
 
 /// <summary>
 /// Tests for PDF Standard Security Handler (password derivation, verification, decryption).

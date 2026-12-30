@@ -1,11 +1,11 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Redaction;
-using Excise.Core.Xfa;
+using Excise.Redaction;
+using Excise.TestSupport;
+using Excise.Xfa;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Xfa;
@@ -96,7 +96,7 @@ public class XfaUnicodeTextTests : IDisposable
         }.FirstOrDefault(File.Exists);
         Assert.SkipWhen(collection == null, "no known CJK font collection (.ttc) is installed");
 
-        var sfnt = Excise.Core.Fonts.SfntWriter.FromCollection(File.ReadAllBytes(collection!), 0);
+        var sfnt = Excise.Fonts.SfntWriter.FromCollection(File.ReadAllBytes(collection!), 0);
 
         sfnt.Should().NotBeNull();
         PdfFont.FromTrueType(sfnt!, 10).CanEncodeFully("中").Should().BeTrue();

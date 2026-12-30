@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Core.Localization;
+using Excise.Objects.Localization;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Core.Document.Signing;
 
 /// <summary>The later changes a certification leaves (ISO 32000-2 Table 257). Evidence for checking it is always allowed.</summary>
 internal enum ChangeLimit

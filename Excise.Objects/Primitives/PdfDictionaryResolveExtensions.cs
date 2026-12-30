@@ -1,6 +1,5 @@
-using Excise.Core.Primitives;
 
-namespace Excise.Core.Document;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// Typed dictionary reads that RESOLVE indirect references (#1050).

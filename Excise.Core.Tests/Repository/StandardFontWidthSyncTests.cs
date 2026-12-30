@@ -1,6 +1,6 @@
 using System.Text.Json;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
+using Excise.Fonts;
 
 namespace Excise.Core.Tests.Repository;
 

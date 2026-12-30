@@ -11,7 +11,10 @@ using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
 using Excise.App.Tests.Utilities;
-using Excise.Core.Graphics;
+using Excise.Content.Text;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
@@ -139,7 +142,7 @@ public class PdfViewerSelectionTests
             double imgW = img.Bounds.Width, imgH = img.Bounds.Height;
             imgW.Should().BeGreaterThan(0);
 
-            Rect ExpectedGlyphImageRect(Excise.Core.Graphics.Letter l)
+            Rect ExpectedGlyphImageRect(Excise.Content.Text.Letter l)
             {
                 var g = l.GlyphRectangle;
                 // Independent quarter-turn geometry, not the production mapper (#1983).
@@ -313,7 +316,7 @@ public class PdfViewerSelectionTests
 
         // Rotation-0 page: page-local DIP of a content point. Items-coordinate =
         // page-local + centering x-offset + slot top.
-        Point ItemsCenter(Excise.Core.Graphics.Letter l)
+        Point ItemsCenter(Excise.Content.Text.Letter l)
         {
             var g = l.GlyphRectangle;
             double localX = ((g.Left + g.Right) / 2 - mb.Left) * upp;
@@ -348,7 +351,7 @@ public class PdfViewerSelectionTests
             // computed page-local position (visual = content shifted to MediaBox
             // origin, Y flipped; rotation-0 page). This is not ToContinuousDips
             // compared to itself — the expected geometry is derived by hand.
-            Rect ExpectedLocal(Excise.Core.Graphics.Letter l)
+            Rect ExpectedLocal(Excise.Content.Text.Letter l)
             {
                 var g = l.GlyphRectangle;
                 double x = (g.Left - mb.Left) * upp;
@@ -484,7 +487,7 @@ public class PdfViewerSelectionTests
         double upp = PdfViewerControl.PointsToDip * zoom;
 
         // Items-space center of a glyph on a given page slot (rotation-0).
-        Point ItemsCenter(PdfPageSlot s, Excise.Core.Document.PdfPage pg, Excise.Core.Graphics.Letter l)
+        Point ItemsCenter(PdfPageSlot s, Excise.Core.Document.PdfPage pg, Excise.Content.Text.Letter l)
         {
             var mb = pg.MediaBox.Normalize();
             var g = l.GlyphRectangle;
@@ -599,7 +602,7 @@ public class PdfViewerSelectionTests
         double upp = PdfViewerControl.PointsToDip * zoom;
         double xOffset = Math.Max(0, (itemsWidth - dispW) / 2);
 
-        Point ItemsCenter(Excise.Core.Graphics.Letter l)
+        Point ItemsCenter(Excise.Content.Text.Letter l)
         {
             var g = l.GlyphRectangle;
             double localX = ((g.Left + g.Right) / 2 - mb.Left) * upp;

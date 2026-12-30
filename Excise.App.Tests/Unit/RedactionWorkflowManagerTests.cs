@@ -2,8 +2,8 @@ using Avalonia;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
+using Excise.App.Models;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;
@@ -75,7 +75,7 @@ public class RedactionWorkflowManagerTests
     {
         var area = Excise.Core.Document.PdfPageRect.FromContentPoints(
             2,
-            new Excise.Core.Primitives.PdfRectangle(100, 700, 200, 720));
+            new Excise.Objects.Primitives.PdfRectangle(100, 700, 200, 720));
 
         _manager.MarkArea(area, "Secret data");
 

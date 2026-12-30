@@ -1,4 +1,4 @@
-namespace Excise.Core.Filters;
+namespace Excise.Objects.Filters;
 
 /// <summary>A stream that is only read, once, from its start to its end.</summary>
 internal abstract class ReadOnceStream : Stream

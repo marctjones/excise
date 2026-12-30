@@ -1,9 +1,9 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.App.Services;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

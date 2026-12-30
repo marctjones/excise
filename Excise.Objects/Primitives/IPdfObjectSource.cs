@@ -1,4 +1,4 @@
-namespace Excise.Core.Primitives;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// The file that objects come from: what a color space or a reader of a dictionary needs to follow references.

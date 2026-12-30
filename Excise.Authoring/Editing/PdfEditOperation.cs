@@ -1,7 +1,6 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Editing;
+namespace Excise.Authoring.Editing;
 
 /// <summary>
 /// Broad categories of user-visible edits. This is intentionally small:

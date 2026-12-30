@@ -4,7 +4,9 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalonia.Headless.XUnit;
 using AwesomeAssertions;
+using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Excise.App.ViewModels;
 
 namespace Excise.App.Tests.UI;

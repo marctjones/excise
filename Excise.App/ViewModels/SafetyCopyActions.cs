@@ -6,11 +6,10 @@ using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
-using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.HiddenContent;
-using Excise.Core.IO;
-using Excise.Core.Safety;
+using Excise.HiddenContent;
+using Excise.Objects.Encryption;
+using Excise.Objects.IO;
+using Excise.Safety;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;

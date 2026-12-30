@@ -1,10 +1,10 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Fonts;
-using Excise.TestSupport;
 using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Fonts;

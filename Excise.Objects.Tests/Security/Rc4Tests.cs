@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Encryption;
+using Excise.Objects.Encryption;
 using Xunit;
 
-namespace Excise.Core.Tests.Security;
+namespace Excise.Objects.Tests.Security;
 
 /// <summary>
 /// Tests for RC4 stream cipher implementation.

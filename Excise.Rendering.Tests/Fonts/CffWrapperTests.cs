@@ -1,7 +1,8 @@
+using Excise.Core.Document;
+using Excise.Fonts;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Fonts;
 using Excise.Rendering.Fonts;
 using SkiaSharp;
 using System.Collections.Generic;
@@ -100,10 +101,10 @@ public class CffWrapperTests
             if (fontDict == null) continue;
             var descObj = fontDict.GetOptional("FontDescriptor");
             if (descObj == null) continue;
-            if (doc.Resolve(descObj) is not Excise.Core.Primitives.PdfDictionary desc) continue;
+            if (doc.Resolve(descObj) is not Excise.Objects.Primitives.PdfDictionary desc) continue;
             var ff3Obj = desc.GetOptional("FontFile3");
             if (ff3Obj == null) continue;
-            if (doc.Resolve(ff3Obj) is not Excise.Core.Primitives.PdfStream stream) continue;
+            if (doc.Resolve(ff3Obj) is not Excise.Objects.Primitives.PdfStream stream) continue;
             if (stream.GetDirectNameOrNull("Subtype") != "Type1C") continue;
             return stream.DecodedData;
         }

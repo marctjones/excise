@@ -1,14 +1,14 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Tests.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Content;
+namespace Excise.Core.Tests.Document;
 
 /// <summary>What is added to a page lands where it was meant to, whatever the page's own content leaves on.</summary>
 public class PageContentIsolationTests

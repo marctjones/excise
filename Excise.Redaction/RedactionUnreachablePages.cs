@@ -1,6 +1,7 @@
 using Excise.Core.Document;
+using Excise.Objects;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Pages the page tree cannot give. Every profile pass walks <c>SafePages</c>,

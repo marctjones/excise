@@ -1,4 +1,4 @@
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Carrier audit of a redacted copy, after any surgical scrub so it reports

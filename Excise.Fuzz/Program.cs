@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
-using Excise.Core.Document;
 using Excise.Core.Tests.Parsing;
 using SharpFuzz;
 
@@ -28,7 +27,7 @@ internal static class Program
 
     private static int Main(string[] args)
     {
-        Excise.Core.Xfa.XfaForms.Enable();
+        Excise.Xfa.XfaForms.Enable();
         if (args.Length == 0) return Usage();
         switch (args[0])
         {

@@ -194,7 +194,7 @@ public sealed partial class BundledStandardFontsTests
     private static SKTypeface FreshLiberation(string file)
     {
         // A private copy: ChooseStandardFace may be handed any system face, and the test owns it.
-        using var stream = typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly.GetManifestResourceStream($"StandardFonts/{file}.ttf")!;
+        using var stream = typeof(Excise.Fonts.AdobeGlyphList).Assembly.GetManifestResourceStream($"StandardFonts/{file}.ttf")!;
         return SKTypeface.FromStream(stream)!;
     }
 
@@ -215,7 +215,7 @@ public sealed partial class BundledStandardFontsTests
         var recorded = HashRow().Matches(licence).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
         recorded.Should().HaveCount(12);
 
-        var assembly = typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly;
+        var assembly = typeof(Excise.Fonts.AdobeGlyphList).Assembly;
         var embedded = assembly.GetManifestResourceNames().Where(n => n.StartsWith("StandardFonts/", StringComparison.Ordinal)).ToList();
         embedded.Select(n => n["StandardFonts/".Length..]).Should().BeEquivalentTo(recorded.Keys);
 

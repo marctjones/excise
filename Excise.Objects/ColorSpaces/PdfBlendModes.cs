@@ -1,6 +1,6 @@
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 /// <summary>
 /// The one reading of an ExtGState <c>/BM</c> entry, shared by the content-stream walker and

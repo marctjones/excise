@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Excise.Objects;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>
 /// Minimal Compact Font Format (CFF) parser.

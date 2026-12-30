@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Reads what a font is, so the scrub knows which carriers it owns.</summary>
 internal static class FontGlyphDescriptor
@@ -14,7 +14,7 @@ internal static class FontGlyphDescriptor
 /// </summary>
 internal static bool DrawsThroughUnicodeCmap(PdfDocument document, PdfDictionary font)
     => font.ResolveName(document, "ToUnicode") is "Identity-H" or "Identity-V"
-       && Fonts.Type0EncodingCMap.Resolve(document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance)).CMap == null;
+       && Excise.Fonts.Type0EncodingCMap.Resolve(document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance)).CMap == null;
 
 internal static FontGlyphInfo Describe(PdfDocument document, object key, PdfDictionary font)
 {

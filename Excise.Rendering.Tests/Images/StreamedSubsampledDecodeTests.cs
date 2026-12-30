@@ -1,7 +1,8 @@
 using System.IO.Compression;
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
-using Excise.Core.Primitives;
+using Excise.Core.Document;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 using Xunit;
 
@@ -111,12 +112,12 @@ public class StreamedSubsampledDecodeTests
         parms.SetInt("Columns", srcW);
         var encoded = RandomPredictedRows(predictor, comps, bpc, srcW, srcH, seed: predictor * 7 + bpc * 5 + comps * 3 + srcW);
 
-        var full = Excise.Core.Filters.PdfPredictor.ApplyIfNeeded(encoded, parms);
+        var full = Excise.Objects.Filters.PdfPredictor.ApplyIfNeeded(encoded, parms);
         using var materialised = RawSampleImageDecoder.DecodeForDraw(new RawSampleImageDecodeRequest(
             full, srcW, srcH, bpc, colorSpace, comps, DecodeArray: null, ColorKeyMask: null,
             TargetWidth: tgtW, TargetHeight: tgtH));
 
-        using var source = Excise.Core.Filters.PdfPredictor.TryOpenDecodeStream(new MemoryStream(encoded), parms)!;
+        using var source = Excise.Objects.Filters.PdfPredictor.TryOpenDecodeStream(new MemoryStream(encoded), parms)!;
         using var streamed = RawSampleImageDecoder.DecodeStreamedSubsampled(source, new RawSampleImageDecodeRequest(
             [], srcW, srcH, bpc, colorSpace, comps, DecodeArray: null, ColorKeyMask: null,
             TargetWidth: tgtW, TargetHeight: tgtH));

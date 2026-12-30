@@ -1,9 +1,8 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2633: a formula may ask how many pages the form takes, as India's LLP Form 1 and MGT-14 do.</summary>
 public class XfaScriptPageCountTests

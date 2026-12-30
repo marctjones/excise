@@ -1,6 +1,6 @@
 using System;
 using System.Threading.Tasks;
-using Excise.Core.Writing;
+using Excise.Assembly;
 
 namespace Excise.App.ViewModels;
 

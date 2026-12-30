@@ -1,101 +1,4 @@
-namespace Excise.Core.Authoring
-{
-    public enum FillableCellKind
-    {
-        Text = 0,
-        CheckBox = 1,
-        Choice = 2,
-    }
-    public sealed class FillableTableCell : System.IEquatable<Excise.Core.Authoring.FillableTableCell>
-    {
-        public FillableTableCell(string FieldName, Excise.Core.Authoring.FillableCellKind Kind = 0, string? Value = null, System.Collections.Generic.IReadOnlyList<string>? Options = null, string? Tooltip = null) { }
-        public string FieldName { get; init; }
-        public Excise.Core.Authoring.FillableCellKind Kind { get; init; }
-        public System.Collections.Generic.IReadOnlyList<string>? Options { get; init; }
-        public string? Tooltip { get; init; }
-        public string? Value { get; init; }
-    }
-    public sealed class FillableTableRow : System.IEquatable<Excise.Core.Authoring.FillableTableRow>
-    {
-        public FillableTableRow(string Label, System.Collections.Generic.IReadOnlyList<Excise.Core.Authoring.FillableTableCell> Cells) { }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Authoring.FillableTableCell> Cells { get; init; }
-        public string Label { get; init; }
-    }
-    public enum FontFamily
-    {
-        SansSerif = 0,
-        Serif = 1,
-        Monospace = 2,
-    }
-    public readonly struct LayoutContext : System.IEquatable<Excise.Core.Authoring.LayoutContext>
-    {
-        public LayoutContext(double Left, double Top, double Width, double RemainingHeight, int PageNumber) { }
-        public double Left { get; init; }
-        public int PageNumber { get; init; }
-        public double RemainingHeight { get; init; }
-        public double Top { get; init; }
-        public double Width { get; init; }
-    }
-    public sealed class PdfDocumentBuilder
-    {
-        public double ContentLeft { get; }
-        public double ContentWidth { get; }
-        public int PageCount { get; }
-        public Excise.Core.Authoring.PdfDocumentBuilder Author(string author) { }
-        public Excise.Core.Document.PdfDocument Build() { }
-        public Excise.Core.Authoring.PdfDocumentBuilder BulletList(System.Collections.Generic.IEnumerable<string> items, string bullet = "•", Excise.Core.Authoring.TextStyle? style = null) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder CheckBox(string label, string? fieldName = null, bool checkedByDefault = false, string? tooltip = null) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Custom(System.Action<Excise.Core.Graphics.PdfGraphics, Excise.Core.Authoring.LayoutContext> draw) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder DateField(string label, string? fieldName = null, string format = "yyyy-mm-dd", bool required = false, string? tooltip = null) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder DefaultFont(Excise.Core.Graphics.PdfFont font) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Dropdown(string label, System.Collections.Generic.IEnumerable<string> options, string? fieldName = null, string? defaultValue = null, string? tooltip = null) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder FillableTable(System.Collections.Generic.IReadOnlyList<string> columnHeaders, System.Collections.Generic.IReadOnlyList<Excise.Core.Authoring.FillableTableRow> rows, double[]? columnWeights = null, double labelColumnWeight = 1) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Heading(string text, int level = 1, Excise.Core.Authoring.TextStyle? style = null) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder HorizontalRule(double thickness = 0.5, Excise.Core.Graphics.PdfColor? color = default) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder KeyValue(string label, string value, double labelWidth = 0.3) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Keywords(string keywords) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Language(string bcp47) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder NumberedList(System.Collections.Generic.IEnumerable<string> items, Excise.Core.Authoring.TextStyle? style = null) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder PageBreak() { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Paragraph(string text, Excise.Core.Authoring.TextStyle? style = null) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder PdfA(Excise.Core.Authoring.PdfAConformance conformance = 0) { }
-        public void Save(System.IO.Stream stream) { }
-        public void Save(string path) { }
-        public byte[] SaveToBytes() { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Spacer(double points) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Subject(string subject) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Table(System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<string>> rows, double[]? columnWeights = null, bool headerRow = false, bool gridLines = true) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Tagged() { }
-        public Excise.Core.Authoring.PdfDocumentBuilder TextField(string label, string? fieldName = null, bool multiline = false, bool required = false, int lines = 1, string? defaultValue = null, string? tooltip = null, int? maxLength = default, bool comb = false) { }
-        public Excise.Core.Authoring.PdfDocumentBuilder Title(string title) { }
-        public static Excise.Core.Authoring.PdfDocumentBuilder Create(Excise.Core.Authoring.PageSize? pageSize = default, Excise.Core.Authoring.PageMargins? margins = default) { }
-    }
-    public sealed class TextStyle : System.IEquatable<Excise.Core.Authoring.TextStyle>
-    {
-        public TextStyle() { }
-        public Excise.Core.Graphics.TextAlignment Alignment { get; init; }
-        public bool Bold { get; init; }
-        public Excise.Core.Graphics.PdfColor Color { get; init; }
-        public Excise.Core.Authoring.FontFamily Family { get; init; }
-        public Excise.Core.Graphics.PdfFont? Font { get; init; }
-        public bool Italic { get; init; }
-        public double LineHeight { get; }
-        public double LineSpacing { get; init; }
-        public double Size { get; init; }
-        public double SpaceAfter { get; init; }
-        public static Excise.Core.Authoring.TextStyle Body { get; }
-        public Excise.Core.Authoring.TextStyle AsBold() { }
-        public Excise.Core.Authoring.TextStyle AsItalic() { }
-        public Excise.Core.Graphics.PdfBrush ResolveBrush() { }
-        public Excise.Core.Graphics.PdfFont ResolveFont() { }
-        public Excise.Core.Authoring.TextStyle WithAlignment(Excise.Core.Graphics.TextAlignment alignment) { }
-        public Excise.Core.Authoring.TextStyle WithColor(Excise.Core.Graphics.PdfColor color) { }
-        public Excise.Core.Authoring.TextStyle WithFont(Excise.Core.Graphics.PdfFont font) { }
-        public Excise.Core.Authoring.TextStyle WithSize(double size) { }
-        public Excise.Core.Authoring.TextStyle WithSpaceAfter(double points) { }
-    }
-}
-namespace Excise.Core.Editing
+namespace Excise.Authoring.Editing
 {
     public class BatesDocumentResult
     {
@@ -111,8 +14,8 @@ namespace Excise.Core.Editing
     public class BatesNumberingService
     {
         public BatesNumberingService(System.Action<string>? diagnostics = null) { }
-        public void ApplyBatesNumbers(Excise.Core.Document.PdfDocument document, Excise.Core.Editing.BatesOptions options) { }
-        public Excise.Core.Editing.BatesResult ApplyBatesNumbersToSet(System.Collections.Generic.IEnumerable<string> filePaths, Excise.Core.Editing.BatesOptions options) { }
+        public void ApplyBatesNumbers(Excise.Core.Document.PdfDocument document, Excise.Authoring.Editing.BatesOptions options) { }
+        public Excise.Authoring.Editing.BatesResult ApplyBatesNumbersToSet(System.Collections.Generic.IEnumerable<string> filePaths, Excise.Authoring.Editing.BatesOptions options) { }
         public int CalculateNextNumber(System.Collections.Generic.IEnumerable<string> filePaths, int startNumber) { }
     }
     public class BatesOptions
@@ -125,7 +28,7 @@ namespace Excise.Core.Editing
         public int NumberOfDigits { get; init; }
         public string? OutputDirectory { get; init; }
         public string OutputSuffix { get; init; }
-        public Excise.Core.Editing.BatesPosition Position { get; init; }
+        public Excise.Authoring.Editing.BatesPosition Position { get; init; }
         public string Prefix { get; init; }
         public int StartNumber { get; init; }
         public string Suffix { get; init; }
@@ -141,26 +44,26 @@ namespace Excise.Core.Editing
     }
     public class BatesResult
     {
-        public System.Collections.Generic.List<Excise.Core.Editing.BatesDocumentResult> Documents { get; }
+        public System.Collections.Generic.List<Excise.Authoring.Editing.BatesDocumentResult> Documents { get; }
         public string FirstBatesNumber { get; }
         public string LastBatesNumber { get; }
         public int NextBatesNumber { get; }
         public int TotalPages { get; }
     }
-    public sealed class PdfEditOperation : System.IEquatable<Excise.Core.Editing.PdfEditOperation>
+    public sealed class PdfEditOperation : System.IEquatable<Excise.Authoring.Editing.PdfEditOperation>
     {
-        public Excise.Core.Primitives.PdfRectangle Bounds { get; }
+        public Excise.Objects.Primitives.PdfRectangle Bounds { get; }
         public bool CanFlatten { get; }
         public string? Description { get; }
         public System.Guid Id { get; }
         public bool IsPending { get; }
-        public Excise.Core.Editing.PdfEditOperationKind Kind { get; }
+        public Excise.Authoring.Editing.PdfEditOperationKind Kind { get; }
         public int PageNumber { get; }
-        public Excise.Core.Editing.PdfEditOperationStatus Status { get; }
-        public Excise.Core.Editing.PdfEditOperation WithBounds(Excise.Core.Primitives.PdfRectangle bounds) { }
-        public Excise.Core.Editing.PdfEditOperation WithPageAndBounds(int pageNumber, Excise.Core.Primitives.PdfRectangle bounds) { }
-        public Excise.Core.Editing.PdfEditOperation WithStatus(Excise.Core.Editing.PdfEditOperationStatus status) { }
-        public static Excise.Core.Editing.PdfEditOperation Create(Excise.Core.Editing.PdfEditOperationKind kind, int pageNumber, Excise.Core.Primitives.PdfRectangle bounds, bool canFlatten = true, string? description = null) { }
+        public Excise.Authoring.Editing.PdfEditOperationStatus Status { get; }
+        public Excise.Authoring.Editing.PdfEditOperation WithBounds(Excise.Objects.Primitives.PdfRectangle bounds) { }
+        public Excise.Authoring.Editing.PdfEditOperation WithPageAndBounds(int pageNumber, Excise.Objects.Primitives.PdfRectangle bounds) { }
+        public Excise.Authoring.Editing.PdfEditOperation WithStatus(Excise.Authoring.Editing.PdfEditOperationStatus status) { }
+        public static Excise.Authoring.Editing.PdfEditOperation Create(Excise.Authoring.Editing.PdfEditOperationKind kind, int pageNumber, Excise.Objects.Primitives.PdfRectangle bounds, bool canFlatten = true, string? description = null) { }
     }
     public enum PdfEditOperationKind
     {
@@ -179,35 +82,132 @@ namespace Excise.Core.Editing
     }
     public static class PdfTypewriterTextApplier
     {
-        public static Excise.Core.Editing.PdfTypewriterTextOperation Apply(Excise.Core.Document.PdfDocument document, Excise.Core.Editing.PdfTypewriterTextOperation operation) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Editing.PdfTypewriterTextOperation> Apply(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<Excise.Core.Editing.PdfTypewriterTextOperation> operations) { }
+        public static Excise.Authoring.Editing.PdfTypewriterTextOperation Apply(Excise.Core.Document.PdfDocument document, Excise.Authoring.Editing.PdfTypewriterTextOperation operation) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Authoring.Editing.PdfTypewriterTextOperation> Apply(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<Excise.Authoring.Editing.PdfTypewriterTextOperation> operations) { }
     }
-    public sealed class PdfTypewriterTextOperation : System.IEquatable<Excise.Core.Editing.PdfTypewriterTextOperation>
+    public sealed class PdfTypewriterTextOperation : System.IEquatable<Excise.Authoring.Editing.PdfTypewriterTextOperation>
     {
-        public Excise.Core.Primitives.PdfRectangle Bounds { get; }
-        public Excise.Core.Editing.PdfEditOperation EditOperation { get; }
+        public Excise.Objects.Primitives.PdfRectangle Bounds { get; }
+        public Excise.Authoring.Editing.PdfEditOperation EditOperation { get; }
         public bool HasText { get; }
         public System.Guid Id { get; }
         public bool IsPending { get; }
         public int PageNumber { get; }
-        public Excise.Core.Editing.PdfEditOperationStatus Status { get; }
-        public Excise.Core.Editing.PdfTypewriterTextStyle Style { get; }
+        public Excise.Authoring.Editing.PdfEditOperationStatus Status { get; }
+        public Excise.Authoring.Editing.PdfTypewriterTextStyle Style { get; }
         public string Text { get; }
-        public Excise.Core.Editing.PdfTypewriterTextOperation WithBounds(Excise.Core.Primitives.PdfRectangle bounds) { }
-        public Excise.Core.Editing.PdfTypewriterTextOperation WithPageAndBounds(int pageNumber, Excise.Core.Primitives.PdfRectangle bounds) { }
-        public Excise.Core.Editing.PdfTypewriterTextOperation WithStatus(Excise.Core.Editing.PdfEditOperationStatus status) { }
-        public Excise.Core.Editing.PdfTypewriterTextOperation WithStyle(Excise.Core.Editing.PdfTypewriterTextStyle style) { }
-        public Excise.Core.Editing.PdfTypewriterTextOperation WithText(string text) { }
-        public static Excise.Core.Editing.PdfTypewriterTextOperation Create(int pageNumber, Excise.Core.Primitives.PdfRectangle bounds, string text, Excise.Core.Editing.PdfTypewriterTextStyle? style = null) { }
+        public Excise.Authoring.Editing.PdfTypewriterTextOperation WithBounds(Excise.Objects.Primitives.PdfRectangle bounds) { }
+        public Excise.Authoring.Editing.PdfTypewriterTextOperation WithPageAndBounds(int pageNumber, Excise.Objects.Primitives.PdfRectangle bounds) { }
+        public Excise.Authoring.Editing.PdfTypewriterTextOperation WithStatus(Excise.Authoring.Editing.PdfEditOperationStatus status) { }
+        public Excise.Authoring.Editing.PdfTypewriterTextOperation WithStyle(Excise.Authoring.Editing.PdfTypewriterTextStyle style) { }
+        public Excise.Authoring.Editing.PdfTypewriterTextOperation WithText(string text) { }
+        public static Excise.Authoring.Editing.PdfTypewriterTextOperation Create(int pageNumber, Excise.Objects.Primitives.PdfRectangle bounds, string text, Excise.Authoring.Editing.PdfTypewriterTextStyle? style = null) { }
     }
-    public sealed class PdfTypewriterTextStyle : System.IEquatable<Excise.Core.Editing.PdfTypewriterTextStyle>
+    public sealed class PdfTypewriterTextStyle : System.IEquatable<Excise.Authoring.Editing.PdfTypewriterTextStyle>
     {
-        public PdfTypewriterTextStyle(string fontName = "Helvetica", double fontSize = 12, Excise.Core.Graphics.PdfColor? color = default, Excise.Core.Graphics.TextAlignment alignment = 0, double lineSpacing = 1.2) { }
+        public PdfTypewriterTextStyle(string fontName = "Helvetica", double fontSize = 12, Excise.Content.PdfColor? color = default, Excise.Core.Graphics.TextAlignment alignment = 0, double lineSpacing = 1.2) { }
         public Excise.Core.Graphics.TextAlignment Alignment { get; }
-        public Excise.Core.Graphics.PdfColor Color { get; }
+        public Excise.Content.PdfColor Color { get; }
         public string FontName { get; }
         public double FontSize { get; }
         public double LineSpacing { get; }
-        public static Excise.Core.Editing.PdfTypewriterTextStyle Default { get; }
+        public static Excise.Authoring.Editing.PdfTypewriterTextStyle Default { get; }
+    }
+}
+namespace Excise.Authoring
+{
+    public enum FillableCellKind
+    {
+        Text = 0,
+        CheckBox = 1,
+        Choice = 2,
+    }
+    public sealed class FillableTableCell : System.IEquatable<Excise.Authoring.FillableTableCell>
+    {
+        public FillableTableCell(string FieldName, Excise.Authoring.FillableCellKind Kind = 0, string? Value = null, System.Collections.Generic.IReadOnlyList<string>? Options = null, string? Tooltip = null) { }
+        public string FieldName { get; init; }
+        public Excise.Authoring.FillableCellKind Kind { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string>? Options { get; init; }
+        public string? Tooltip { get; init; }
+        public string? Value { get; init; }
+    }
+    public sealed class FillableTableRow : System.IEquatable<Excise.Authoring.FillableTableRow>
+    {
+        public FillableTableRow(string Label, System.Collections.Generic.IReadOnlyList<Excise.Authoring.FillableTableCell> Cells) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Authoring.FillableTableCell> Cells { get; init; }
+        public string Label { get; init; }
+    }
+    public enum FontFamily
+    {
+        SansSerif = 0,
+        Serif = 1,
+        Monospace = 2,
+    }
+    public readonly struct LayoutContext : System.IEquatable<Excise.Authoring.LayoutContext>
+    {
+        public LayoutContext(double Left, double Top, double Width, double RemainingHeight, int PageNumber) { }
+        public double Left { get; init; }
+        public int PageNumber { get; init; }
+        public double RemainingHeight { get; init; }
+        public double Top { get; init; }
+        public double Width { get; init; }
+    }
+    public sealed class PdfDocumentBuilder
+    {
+        public double ContentLeft { get; }
+        public double ContentWidth { get; }
+        public int PageCount { get; }
+        public Excise.Authoring.PdfDocumentBuilder Author(string author) { }
+        public Excise.Core.Document.PdfDocument Build() { }
+        public Excise.Authoring.PdfDocumentBuilder BulletList(System.Collections.Generic.IEnumerable<string> items, string bullet = "•", Excise.Authoring.TextStyle? style = null) { }
+        public Excise.Authoring.PdfDocumentBuilder CheckBox(string label, string? fieldName = null, bool checkedByDefault = false, string? tooltip = null) { }
+        public Excise.Authoring.PdfDocumentBuilder Custom(System.Action<Excise.Core.Graphics.PdfGraphics, Excise.Authoring.LayoutContext> draw) { }
+        public Excise.Authoring.PdfDocumentBuilder DateField(string label, string? fieldName = null, string format = "yyyy-mm-dd", bool required = false, string? tooltip = null) { }
+        public Excise.Authoring.PdfDocumentBuilder DefaultFont(Excise.Core.Graphics.PdfFont font) { }
+        public Excise.Authoring.PdfDocumentBuilder Dropdown(string label, System.Collections.Generic.IEnumerable<string> options, string? fieldName = null, string? defaultValue = null, string? tooltip = null) { }
+        public Excise.Authoring.PdfDocumentBuilder FillableTable(System.Collections.Generic.IReadOnlyList<string> columnHeaders, System.Collections.Generic.IReadOnlyList<Excise.Authoring.FillableTableRow> rows, double[]? columnWeights = null, double labelColumnWeight = 1) { }
+        public Excise.Authoring.PdfDocumentBuilder Heading(string text, int level = 1, Excise.Authoring.TextStyle? style = null) { }
+        public Excise.Authoring.PdfDocumentBuilder HorizontalRule(double thickness = 0.5, Excise.Content.PdfColor? color = default) { }
+        public Excise.Authoring.PdfDocumentBuilder KeyValue(string label, string value, double labelWidth = 0.3) { }
+        public Excise.Authoring.PdfDocumentBuilder Keywords(string keywords) { }
+        public Excise.Authoring.PdfDocumentBuilder Language(string bcp47) { }
+        public Excise.Authoring.PdfDocumentBuilder NumberedList(System.Collections.Generic.IEnumerable<string> items, Excise.Authoring.TextStyle? style = null) { }
+        public Excise.Authoring.PdfDocumentBuilder PageBreak() { }
+        public Excise.Authoring.PdfDocumentBuilder Paragraph(string text, Excise.Authoring.TextStyle? style = null) { }
+        public Excise.Authoring.PdfDocumentBuilder PdfA(Excise.Core.Document.PdfAConformance conformance = 0) { }
+        public void Save(System.IO.Stream stream) { }
+        public void Save(string path) { }
+        public byte[] SaveToBytes() { }
+        public Excise.Authoring.PdfDocumentBuilder Spacer(double points) { }
+        public Excise.Authoring.PdfDocumentBuilder Subject(string subject) { }
+        public Excise.Authoring.PdfDocumentBuilder Table(System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<string>> rows, double[]? columnWeights = null, bool headerRow = false, bool gridLines = true) { }
+        public Excise.Authoring.PdfDocumentBuilder Tagged() { }
+        public Excise.Authoring.PdfDocumentBuilder TextField(string label, string? fieldName = null, bool multiline = false, bool required = false, int lines = 1, string? defaultValue = null, string? tooltip = null, int? maxLength = default, bool comb = false) { }
+        public Excise.Authoring.PdfDocumentBuilder Title(string title) { }
+        public static Excise.Authoring.PdfDocumentBuilder Create(Excise.Core.Document.PageSize? pageSize = default, Excise.Core.Document.PageMargins? margins = default) { }
+    }
+    public sealed class TextStyle : System.IEquatable<Excise.Authoring.TextStyle>
+    {
+        public TextStyle() { }
+        public Excise.Core.Graphics.TextAlignment Alignment { get; init; }
+        public bool Bold { get; init; }
+        public Excise.Content.PdfColor Color { get; init; }
+        public Excise.Authoring.FontFamily Family { get; init; }
+        public Excise.Core.Graphics.PdfFont? Font { get; init; }
+        public bool Italic { get; init; }
+        public double LineHeight { get; }
+        public double LineSpacing { get; init; }
+        public double Size { get; init; }
+        public double SpaceAfter { get; init; }
+        public static Excise.Authoring.TextStyle Body { get; }
+        public Excise.Authoring.TextStyle AsBold() { }
+        public Excise.Authoring.TextStyle AsItalic() { }
+        public Excise.Core.Graphics.PdfBrush ResolveBrush() { }
+        public Excise.Core.Graphics.PdfFont ResolveFont() { }
+        public Excise.Authoring.TextStyle WithAlignment(Excise.Core.Graphics.TextAlignment alignment) { }
+        public Excise.Authoring.TextStyle WithColor(Excise.Content.PdfColor color) { }
+        public Excise.Authoring.TextStyle WithFont(Excise.Core.Graphics.PdfFont font) { }
+        public Excise.Authoring.TextStyle WithSize(double size) { }
+        public Excise.Authoring.TextStyle WithSpaceAfter(double points) { }
     }
 }

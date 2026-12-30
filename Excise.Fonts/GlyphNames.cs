@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>Glyph name to Unicode, shared by the decoder and the effective-encoding resolver.</summary>
 internal static class GlyphNames

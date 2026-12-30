@@ -1,6 +1,7 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Visual;

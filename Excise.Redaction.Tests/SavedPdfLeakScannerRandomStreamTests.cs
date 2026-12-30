@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// An encrypted file's stream bodies are random bytes. The scanner tries to inflate

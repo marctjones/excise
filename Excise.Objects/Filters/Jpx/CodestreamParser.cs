@@ -1,4 +1,4 @@
-namespace Excise.Core.Filters.Jpx;
+namespace Excise.Objects.Filters.Jpx;
 
 /// <summary>
 /// Parses JPEG2000 codestream and JP2 box containers.

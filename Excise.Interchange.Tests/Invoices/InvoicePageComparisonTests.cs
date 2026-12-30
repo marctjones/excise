@@ -1,11 +1,11 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Invoices;
+using Excise.Interchange.Invoices;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Invoices;
+namespace Excise.Interchange.Tests.Invoices;
 
 /// <summary>#2762: the same values written another way are the same, and a changed one is pointed out.</summary>
 public class InvoicePageComparisonTests

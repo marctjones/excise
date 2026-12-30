@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Excise.App.Services;
-using Excise.Core.Interchange;
+using Excise.Interchange;
 
 namespace Excise.App;
 

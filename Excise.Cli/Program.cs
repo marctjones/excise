@@ -27,7 +27,7 @@ partial class Program
     /// </summary>
     internal static Task<int> RunAsync(string[] args)
     {
-        Excise.Core.Xfa.XfaForms.Enable();
+        Excise.Xfa.XfaForms.Enable();
         var rootCommand = new RootCommand("excise - PDF toolkit powered by Excise.Core")
         {
             CommandMetadataCommand.Create(),

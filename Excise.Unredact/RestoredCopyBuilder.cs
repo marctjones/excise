@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// #1588 — writes a rebuilt PDF with recovered material drawn back where it
@@ -275,7 +276,7 @@ public static class RestoredCopyBuilder
     /// needs an embedded font and stays open.</para>
     /// </summary>
     internal static PdfString Drawable(string text, out int lost)
-        => new(Fonts.WinAnsiEncoding.Encode(text, out lost));
+        => new(Excise.Fonts.WinAnsiEncoding.Encode(text, out lost));
 
     /// <summary>Overload for callers that only need the bytes.</summary>
 

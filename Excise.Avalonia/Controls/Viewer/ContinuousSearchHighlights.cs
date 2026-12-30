@@ -92,7 +92,7 @@ internal sealed class ContinuousSearchHighlights
                 return;
             page = _view.State.ShownPage(doc, slot.PageNumber);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return;
         }
@@ -128,7 +128,7 @@ internal sealed class ContinuousSearchHighlights
         var slot = _view.Slots[area.PageNumber - 1];
         Rect r;
         try { r = _view.PageRectToSlot(_view.State.ShownPage(doc, area.PageNumber), area); }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { _view.ScrollToPageContinuous(area.PageNumber); return; }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { _view.ScrollToPageContinuous(area.PageNumber); return; }
 
         var viewport = scroller.Viewport;
         var offset = scroller.Offset;

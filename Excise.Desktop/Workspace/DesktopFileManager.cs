@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using Excise.Core;
+using Excise.Objects;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Workspace;

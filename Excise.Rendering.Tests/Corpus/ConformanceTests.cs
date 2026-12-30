@@ -1,6 +1,6 @@
+using Excise.Core.Document;
 using Excise.TestSupport;
 using AwesomeAssertions;
-using Excise.Core.Document;
 using Excise.Rendering;
 using System;
 using System.Collections.Generic;

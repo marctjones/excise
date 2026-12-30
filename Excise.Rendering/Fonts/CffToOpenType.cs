@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using Excise.Core.Fonts;
+using Excise.Fonts;
 
 namespace Excise.Rendering.Fonts;
 
@@ -74,7 +74,7 @@ internal static class CffToOpenType
                 ["post"] = post,
             });
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }

@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Xunit;
+using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Recovery;
 
@@ -57,13 +58,13 @@ public sealed class UnredactMethodComparisonTests
 
 
     // Standard-14 Helvetica AFM widths (1000ths em) for the fit computation --
-    // the same source Excise.Core.Fonts.StandardFontMetrics uses, so the
+    // the same source Excise.Fonts.StandardFontMetrics uses, so the
     // comparison measures the real width-discrimination, not a re-derivation.
     private static double WidthPt(string s, double sizePt)
     {
         double units = 0;
         foreach (var ch in s)
-            if (Excise.Core.Fonts.StandardFontMetrics.TryGetWidth("Helvetica", ch, out var w)) units += w;
+            if (Excise.Fonts.StandardFontMetrics.TryGetWidth("Helvetica", ch, out var w)) units += w;
         return units / 1000.0 * sizePt;
     }
 

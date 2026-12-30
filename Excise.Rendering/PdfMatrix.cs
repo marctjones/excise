@@ -1,6 +1,6 @@
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering;

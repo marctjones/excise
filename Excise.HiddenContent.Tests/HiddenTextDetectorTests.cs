@@ -1,13 +1,13 @@
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.HiddenContent.Tests;
 
 /// <summary>
 /// Comprehensive xUnit tests for HiddenTextDetector covering ~90%+ coverage.
@@ -933,7 +933,7 @@ public class HiddenTextDetectorTests
         var page = doc.GetPage(1);
 
         // Parse the content stream
-        var parser = new Excise.Core.Content.ContentStreamParser(System.Text.Encoding.ASCII.GetBytes(contentStr), page);
+        var parser = new Excise.Content.ContentStreamParser(System.Text.Encoding.ASCII.GetBytes(contentStr), page);
         var contentStream = parser.Parse();
 
         // Should have parsed the ' operator successfully
@@ -962,7 +962,7 @@ public class HiddenTextDetectorTests
         using var doc = Excise.Core.Document.PdfDocument.Open(pdfData);
         var page = doc.GetPage(1);
 
-        var parser = new Excise.Core.Content.ContentStreamParser(System.Text.Encoding.ASCII.GetBytes(contentStr), page);
+        var parser = new Excise.Content.ContentStreamParser(System.Text.Encoding.ASCII.GetBytes(contentStr), page);
         var contentStream = parser.Parse();
 
         // Should have parsed the " operator successfully (aw ac string ")
@@ -989,7 +989,7 @@ public class HiddenTextDetectorTests
         using var doc = Excise.Core.Document.PdfDocument.Open(pdfData);
         var page = doc.GetPage(1);
 
-        var parser = new Excise.Core.Content.ContentStreamParser(System.Text.Encoding.ASCII.GetBytes(contentStr), page);
+        var parser = new Excise.Content.ContentStreamParser(System.Text.Encoding.ASCII.GetBytes(contentStr), page);
         var contentStream = parser.Parse();
 
         var tjOps = contentStream.Operators.Where(op => op.Name == "Tj").ToList();

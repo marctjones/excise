@@ -1,4 +1,4 @@
-namespace Excise.Core.Automation;
+namespace Excise.Commands;
 
 /// <summary>
 /// Stable semantic metadata for a excise command used by GUI accessibility,

@@ -1,6 +1,6 @@
 using Excise.Core.Document;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Term-scrubs strings in a content stream that no operator draws (#2256).</summary>
 internal static class UnexecutedOperandTermScrubber
@@ -11,7 +11,7 @@ internal static class UnexecutedOperandTermScrubber
     /// </summary>
     internal static bool ScrubUnexecutedOperands(PdfDocument document, CarrierScrub scrub)
     {
-        var changed = Excise.Core.Redaction.UnexecutedOperandScrubber.ScrubTerm(
+        var changed = Excise.Redaction.UnexecutedOperandScrubber.ScrubTerm(
             document, value => scrub.TryApply(value, out var replacement) ? replacement : null, out var unreadable);
         if (unreadable > 0)
             scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so the strings in them " +

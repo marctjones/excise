@@ -8,7 +8,30 @@ semantic versioning.
 
 ### Changed
 
-- **Library: `Excise.Content` holds page content, text, search and copying**, which were part of Excise.Core. `Excise.Core` brings it with it and forwards its types, so a program compiles without a change.
+- **Library: `Excise.Content` holds page content, text, search and copying**, which were part of Excise.Core. `Excise.Core` brings it with it.
+- **Library, breaking: a namespace now starts with the name of its library.** The types that left Excise.Core in 3.54.0 and later no longer keep their old `Excise.Core` namespaces, and Excise.Core no longer forwards them. A program that uses them has to change its `using` lines and be compiled again:
+
+  | In `Excise.Core` | Is now | Except |
+  |---|---|---|
+  | `Authoring` | `Excise.Authoring` | `PageSize`, `PageMargins` and `PdfAConformance` are in `Excise.Core.Document` |
+  | `Automation` | `Excise.Commands` | |
+  | `ColorSpaces` | `Excise.Objects.ColorSpaces` | |
+  | `Content` | `Excise.Content` | `PdfFormAutoDetector` and `SuggestedField` are in `Excise.Core.Forms` |
+  | `Document` | `Excise.Core.Document`, as before | `PdfMarkedContentReference` and `PdfStructElement` are in `Excise.Content`, `PdfDictionaryResolveExtensions` is in `Excise.Objects.Primitives` |
+  | `Editing` | `Excise.Authoring.Editing` | |
+  | `Encryption` | `Excise.Objects.Encryption` | |
+  | `Graphics` | `Excise.Core.Graphics`, as before | `ContentTransform` and `PdfColor` are in `Excise.Content`, `Letter` is in `Excise.Content.Text` |
+  | `IO` | `Excise.Objects.IO` | |
+  | `Operations` | `Excise.Assembly` | |
+  | `Parsing` | `Excise.Objects.Parsing` | |
+  | `Primitives` | `Excise.Objects.Primitives` | |
+  | `Redaction` | `Excise.Redaction` | `HyphenatedTermCandidate` and `WordWrapTermCandidate` are in `Excise.Content.Text.Search`; `CarrierTextRecovery`, `HiddenTextDetector` and `HiddenTextRecord` are in `Excise.HiddenContent` |
+  | `Redaction.Recovery` | `Excise.Unredact` | |
+  | `Signatures` | `Excise.Signatures` | |
+  | `Text` | `Excise.Content.Text` | |
+  | `Validation` | `Excise.Validation` | |
+  | `Writing` | `Excise.Core.Writing`, as before | `PdfDocumentOptimizer`, its options and results, and `IPdfJpegCodec` are in `Excise.Assembly` |
+  | `Xfa` | `Excise.Xfa` | |
 
 ## [3.55.0] - 2026-12-30
 

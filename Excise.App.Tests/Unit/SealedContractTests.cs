@@ -3,7 +3,7 @@ using System.IO;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

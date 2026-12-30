@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Primitives;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.App.Services;
-using Excise.Core.Document;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

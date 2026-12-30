@@ -2,14 +2,13 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Tests.Fixtures;
-using Excise.Core.Validation;
+using Excise.TestSupport.Fixtures;
 using Xunit;
 
-namespace Excise.Core.Tests.Validation;
+namespace Excise.Validation.Tests;
 
 /// <summary>
 /// No-self-oracle cross-check (#772): where the reference PDF/UA validator

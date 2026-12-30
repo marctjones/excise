@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Filters;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Region-level image redaction (#1195): destroy only the samples under the

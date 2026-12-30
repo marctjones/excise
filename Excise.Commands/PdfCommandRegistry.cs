@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace Excise.Core.Automation;
+namespace Excise.Commands;
 
 /// <summary>
 /// Central metadata registry for excise semantic commands.

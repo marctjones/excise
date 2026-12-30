@@ -9,5 +9,5 @@ namespace Excise.TestSupport;
 internal static class XfaAtStart
 {
     [ModuleInitializer]
-    internal static void Enable() => Excise.Core.Xfa.XfaForms.Enable();
+    internal static void Enable() => Excise.Xfa.XfaForms.Enable();
 }

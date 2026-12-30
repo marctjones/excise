@@ -1,10 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Text;
 using System.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// Additional coverage tests for ToUnicodeCMapParser.cs to push coverage from 91.5% to >95%.

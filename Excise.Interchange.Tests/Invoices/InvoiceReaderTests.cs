@@ -1,11 +1,11 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Invoices;
+using Excise.Interchange.Invoices;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Invoices;
+namespace Excise.Interchange.Tests.Invoices;
 
 /// <summary>#2762: the attached invoice data, found by what it is and read without following anything in it.</summary>
 public class InvoiceReaderTests

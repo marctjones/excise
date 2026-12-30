@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics;
 
-namespace Excise.Core.Graphics;
+namespace Excise.Objects.Pictures;
 
 /// <summary>
 /// Writes PNG files (ISO/IEC 15948) with 8 bits a sample. Every row is stored as the difference from the pixel to the

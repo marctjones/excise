@@ -1,4 +1,4 @@
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -78,7 +78,7 @@ internal sealed class InstalledCertificates : IInstalledCertificates
                 }
                 leftOut.Add($"{candidate.Name}: {problem}");
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 leftOut.Add(Strings.OneCertificateCouldNotBeRead);
             }

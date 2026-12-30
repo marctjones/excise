@@ -1,12 +1,13 @@
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
+using Excise.Core.Document;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
+using Excise.TestSupport.Content;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Tests.Content;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>What a scrub cuts from one form field, by its type and by what is known: the term, or only the area.</summary>
 public class FormFieldCutTests

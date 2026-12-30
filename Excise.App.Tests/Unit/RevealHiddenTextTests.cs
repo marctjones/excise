@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Excise.App.Models;
 using Excise.Avalonia.Controls;
 using Excise.App.Tests.Utilities;

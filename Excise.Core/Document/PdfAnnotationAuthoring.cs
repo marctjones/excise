@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text;
+using Excise.Content.Text;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -815,12 +817,12 @@ public static class PdfAnnotationAuthoring
     {
         var page = document.GetPage(pageNumber);
         (int, int) asShown = page.Rotation switch { 90 => (0, 1), 180 => (-1, 0), 270 => (0, -1), _ => (1, 0) };
-        IReadOnlyList<Graphics.Letter> letters;
+        IReadOnlyList<Excise.Content.Text.Letter> letters;
         try { letters = page.Letters; }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return asShown; }
 
         var votes = new Dictionary<(int, int), int>();
-        Graphics.Letter? previous = null;
+        Excise.Content.Text.Letter? previous = null;
         foreach (var l in letters)
         {
             var g = l.GlyphRectangle;

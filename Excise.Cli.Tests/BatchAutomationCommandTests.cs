@@ -224,7 +224,7 @@ public class BatchAutomationCommandTests : IDisposable
     private static void WriteWriterEncryptedFixture(string path, string text, string? password)
     {
         using var doc = PdfDocument.Open(TestPdfBuilder.SinglePage(text));
-        File.WriteAllBytes(path, doc.SaveToBytes(new Excise.Core.Encryption.PdfEncryptionOptions
+        File.WriteAllBytes(path, doc.SaveToBytes(new Excise.Objects.Encryption.PdfEncryptionOptions
         {
             UserPassword = password,
             OwnerPassword = password,

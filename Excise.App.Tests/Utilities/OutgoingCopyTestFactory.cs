@@ -1,7 +1,7 @@
 using Excise.App.Services;
 using Excise.App.ViewModels;
-using Excise.Core.Editing;
-using Excise.Core.Redaction;
+using Excise.Authoring.Editing;
+using Excise.Redaction;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Excise.App.Tests.Utilities;

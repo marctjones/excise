@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Operations;
+namespace Excise.Assembly;
 
 /// <summary>
 /// Combines pages from multiple source documents into one new document,

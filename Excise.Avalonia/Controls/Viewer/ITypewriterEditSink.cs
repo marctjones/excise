@@ -1,5 +1,5 @@
 using Avalonia;
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
 
 namespace Excise.Avalonia.Controls;
 

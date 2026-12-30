@@ -1,4 +1,4 @@
-namespace Excise.Core.Xfa;
+namespace Excise.Xfa;
 
 /// <summary>One script a fill sets off: the object it belongs to, by SOM path, and the event that runs it.</summary>
 internal sealed record XfaEventScript(string Path, string Activity, XfaScriptSource Source);

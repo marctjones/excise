@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
-using Excise.Core.ColorSpaces;
+using Excise.Objects.ColorSpaces;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -212,7 +212,7 @@ internal static partial class RawSampleImageDecoder
             bitmap.Dispose();
             throw;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             bitmap.Dispose();
             return null;

@@ -1,10 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Operations;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
+using Excise.Objects.Encryption;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;

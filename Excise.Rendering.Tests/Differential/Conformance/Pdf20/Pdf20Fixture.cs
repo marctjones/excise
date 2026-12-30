@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Excise.TestSupport;
 
 namespace Excise.Rendering.Tests.Differential.Conformance.Pdf20;
 

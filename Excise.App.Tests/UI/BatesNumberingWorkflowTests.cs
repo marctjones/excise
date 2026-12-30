@@ -1,4 +1,5 @@
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
+using Excise.Core.Document;
 using System.Diagnostics;
 using System.Reactive.Linq;
 using AwesomeAssertions;

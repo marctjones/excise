@@ -32,9 +32,9 @@ namespace Excise.Avalonia.Controls
     }
     public class CropRectDrawnEventArgs : System.EventArgs
     {
-        public CropRectDrawnEventArgs(Excise.Core.Primitives.PdfRectangle rect, int pageNumber) { }
+        public CropRectDrawnEventArgs(Excise.Objects.Primitives.PdfRectangle rect, int pageNumber) { }
         public int PageNumber { get; }
-        public Excise.Core.Primitives.PdfRectangle Rect { get; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; }
     }
     public class DangerousLinkClickedEventArgs : System.EventArgs
     {
@@ -67,9 +67,9 @@ namespace Excise.Avalonia.Controls
     }
     public class FormFieldRectDrawnEventArgs : System.EventArgs
     {
-        public FormFieldRectDrawnEventArgs(Excise.Core.Primitives.PdfRectangle rect, int pageNumber) { }
+        public FormFieldRectDrawnEventArgs(Excise.Objects.Primitives.PdfRectangle rect, int pageNumber) { }
         public int PageNumber { get; }
-        public Excise.Core.Primitives.PdfRectangle Rect { get; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; }
     }
     public sealed class FormattedSelection : System.IEquatable<Excise.Avalonia.Controls.FormattedSelection>
     {
@@ -197,7 +197,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>>?> PageFormFieldsProviderProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PdfPageSpread> PageSpreadProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PathCaptureKind> PathCaptureKindProperty;
-        public static readonly Avalonia.StyledProperty<Excise.Core.Text.ReadingOrderStrategy> ReadingOrderStrategyProperty;
+        public static readonly Avalonia.StyledProperty<Excise.Content.Text.ReadingOrderStrategy> ReadingOrderStrategyProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> RedactionDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<long> RenderVersionProperty;
         public static readonly Avalonia.StyledProperty<bool> RevealHiddenAnnotationsProperty;
@@ -217,10 +217,10 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextCreatedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextDeletedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextEditedCommandProperty;
-        public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Editing.PdfTypewriterTextOperation>?> TypewriterTextOperationsProperty;
+        public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Authoring.Editing.PdfTypewriterTextOperation>?> TypewriterTextOperationsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PdfViewMode> ViewModeProperty;
         public static readonly Avalonia.StyledProperty<int> ViewRotationProperty;
-        public static readonly Avalonia.StyledProperty<Excise.Core.Text.WhitespaceMode> WhitespaceModeProperty;
+        public static readonly Avalonia.StyledProperty<Excise.Content.Text.WhitespaceMode> WhitespaceModeProperty;
         public static readonly Avalonia.StyledProperty<double> ZoomLevelProperty;
         public PdfViewerControl() { }
         public System.Windows.Input.ICommand? AnnotationHoveredCommand { get; set; }
@@ -265,7 +265,7 @@ namespace Excise.Avalonia.Controls
         public System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>>? PageFormFieldsProvider { get; set; }
         public Excise.Avalonia.Controls.PdfPageSpread PageSpread { get; set; }
         public Excise.Avalonia.Controls.PathCaptureKind PathCaptureKind { get; set; }
-        public Excise.Core.Text.ReadingOrderStrategy ReadingOrderStrategy { get; set; }
+        public Excise.Content.Text.ReadingOrderStrategy ReadingOrderStrategy { get; set; }
         public System.Windows.Input.ICommand? RedactionDrawnCommand { get; set; }
         public long RenderVersion { get; set; }
         public bool RevealHiddenAnnotations { get; set; }
@@ -286,10 +286,10 @@ namespace Excise.Avalonia.Controls
         public System.Windows.Input.ICommand? TypewriterTextCreatedCommand { get; set; }
         public System.Windows.Input.ICommand? TypewriterTextDeletedCommand { get; set; }
         public System.Windows.Input.ICommand? TypewriterTextEditedCommand { get; set; }
-        public System.Collections.Generic.IEnumerable<Excise.Core.Editing.PdfTypewriterTextOperation>? TypewriterTextOperations { get; set; }
+        public System.Collections.Generic.IEnumerable<Excise.Authoring.Editing.PdfTypewriterTextOperation>? TypewriterTextOperations { get; set; }
         public Excise.Avalonia.Controls.PdfViewMode ViewMode { get; set; }
         public int ViewRotation { get; set; }
-        public Excise.Core.Text.WhitespaceMode WhitespaceMode { get; set; }
+        public Excise.Content.Text.WhitespaceMode WhitespaceMode { get; set; }
         public double ZoomLevel { get; set; }
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationHoveredEventArgs>? AnnotationHovered;
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationLockToggleRequestedEventArgs>? AnnotationLockToggleRequested;
@@ -332,7 +332,7 @@ namespace Excise.Avalonia.Controls
         public void Dispose() { }
         public void FinishPathInProgress(int minimumPoints = 2) { }
         public Excise.Avalonia.Controls.PdfViewerRenderDiagnostics GetRenderDiagnostics() { }
-        public Avalonia.Rect? GetViewerPositionForPageRect(int pageNumber, Excise.Core.Primitives.PdfRectangle rect) { }
+        public Avalonia.Rect? GetViewerPositionForPageRect(int pageNumber, Excise.Objects.Primitives.PdfRectangle rect) { }
         public Excise.Avalonia.Controls.PdfViewerViewportDiagnostics GetViewportDiagnostics() { }
         public Avalonia.Size GetVisibleViewportSize() { }
         public void GoToPlace(int pageNumber, double? left, double? top) { }
@@ -404,29 +404,29 @@ namespace Excise.Avalonia.Controls
     }
     public class ShapeAnnotationRectDrawnEventArgs : System.EventArgs
     {
-        public ShapeAnnotationRectDrawnEventArgs(Excise.Core.Primitives.PdfRectangle rect, int pageNumber) { }
+        public ShapeAnnotationRectDrawnEventArgs(Excise.Objects.Primitives.PdfRectangle rect, int pageNumber) { }
         public int PageNumber { get; }
-        public Excise.Core.Primitives.PdfRectangle Rect { get; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; }
     }
     public class StickyNoteClickedEventArgs : System.EventArgs
     {
-        public StickyNoteClickedEventArgs(int pageNumber, Excise.Core.Primitives.PdfRectangle rect) { }
+        public StickyNoteClickedEventArgs(int pageNumber, Excise.Objects.Primitives.PdfRectangle rect) { }
         public int PageNumber { get; }
-        public Excise.Core.Primitives.PdfRectangle Rect { get; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; }
     }
     public class StickyNoteHoveredEventArgs : System.EventArgs
     {
-        public StickyNoteHoveredEventArgs(int pageNumber, Excise.Core.Primitives.PdfRectangle? iconRect) { }
-        public Excise.Core.Primitives.PdfRectangle? IconRect { get; }
+        public StickyNoteHoveredEventArgs(int pageNumber, Excise.Objects.Primitives.PdfRectangle? iconRect) { }
+        public Excise.Objects.Primitives.PdfRectangle? IconRect { get; }
         public int PageNumber { get; }
     }
     public class StickyNoteMovedEventArgs : System.EventArgs
     {
-        public StickyNoteMovedEventArgs(int pageNumber, Excise.Core.Primitives.PdfRectangle iconRect, Excise.Core.Primitives.PdfRectangle newCardRect) { }
-        public StickyNoteMovedEventArgs(int pageNumber, Excise.Core.Primitives.PdfRectangle iconRect, Excise.Core.Primitives.PdfRectangle newIconRect, Excise.Core.Primitives.PdfRectangle newCardRect) { }
-        public Excise.Core.Primitives.PdfRectangle IconRect { get; }
-        public Excise.Core.Primitives.PdfRectangle NewCardRect { get; }
-        public Excise.Core.Primitives.PdfRectangle NewIconRect { get; }
+        public StickyNoteMovedEventArgs(int pageNumber, Excise.Objects.Primitives.PdfRectangle iconRect, Excise.Objects.Primitives.PdfRectangle newCardRect) { }
+        public StickyNoteMovedEventArgs(int pageNumber, Excise.Objects.Primitives.PdfRectangle iconRect, Excise.Objects.Primitives.PdfRectangle newIconRect, Excise.Objects.Primitives.PdfRectangle newCardRect) { }
+        public Excise.Objects.Primitives.PdfRectangle IconRect { get; }
+        public Excise.Objects.Primitives.PdfRectangle NewCardRect { get; }
+        public Excise.Objects.Primitives.PdfRectangle NewIconRect { get; }
         public int PageNumber { get; }
     }
     public class StickyNotePlacementRequestedEventArgs : System.EventArgs
@@ -439,24 +439,24 @@ namespace Excise.Avalonia.Controls
     public class TextSelectedEventArgs : System.EventArgs
     {
         public TextSelectedEventArgs(string text, Excise.Core.Document.PdfPageRect? pageArea) { }
-        public TextSelectedEventArgs(string text, Excise.Core.Document.PdfPageRect? pageArea, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRectangles) { }
+        public TextSelectedEventArgs(string text, Excise.Core.Document.PdfPageRect? pageArea, System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfRectangle> lineRectangles) { }
         public System.Func<Excise.Avalonia.Controls.FormattedSelection>? Format { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> LineRectangles { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Objects.Primitives.PdfRectangle> LineRectangles { get; }
         public Excise.Core.Document.PdfPageRect? PageArea { get; }
         public string Text { get; }
     }
     public class TypewriterTextBoundsChangedEventArgs : System.EventArgs
     {
-        public TypewriterTextBoundsChangedEventArgs(System.Guid operationId, Excise.Core.Primitives.PdfRectangle rect, int pageNumber) { }
+        public TypewriterTextBoundsChangedEventArgs(System.Guid operationId, Excise.Objects.Primitives.PdfRectangle rect, int pageNumber) { }
         public System.Guid OperationId { get; }
         public int PageNumber { get; }
-        public Excise.Core.Primitives.PdfRectangle Rect { get; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; }
     }
     public class TypewriterTextCreatedEventArgs : System.EventArgs
     {
-        public TypewriterTextCreatedEventArgs(Excise.Core.Primitives.PdfRectangle rect, int pageNumber) { }
+        public TypewriterTextCreatedEventArgs(Excise.Objects.Primitives.PdfRectangle rect, int pageNumber) { }
         public int PageNumber { get; }
-        public Excise.Core.Primitives.PdfRectangle Rect { get; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; }
     }
     public class TypewriterTextDeletedEventArgs : System.EventArgs
     {

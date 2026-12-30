@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.App.ViewModels;
 using Xunit;
+using Excise.TestSupport;
 
 namespace Excise.App.Tests.Unit;
 

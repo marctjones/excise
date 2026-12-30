@@ -1,6 +1,5 @@
 using System.Globalization;
-using Excise.Core.Primitives;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using System.Collections.Generic;
 using System.Text;
 
@@ -28,7 +27,7 @@ internal sealed class SignatureVerificationSummaryFormatter
             summary.AppendLine(UiText.Format(Strings.Overall, result.IsForAnotherPurpose ? AnotherPurpose : FormatOverallState(result.State)));
             summary.AppendLine(result.IsAroundFile ? UiText.Format(Strings.CMSSignatureCheckTheFileInside, result.IsValid ? Strings.Passed : Strings.Failed) : UiText.Format(Strings.CMSSignatureCheckCMSBytesAnd, result.IsValid ? Strings.Passed : Strings.Failed));
             summary.AppendLine(UiText.Format(Strings.Signer, Safe(ValueOrUnknown(result.SignedBy))));
-            if (Excise.Core.Primitives.UnicodeTextSafety.ContainsBidiControl(result.SignedBy))
+            if (Excise.Objects.Primitives.UnicodeTextSafety.ContainsBidiControl(result.SignedBy))
             {
                 summary.AppendLine(
                     "  " + Strings.TheSignerNameContainsTextDirection);
@@ -94,7 +93,7 @@ internal sealed class SignatureVerificationSummaryFormatter
 
     /// <summary>#1205 — make invisible/bidi controls explicit on a trust display.</summary>
     private static string Safe(string? value) =>
-        Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(value);
+        Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(value);
 
     private static string FormatTrustStatus(SignatureVerificationResult result)
     {

@@ -8,6 +8,7 @@ using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
 using System;
 using System.Linq;
+using Excise.Core.Document;
 
 namespace Excise.App.Views;
 

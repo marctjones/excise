@@ -1,7 +1,7 @@
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 
-namespace Excise.Core.Signatures;
+namespace Excise.Signatures;
 
 /// <summary>
 /// Whether a certificate was issued for signing documents (#2713). An issuer the computer trusts also

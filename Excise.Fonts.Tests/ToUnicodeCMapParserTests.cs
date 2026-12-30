@@ -1,10 +1,8 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Text;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// Tests for ToUnicode CMap parsing (PDF §9.10.3).

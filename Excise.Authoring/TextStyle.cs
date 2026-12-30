@@ -1,7 +1,8 @@
-using Excise.Core.Fonts;
+using Excise.Content;
 using Excise.Core.Graphics;
+using Excise.Fonts;
 
-namespace Excise.Core.Authoring;
+namespace Excise.Authoring;
 
 /// <summary>
 /// One of the three base-14 font families available without embedding.

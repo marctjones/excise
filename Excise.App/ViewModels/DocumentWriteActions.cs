@@ -3,7 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.SingleView;
-using Excise.Core.Signatures;
+using Excise.Signatures;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 

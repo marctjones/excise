@@ -4,12 +4,11 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Operations;
+namespace Excise.Redaction.Tests.Operations;
 
 /// <summary>
 /// #1507 — an area redaction must not cost a PDF/A file its identity.

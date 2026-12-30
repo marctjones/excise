@@ -4,9 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Excise.App.Services;
-using Excise.Core.IO;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
+using Excise.Objects.IO;
+using Excise.Redaction;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Models;
@@ -58,14 +57,14 @@ internal class WindowSettings
     /// <summary>
     /// Text-selection reading-order strategy (#774). Persisted as a string so
     /// the source-generated JSON stays simple; parsed back to
-    /// <see cref="Excise.Core.Text.ReadingOrderStrategy"/> on load.
+    /// <see cref="Excise.Content.Text.ReadingOrderStrategy"/> on load.
     /// Defaults to the highest-quality multi-column behaviour.
     /// </summary>
     public string ReadingOrderStrategy { get; set; } = "ColumnAware";
 
     /// <summary>
     /// Copied-text whitespace mode. Persisted as a string; parsed back to
-    /// <see cref="Excise.Core.Text.WhitespaceMode"/> on load. Defaults to
+    /// <see cref="Excise.Content.Text.WhitespaceMode"/> on load. Defaults to
     /// paragraph/list-aware <c>Smart</c>.
     /// </summary>
     public string WhitespaceMode { get; set; } = "Smart";
@@ -307,7 +306,7 @@ internal class WindowSettings
             settings.DocumentStates.RemoveAll(d => string.IsNullOrEmpty(d?.FilePath));
             return settings;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger?.LogWarning(ex, "Could not read the settings");
             return null;
@@ -389,7 +388,7 @@ internal class WindowSettings
             AtomicFileReplace.Write(SettingsPath, stream =>
                 JsonSerializer.Serialize(stream, this, ExciseJsonContext.Default.WindowSettings));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger?.LogWarning(ex, "Could not save the settings");
         }

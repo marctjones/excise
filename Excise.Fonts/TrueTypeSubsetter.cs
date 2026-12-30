@@ -1,4 +1,6 @@
-namespace Excise.Core.Fonts;
+using Excise.Objects;
+
+namespace Excise.Fonts;
 
 /// <summary>
 /// Produces a subset of a TrueType-outline font that keeps only the glyph

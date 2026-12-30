@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Safety;
+namespace Excise.Safety;
 
 /// <summary>
 /// Follows everything a PDF can ask a reader to do (ISO 32000-2, 12.6): when it opens, when a page or comment is

@@ -2,13 +2,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Xunit;
+using Excise.Objects.Primitives;
 using Excise.TestSupport;
+using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// End-to-end CID/Type0 (CJK) redaction on a real Identity-H PDF (issue #353):

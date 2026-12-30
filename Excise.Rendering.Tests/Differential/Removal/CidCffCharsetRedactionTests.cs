@@ -6,11 +6,11 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
-using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
@@ -74,18 +74,18 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
         byte[] cff;
         using (var doc = PdfDocument.Open(Corpus("issue17056.pdf")))
             cff = ProgramStream(doc, "QINLGY+TeXGyreHeros-Regular").DecodedData.ToArray();
-        var cidToGid = Excise.Core.Fonts.CffGlyphEditor.CidToGid(cff)!;
+        var cidToGid = Excise.Fonts.CffGlyphEditor.CidToGid(cff)!;
         var drawn = cidToGid.Keys.ToHashSet();
         var remove = new HashSet<int> { cidToGid[3], cidToGid[4] };
 
-        Excise.Core.Fonts.CffGlyphEditor.BlankGlyphs(cff, remove, drawn, out var refusal).Should().BeNull();
+        Excise.Fonts.CffGlyphEditor.BlankGlyphs(cff, remove, drawn, out var refusal).Should().BeNull();
         refusal.Should().Contain("lists the drawn CIDs only");
 
-        var deleted = Excise.Core.Fonts.CffGlyphEditor.BlankOrDeleteGlyphs(cff, remove, drawn, out var removedCids, out refusal);
+        var deleted = Excise.Fonts.CffGlyphEditor.BlankOrDeleteGlyphs(cff, remove, drawn, out var removedCids, out refusal);
         refusal.Should().BeNull();
         deleted.Should().NotBeNull();
         removedCids.Should().BeEquivalentTo(new[] { 3, 4 });
-        Excise.Core.Fonts.CffGlyphEditor.CidToGid(deleted!)!.Keys.Should().NotContain([3, 4]);
+        Excise.Fonts.CffGlyphEditor.CidToGid(deleted!)!.Keys.Should().NotContain([3, 4]);
     }
 
     private void AssertDeleted(string source, string term, string fontName, int[] removed, bool hasCidSet, RedactionOptions? options = null)

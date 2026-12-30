@@ -1,6 +1,5 @@
 using System.Xml.Linq;
-using Excise.Core;
-using Excise.Core.Graphics;
+using Excise.Objects;
 using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;

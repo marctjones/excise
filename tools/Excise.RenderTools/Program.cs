@@ -2,11 +2,9 @@ using System.CommandLine;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Filters.Jbig2;
 using Excise.Core.Graphics;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
 using Excise.ImageInspection;
 using Excise.Rendering;
 using Excise.ReferenceTools;
@@ -26,7 +24,7 @@ partial class Program
 
     internal static Task<int> RunAsync(string[] args)
     {
-        Excise.Core.Xfa.XfaForms.Enable();
+        Excise.Xfa.XfaForms.Enable();
         Environment.ExitCode = 0;
         var rootCommand = new RootCommand("excise renderer/conformance utility commands")
         {

@@ -2,8 +2,8 @@ using System.IO;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
 using Excise.TestSupport;
+using Excise.Xfa;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

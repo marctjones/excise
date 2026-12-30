@@ -1,7 +1,7 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>Replaces name-tree keys that hold a term and rewrites destination references (#1852).</summary>
 internal static class NameTreeKeyCarrierScrubber
@@ -99,7 +99,7 @@ internal static class NameTreeKeyCarrierScrubber
         PdfDocument document, CarrierScrub scrub, HashSet<string> taken, Dictionary<string, string> renames)
     {
         var changed = false;
-        foreach (var dict in Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document))
+        foreach (var dict in Excise.Redaction.RedactionFeatureStripper.ReachableDictionaries(document))
             foreach (var slot in dict.ResolveName(document, "S") == "GoTo" ? GoToSlots : DestinationSlots)
             {
                 switch (document.Resolve(dict.GetOptional(slot) ?? PdfNull.Instance))

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.Avalonia.Controls;
 

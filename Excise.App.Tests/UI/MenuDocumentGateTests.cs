@@ -10,6 +10,7 @@ using Excise.App.Automation;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Xunit;
+using Excise.App.ViewModels;
 
 namespace Excise.App.Tests.UI;
 

@@ -1,7 +1,5 @@
-using Excise.Core.Primitives;
-using Microsoft.Extensions.Logging;
 using Excise.Core.Document;
-using Excise.Core.Text;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -125,7 +123,7 @@ internal sealed class DocumentTextIndex
             _logger.LogInformation("Text index built ({Pages} pages)", _doc.PageCount);
         }
         catch (OperationCanceledException) { /* expected on doc switch */ }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Text index build failed at page {Page}", _pagesIndexed);
         }
@@ -160,7 +158,7 @@ internal sealed class DocumentTextIndex
                 // search does not parse every page's /Annots again (#2311).
                 annotations = PdfSearchService.SearchableAnnotations(page);
             }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 _logger.LogWarning(ex, "Text index could not extract page {Page}", pageIndex + 1);
                 pageText = new PageTextStore.PageText(string.Empty, Find: null, ShowsOnlyPictures: false);

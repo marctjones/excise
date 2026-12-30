@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Excise.Rendering;
 using SkiaSharp;
 using static Excise.Avalonia.Controls.PdfViewerControl;
+using Excise.Core.Document;
 
 namespace Excise.Avalonia.Controls;
 
@@ -95,7 +96,7 @@ internal sealed class ContinuousCellBatchRenderer
         var documentToken = _schedule.DocumentToken;
         var ownSource = lookAhead == null ? _schedule.BeginRender(pageNumber) : null;
         var token = lookAhead?.Token ?? ownSource!.Token;
-        var imageSamples = new List<Excise.Core.Primitives.PdfStream>();
+        var imageSamples = new List<Excise.Objects.Primitives.PdfStream>();
         var photos = new List<DrawnPicture>();
         var renderGate = _schedule.Gate;
         var documentWork = _view.Viewer.BeginDocumentWork(doc);
@@ -188,7 +189,7 @@ internal sealed class ContinuousCellBatchRenderer
         List<(GridCell Cell, ContinuousTileKey Key)> claimed,
         ContinuousBandClaim.Result band,
         ContinuousLookAheadScheduler.Batch? lookAhead,
-        List<Excise.Core.Primitives.PdfStream> imageSamples,
+        List<Excise.Objects.Primitives.PdfStream> imageSamples,
         List<DrawnPicture> photos,
         System.Threading.CancellationToken token)
     {
@@ -241,7 +242,7 @@ internal sealed class ContinuousCellBatchRenderer
         int pageNumber,
         ContinuousLookAheadScheduler.Batch? lookAhead,
         List<(GridCell Cell, ContinuousTileKey Key)> claimed,
-        List<Excise.Core.Primitives.PdfStream> imageSamples,
+        List<Excise.Objects.Primitives.PdfStream> imageSamples,
         System.Threading.CancellationToken token,
         System.Threading.CancellationToken documentToken,
         bool renderRestAfter,

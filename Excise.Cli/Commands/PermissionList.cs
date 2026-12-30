@@ -1,5 +1,4 @@
 using System.Globalization;
-using Excise.Core.Encryption;
 
 namespace Excise.Cli.Commands;
 

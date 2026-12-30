@@ -1,5 +1,5 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -93,7 +93,7 @@ internal static class AnnotationAppearanceExecution
                 ? document.Resolve(value) as PdfArray
                 : null;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return null;
         }
@@ -113,7 +113,7 @@ internal static class AnnotationAppearanceExecution
         {
             return document.Resolve(array[index]).TryGetNumber(out value);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return false;
         }

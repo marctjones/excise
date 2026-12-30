@@ -1,9 +1,10 @@
 using System.Globalization;
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Authoring;
+namespace Excise.Authoring;
 
 /// <summary>
 /// Adds the document-level structures a PDF/A file requires: an XMP metadata

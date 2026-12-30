@@ -1,9 +1,9 @@
-using Excise.Core.Content;
+using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// Removes content in optional-content layers that are off, including inside visible form XObjects (#1586, #1866).
@@ -170,7 +170,7 @@ internal static class HiddenOptionalContentRemover
                 parsed = new ContentStreamParser(form.DecodedData, null) { TrackSourceSpans = true }.Parse();
                 (kept, count) =
                     FilterHiddenSpans(document, parsed.Operators, properties, nested, walk.HiddenGroups, walk.Dropped);
-                form.DecodedData = new Excise.Core.Content.ContentStreamWriter()
+                form.DecodedData = new Excise.Content.ContentStreamWriter()
                     .Write(new ContentStream(kept)
                     {
                         SourceBytes = parsed.SourceBytes,

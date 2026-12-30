@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 
 namespace Excise.App.Services;
 
@@ -85,7 +85,7 @@ internal class RedactionService
         foreach (var report in batch.Marks)
             foreach (var carrier in report.Carriers)
             {
-                if (carrier.Carrier.StartsWith(Excise.Core.Xfa.PdfXfaLayout.GeneratedFieldsFlattenedRow, StringComparison.Ordinal))
+                if (carrier.Carrier.StartsWith(Excise.Xfa.PdfXfaLayout.GeneratedFieldsFlattenedRow, StringComparison.Ordinal))
                     _logger.LogInformation("XFA: {Row}", carrier.Carrier);
             }
 

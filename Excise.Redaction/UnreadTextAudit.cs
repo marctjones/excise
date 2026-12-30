@@ -2,14 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Fonts;
-using Excise.Core.Graphics;
-using Excise.Core.Parsing;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Fonts;
+using Excise.HiddenContent;
+using Excise.Objects;
+using Excise.Objects.Parsing;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>
 /// What redaction could not read in a damaged file, reported so the result is not
@@ -195,7 +196,7 @@ internal static class UnreadTextAudit
             holdsStreams = true;
             while (length > 0 && tail[start] is (byte)'\r' or (byte)'\n') { start++; length--; }
             from = start + length + (start + length < tail.Length ? "endstream"u8.Length : 0);
-            var inner = Filters.FlateFilterDecoder.DecodeUntilDamage(tail[start..(start + length)], MaxInnerBytes);
+            var inner = Excise.Objects.Filters.FlateFilterDecoder.DecodeUntilDamage(tail[start..(start + length)], MaxInnerBytes);
             held = search.FoundIn(ShownStrings(inner));
         }
         if (!held && !holdsStreams) return null;

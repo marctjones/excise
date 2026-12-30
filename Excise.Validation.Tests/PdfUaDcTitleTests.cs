@@ -1,8 +1,7 @@
 using AwesomeAssertions;
-using Excise.Core.Validation;
 using Xunit;
 
-namespace Excise.Core.Tests.Validation;
+namespace Excise.Validation.Tests;
 
 /// <summary>
 /// PDF/UA's document-title rule reads a VALUE, not a property name (#1532).

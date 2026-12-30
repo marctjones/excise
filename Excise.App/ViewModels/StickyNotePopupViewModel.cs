@@ -1,5 +1,4 @@
-using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using ReactiveUI;
 using System;
 using System.Reactive;
@@ -167,13 +166,13 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
     /// unambiguously strong-RTL or strong-LTR, skipping neutrals (whitespace,
     /// digits, punctuation) — not "contains any RTL character", which would
     /// flip an otherwise-English note over one stray Hebrew word. Reuses
-    /// <see cref="Excise.Core.Text.BidiReorderer.FirstStrongLetterIsRtl"/> (internal,
+    /// <see cref="Excise.Content.Text.BidiReorderer.FirstStrongLetterIsRtl"/> (internal,
     /// reachable here via InternalsVisibleTo) rather than a second definition
     /// of which scripts are RTL.
     /// </summary>
     private void UpdateTextDirection()
     {
-        IsRightToLeft = Excise.Core.Text.BidiReorderer.FirstStrongLetterIsRtl(_text);
+        IsRightToLeft = Excise.Content.Text.BidiReorderer.FirstStrongLetterIsRtl(_text);
     }
 
     /// <summary>

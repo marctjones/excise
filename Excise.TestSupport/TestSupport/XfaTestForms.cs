@@ -1,7 +1,7 @@
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 
 namespace Excise.TestSupport;
 

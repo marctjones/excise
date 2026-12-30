@@ -1,4 +1,6 @@
-namespace Excise.Core.Interchange;
+using Excise.Objects.Localization;
+
+namespace Excise.Interchange;
 
 /// <summary>What an import of comments could not do, counted, and told to the user in sentences.</summary>
 internal sealed class CommentImportProblems

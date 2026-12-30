@@ -1,5 +1,5 @@
-using Excise.Core.Content;
-using Excise.Core.Primitives;
+using Excise.Content;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Transparency;
 
 namespace Excise.Rendering;

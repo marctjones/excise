@@ -2,7 +2,7 @@ using System;
 using System.Reactive;
 using System.Threading.Tasks;
 using Excise.App.Services;
-using Excise.Core;
+using Excise.Objects;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

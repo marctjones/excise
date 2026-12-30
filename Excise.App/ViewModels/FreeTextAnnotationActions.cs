@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
-using Excise.Core.Primitives;
+using Excise.Core.Graphics;
+using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using ReactiveUI;
 
 
@@ -184,7 +185,7 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
                 () => _support.Workflow.ReplayRect(result.Request));
             return true;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _support.Logger.LogError(ex, "Error writing the open text box before save");
             return false;

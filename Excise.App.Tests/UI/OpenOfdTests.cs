@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
+using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Formats.Tests.Ofd;
 using Xunit;

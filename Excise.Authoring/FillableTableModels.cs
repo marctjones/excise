@@ -1,4 +1,4 @@
-namespace Excise.Core.Authoring;
+namespace Excise.Authoring;
 
 /// <summary>
 /// The kind of interactive widget a <see cref="FillableTableCell"/> renders as

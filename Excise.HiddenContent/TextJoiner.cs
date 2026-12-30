@@ -1,8 +1,8 @@
 using System.Text;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Content.Text;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.HiddenContent;
 
 /// <summary>Puts glyphs back together as text: a space for a gap, a line break for a new line.</summary>
 internal sealed class TextJoiner

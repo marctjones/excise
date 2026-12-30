@@ -42,7 +42,7 @@ internal static partial class DownloadedFileMark
                 File.WriteAllText(path + WindowsStream, "[ZoneTransfer]\r\nZoneId=3\r\n");
             }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Could not mark {Path} as downloaded", path);
         }

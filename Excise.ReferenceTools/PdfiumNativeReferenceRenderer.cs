@@ -246,7 +246,7 @@ internal static class PdfiumNativeReferenceRenderer
             return new ReferenceRenderResult(null, "HOST_MISSING", UnavailableReason, sw.ElapsedMilliseconds);
         }
 
-        var png = Path.Combine(Excise.Core.IO.PrivateTemp.Root, $"excise-pdfium-{Guid.NewGuid():N}.png");
+        var png = Path.Combine(Excise.Objects.IO.PrivateTemp.Root, $"excise-pdfium-{Guid.NewGuid():N}.png");
         try
         {
             var args = new List<string>

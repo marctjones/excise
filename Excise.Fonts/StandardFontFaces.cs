@@ -1,6 +1,6 @@
-using static Excise.Core.Fonts.StandardFontNames;
+using static Excise.Fonts.StandardFontNames;
 
-namespace Excise.Core.Fonts;
+namespace Excise.Fonts;
 
 /// <summary>The names of the standard-14 faces.</summary>
 internal static class StandardFontFaces

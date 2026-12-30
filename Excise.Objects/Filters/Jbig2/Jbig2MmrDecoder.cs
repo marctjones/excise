@@ -1,8 +1,8 @@
 using System;
-using Excise.Core.Filters.Ccitt;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters.Ccitt;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.Filters.Jbig2;
+namespace Excise.Objects.Filters.Jbig2;
 
 [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 internal static class Jbig2MmrDecoder

@@ -1,13 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
 using Excise.Core.Document;
-using Excise.Core.Operations;
-using Excise.Core.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests.Text.Segmentation;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #2256: a string in a content stream that no operator draws kept the term in
@@ -82,7 +79,7 @@ public class UnexecutedOperandCarrierTests
     public void AStringNoOperatorDraws_LeavesTheFile_AndNothingDrawnChanges(string content)
     {
         foreach (var profile in new[] { RedactionProfile.Standard, RedactionProfile.Maximum })
-            AssertScrubbed(Excise.Core.Tests.Content.ContentStreamFixture.Build(content), profile, compareDrawn: true);
+            AssertScrubbed(Excise.TestSupport.Content.ContentStreamFixture.Build(content), profile, compareDrawn: true);
     }
 
     [Theory]
@@ -90,14 +87,14 @@ public class UnexecutedOperandCarrierTests
     public void AStringNoOperatorDraws_InAStreamMuPdfRejects_LeavesTheFile(string content)
     {
         foreach (var profile in new[] { RedactionProfile.Standard, RedactionProfile.Maximum })
-            AssertScrubbed(Excise.Core.Tests.Content.ContentStreamFixture.Build(content), profile, compareDrawn: false);
+            AssertScrubbed(Excise.TestSupport.Content.ContentStreamFixture.Build(content), profile, compareDrawn: false);
     }
 
     [Fact]
     public void AStringNoOperatorDraws_InAFormXObject_LeavesTheFile()
     {
         const string form = "(SECRET file) 1 0 0 1 0 0 cm 0 0 m";
-        var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "q /Fm0 Do Q",
+        var pdf = Excise.TestSupport.Content.ContentStreamFixture.Build(Shown + "q /Fm0 Do Q",
             extraObjects: $"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length {form.Length} >>\n"
                 + $"stream\n{form}\nendstream\nendobj\n",
             extraResources: "/XObject << /Fm0 6 0 R >>");
@@ -107,7 +104,7 @@ public class UnexecutedOperandCarrierTests
     [Fact]
     public void AnOperatorNoReaderImplements_IsKept_WithTheTermMaskedFromItsOperands()
     {
-        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "BX (SECRET file) xyz EX 0 0 m"));
+        using var document = PdfDocument.Open(Excise.TestSupport.Content.ContentStreamFixture.Build(Shown + "BX (SECRET file) xyz EX 0 0 m"));
         document.RedactText(Term, RedactionOptions.Default);
         var saved = document.SaveToBytes();
 
@@ -124,7 +121,7 @@ public class UnexecutedOperandCarrierTests
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         // §14.6.2: BDC takes the last two operands, so the property list is the
         // SECOND dictionary. MuPDF reads its /ActualText as the span's text.
-        var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(
+        var pdf = Excise.TestSupport.Content.ContentStreamFixture.Build(
             "<</K (SECRET key)>> /Span <</ActualText (SECRET file)>> BDC " + Shown + "EMC");
         var input = MutoolTextOracle.ExtractAllPages(pdf);
 
@@ -144,7 +141,7 @@ public class UnexecutedOperandCarrierTests
     public void ACommentInAFormXObject_LeavesTheFile()
     {
         const string form = "% SECRET file\n0 0 m";
-        var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "q /Fm0 Do Q",
+        var pdf = Excise.TestSupport.Content.ContentStreamFixture.Build(Shown + "q /Fm0 Do Q",
             extraObjects: $"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length {form.Length} >>\n"
                 + $"stream\n{form}\nendstream\nendobj\n",
             extraResources: "/XObject << /Fm0 6 0 R >>");
@@ -154,7 +151,7 @@ public class UnexecutedOperandCarrierTests
     [Fact]
     public void ReportOnly_KeepsACommentAndSaysItHoldsTheTerm()
     {
-        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "% SECRET file\n0 0 m"));
+        using var document = PdfDocument.Open(Excise.TestSupport.Content.ContentStreamFixture.Build(Shown + "% SECRET file\n0 0 m"));
         var report = document.RedactText(Term, RedactionOptions.Default with
         {
             CarrierPolicy = CarrierScrubPolicy.Default.With(RedactionCarriers.UnexecutedOperands, CarrierScrubMode.ReportOnly),
@@ -173,7 +170,7 @@ public class UnexecutedOperandCarrierTests
     [InlineData(Shown + "<SECRET> 1 0 0 1 0 0 cm", Term)]
     public void AValueTheScrubCannotReach_IsReportedNotClean(string content, string term)
     {
-        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(content));
+        using var document = PdfDocument.Open(Excise.TestSupport.Content.ContentStreamFixture.Build(content));
         var report = document.RedactText(term, RedactionOptions.Default);
 
         SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), term).Should().NotBeEmpty("control: the term really stays");
@@ -188,7 +185,7 @@ public class UnexecutedOperandCarrierTests
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         // /SECRET names the page's font: renaming it would leave Tf a dangling
         // resource. Resource names are not this carrier (#2257).
-        var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(
+        var pdf = Excise.TestSupport.Content.ContentStreamFixture.Build(
             "BT /SECRET 12 Tf 72 700 Td (Hello public) Tj ET /x 1 0 0 1 0 0 cm",
             extraFontResources: "/SECRET 5 0 R");
         var before = MutoolStextOracle.Words(pdf, 1, 792);
@@ -212,7 +209,7 @@ public class UnexecutedOperandCarrierTests
     {
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
         // The drawn SECRET is removed as glyphs (and counted); the dead one by this carrier.
-        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(
+        using var document = PdfDocument.Open(Excise.TestSupport.Content.ContentStreamFixture.Build(
             "BT /F1 12 Tf 72 700 Td (SECRET public) Tj ET (SECRET file) 1 0 0 1 0 0 cm"));
         var report = document.RedactText(Term, RedactionOptions.Default);
         var saved = document.SaveToBytes();
@@ -226,7 +223,7 @@ public class UnexecutedOperandCarrierTests
     [Fact]
     public void ReportOnly_KeepsTheStringAndSaysItHoldsTheTerm()
     {
-        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "(SECRET file) 1 0 0 1 0 0 cm"));
+        using var document = PdfDocument.Open(Excise.TestSupport.Content.ContentStreamFixture.Build(Shown + "(SECRET file) 1 0 0 1 0 0 cm"));
         var report = document.RedactText(Term, RedactionOptions.Default with
         {
             CarrierPolicy = CarrierScrubPolicy.Default.With(RedactionCarriers.UnexecutedOperands, CarrierScrubMode.ReportOnly),
@@ -241,7 +238,7 @@ public class UnexecutedOperandCarrierTests
     [Fact]
     public void TheAudit_CountsAStringThatStillHoldsTheTerm()
     {
-        using var document = PdfDocument.Open(Excise.Core.Tests.Content.ContentStreamFixture.Build(Shown + "(SECRET file) 1 0 0 1 0 0 cm"));
+        using var document = PdfDocument.Open(Excise.TestSupport.Content.ContentStreamFixture.Build(Shown + "(SECRET file) 1 0 0 1 0 0 cm"));
         RedactionCarrierAudit.Inspect(document, new[] { Term }).UnexecutedOperandStringCount.Should().Be(1);
         RedactionCarrierAudit.Inspect(document, new[] { "absent" }).UnexecutedOperandStringCount.Should().Be(0);
         RedactionCarrierAudit.Inspect(document).UnexecutedOperandStringCount

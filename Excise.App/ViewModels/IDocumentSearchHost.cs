@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using Excise.App.Services;
-using Excise.Core.Document;
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.ViewModels;

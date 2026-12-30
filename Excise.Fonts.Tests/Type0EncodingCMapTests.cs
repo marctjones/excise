@@ -1,11 +1,9 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// #2260: the one /Encoding resolver the walker and the renderer share.

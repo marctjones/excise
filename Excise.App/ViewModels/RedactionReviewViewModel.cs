@@ -9,8 +9,7 @@ using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Core.Document;
-using Excise.Core.Editing;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 

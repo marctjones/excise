@@ -1,9 +1,9 @@
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Xfa;
+using Excise.HiddenContent;
+using Excise.Objects.Primitives;
+using Excise.Xfa;
 
-namespace Excise.Core.HiddenContent;
+namespace Excise.Redaction.HiddenContent;
 
 /// <summary>
 /// An XFA form says every value and script a second time. A static one works

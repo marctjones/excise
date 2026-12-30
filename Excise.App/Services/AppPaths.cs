@@ -244,7 +244,7 @@ internal static class AppPaths
                 Directory.CreateDirectory(path);
             }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             // Ignore directory creation errors - will fail on file access later
         }

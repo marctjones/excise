@@ -1,8 +1,7 @@
 using Avalonia.Media;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Writing;
+using Excise.Objects.Primitives;
 using Excise.Rendering.Fonts;
 using System;
 using System.Collections.Generic;

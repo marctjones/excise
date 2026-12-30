@@ -1,9 +1,10 @@
 using AwesomeAssertions;
-using Excise.Core.Filters;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters;
+using Excise.Objects.Filters.Ccitt;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Filters;
+namespace Excise.Objects.Tests.Filters;
 
 /// <summary>
 /// The ownership map has to stay true or it is worse than nothing — a stale
@@ -126,7 +127,7 @@ public class CcittCapabilityClassifierTests
     [InlineData(4, "Group3-2D")]
     public void ReportsTheCodingScheme(int k, string expected)
     {
-        var report = Excise.Core.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
+        var report = Excise.Objects.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
             Parms(("K", new PdfInteger(k))));
 
         report.Features.Should().Contain(expected);
@@ -136,7 +137,7 @@ public class CcittCapabilityClassifierTests
     [Fact]
     public void NoDecodeParms_MeansTheDefaults()
     {
-        var report = Excise.Core.Filters.Ccitt.CcittCapabilityClassifier.Analyze(null);
+        var report = Excise.Objects.Filters.Ccitt.CcittCapabilityClassifier.Analyze(null);
 
         report.Features.Should().Contain("Group3-1D", "K defaults to 0");
         report.FullySupported.Should().BeTrue();
@@ -154,7 +155,7 @@ public class CcittCapabilityClassifierTests
     [InlineData("DamagedRowsBeforeError")]
     public void ReportsParametersTheDecoderDoesNotRead(string key)
     {
-        var report = Excise.Core.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
+        var report = Excise.Objects.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
             Parms((key, PdfBoolean.True)));
 
         report.UnsupportedFeatures.Should().Contain(key,
@@ -181,7 +182,7 @@ public class CcittCapabilityClassifierTests
     [Fact]
     public void EndOfBlockTrue_IsTheDefaultAndIsNotUnsupported()
     {
-        var report = Excise.Core.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
+        var report = Excise.Objects.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
             Parms(("EndOfBlock", PdfBoolean.True)));
 
         report.UnsupportedFeatures.Should().NotContain("EndOfBlock",
@@ -201,7 +202,7 @@ public class CcittCapabilityClassifierTests
     [Fact]
     public void EndOfBlockFalse_IsReportedWithTheReasonItMatters()
     {
-        var report = Excise.Core.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
+        var report = Excise.Objects.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
             Parms(("EndOfBlock", PdfBoolean.False)));
 
         report.UnsupportedFeatures.Should().Contain("EndOfBlock",
@@ -221,7 +222,7 @@ public class CcittCapabilityClassifierTests
     [Fact]
     public void EndOfBlockAbsent_IsIndistinguishableFromExplicitTrue()
     {
-        var absent = Excise.Core.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
+        var absent = Excise.Objects.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
             Parms(("K", new PdfInteger(-1))));
 
         absent.UnsupportedFeatures.Should().NotContain("EndOfBlock");
@@ -235,7 +236,7 @@ public class CcittCapabilityClassifierTests
     [Fact]
     public void OrdinaryParameters_AreNotReportedAsUnsupported()
     {
-        var report = Excise.Core.Filters.Ccitt.CcittCapabilityClassifier.Analyze(Parms(
+        var report = Excise.Objects.Filters.Ccitt.CcittCapabilityClassifier.Analyze(Parms(
             ("K", new PdfInteger(-1)),
             ("Columns", new PdfInteger(2550)),
             ("Rows", new PdfInteger(3300)),
@@ -265,7 +266,7 @@ public class CcittCapabilityClassifierTests
     [InlineData(4)]   // Group 3 2-D
     public void EncodedByteAlign_IsReportedUnsupportedForGroup3(int k)
     {
-        var report = Excise.Core.Filters.Ccitt.CcittCapabilityClassifier.Analyze(Parms(
+        var report = Excise.Objects.Filters.Ccitt.CcittCapabilityClassifier.Analyze(Parms(
             ("K", new PdfInteger(k)),
             ("EncodedByteAlign", PdfBoolean.True)));
 
@@ -277,7 +278,7 @@ public class CcittCapabilityClassifierTests
     [Fact]
     public void EncodedByteAlign_IsReportedSupportedForGroup4()
     {
-        var report = Excise.Core.Filters.Ccitt.CcittCapabilityClassifier.Analyze(Parms(
+        var report = Excise.Objects.Filters.Ccitt.CcittCapabilityClassifier.Analyze(Parms(
             ("K", new PdfInteger(-1)),
             ("EncodedByteAlign", PdfBoolean.True)));
 
@@ -289,7 +290,7 @@ public class CcittCapabilityClassifierTests
     [Fact]
     public void ADegenerateColumnCount_IsDiagnosed()
     {
-        var report = Excise.Core.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
+        var report = Excise.Objects.Filters.Ccitt.CcittCapabilityClassifier.Analyze(
             Parms(("Columns", new PdfInteger(0))));
 
         report.Diagnostics.Should().NotBeEmpty("a zero width cannot produce an image");

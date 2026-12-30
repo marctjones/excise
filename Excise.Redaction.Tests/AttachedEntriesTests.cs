@@ -1,12 +1,11 @@
 using System.Text.Json;
 using System.Xml.Linq;
 using AwesomeAssertions;
-using Excise.Core.Redaction;
-using Excise.Core.Text;
+using Excise.Content.Text;
 using Xunit;
-using static Excise.Core.Redaction.AttachedText;
+using static Excise.Redaction.AttachedText;
 
-namespace Excise.Core.Tests.Redaction;
+namespace Excise.Redaction.Tests;
 
 /// <summary>Kept data files lose the whole entry where a cut word could be read back from the rest of it.</summary>
 public class AttachedEntriesTests

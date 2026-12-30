@@ -1,9 +1,8 @@
 using AwesomeAssertions;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Objects.Tests;
 
 public class UnicodeTextSafetyTests
 {

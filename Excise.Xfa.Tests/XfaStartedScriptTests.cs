@@ -1,10 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
-using static Excise.Core.Tests.Xfa.XfaButtonTests;
-using static Excise.Core.Tests.Xfa.XfaJavaScriptTests;
+using static Excise.Xfa.Tests.XfaButtonTests;
+using static Excise.Xfa.Tests.XfaJavaScriptTests;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2633: a script starts another object's script, keeps values of its own on objects, and writes to the form's data.</summary>
 public class XfaStartedScriptTests

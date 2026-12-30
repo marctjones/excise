@@ -64,7 +64,7 @@ internal sealed class FormScriptsNoticeViewModel : ViewModelBase
             Message = message;
             IsOpen = true;
         }
-        catch (System.Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (System.Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Reading the form's scripts failed");
         }

@@ -1,9 +1,9 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Objects.Primitives;
 using Xunit;
 
-namespace Excise.Core.Tests.Content.Operators;
+namespace Excise.Content.Tests.Operators;
 
 /// <summary>
 /// Tests for inline image operators: BI, ID, EI (§8.9.7).
@@ -101,7 +101,7 @@ public class InlineImageTests
         var result = new ContentStreamParser(Encoding.ASCII.GetBytes(content)).Parse();
 
         var bi = result.Operators.Single(op => op.Name == "BI");
-        var dict = (Excise.Core.Primitives.PdfDictionary)bi.Operands[0];
+        var dict = (Excise.Objects.Primitives.PdfDictionary)bi.Operands[0];
         // Storage uses the abbreviated form regardless of source spelling.
         dict.GetDirectInt("W").Should().Be(10);
         dict.GetDirectInt("H").Should().Be(5);
@@ -119,7 +119,7 @@ public class InlineImageTests
         var result = new ContentStreamParser(Encoding.ASCII.GetBytes(content)).Parse();
 
         var bi = result.Operators.Single(op => op.Name == "BI");
-        var dict = (Excise.Core.Primitives.PdfDictionary)bi.Operands[0];
+        var dict = (Excise.Objects.Primitives.PdfDictionary)bi.Operands[0];
         dict.GetDirectInt("W").Should().Be(10);
         dict.GetDirectInt("H").Should().Be(5);
         dict.ContainsKey("Width").Should().BeFalse();
@@ -136,7 +136,7 @@ public class InlineImageTests
         var result = new ContentStreamParser(Encoding.ASCII.GetBytes(content)).Parse();
 
         var bi = result.Operators.Single(op => op.Name == "BI");
-        var dict = (Excise.Core.Primitives.PdfDictionary)bi.Operands[0];
+        var dict = (Excise.Objects.Primitives.PdfDictionary)bi.Operands[0];
         dict.GetDirectInt("W").Should().Be(7);
         dict.GetDirectInt("H").Should().Be(3);
         dict.GetDirectInt("BPC").Should().Be(8);
@@ -171,7 +171,7 @@ public class InlineImageTests
         var result = new ContentStreamParser(Encoding.ASCII.GetBytes(content)).Parse();
 
         var bi = result.Operators.Single(op => op.Name == "BI");
-        var dict = (Excise.Core.Primitives.PdfDictionary)bi.Operands[0];
+        var dict = (Excise.Objects.Primitives.PdfDictionary)bi.Operands[0];
         dict.GetDirectInt("W").Should().Be(1);
         dict.GetDirectInt("H").Should().Be(2);
         dict.GetDirectInt("BPC").Should().Be(8);
@@ -201,7 +201,7 @@ public class InlineImageTests
         var result = new ContentStreamParser(Encoding.ASCII.GetBytes(content)).Parse();
 
         var bi = result.Operators.Single(op => op.Name == "BI");
-        var dict = (Excise.Core.Primitives.PdfDictionary)bi.Operands[0];
+        var dict = (Excise.Objects.Primitives.PdfDictionary)bi.Operands[0];
         var decodeParms = dict.GetDirectDictionaryOrNull("DP");
         decodeParms.Should().NotBeNull("Type3 CCITT image masks store K and Columns in inline /DP dictionaries");
         decodeParms!.GetDirectInt("K").Should().Be(-1);

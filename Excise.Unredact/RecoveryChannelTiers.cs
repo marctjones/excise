@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading;
 using Excise.Core.Document;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>
 /// #1690 — which recovery channels the tool is FOCUSED on, and which are

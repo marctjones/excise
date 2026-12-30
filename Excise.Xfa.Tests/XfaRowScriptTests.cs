@@ -1,10 +1,9 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Xfa;
-using static Excise.Core.Tests.Xfa.XfaButtonTests;
-using static Excise.Core.Tests.Xfa.XfaJavaScriptTests;
+using static Excise.Xfa.Tests.XfaButtonTests;
+using static Excise.Xfa.Tests.XfaJavaScriptTests;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>#2920: a script adds and removes rows. Each is stored in the form's data, and one Undo or a failure takes back all of it.</summary>
 public class XfaRowScriptTests

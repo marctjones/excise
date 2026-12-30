@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
+using Excise.Objects.Primitives;
 using Excise.Rendering;
 using SkiaSharp;
 using Xunit;

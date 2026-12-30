@@ -1,8 +1,7 @@
 using System.IO;
 using AwesomeAssertions;
-using Excise.Core.Tests.Content;
+using Excise.TestSupport.Content;
 using Excise.ReferenceTools;
-using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Tools;

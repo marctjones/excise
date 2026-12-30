@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using Excise.Core.Redaction;
+using Excise.Content.Text.Search;
 
-namespace Excise.Core.Invoices;
+namespace Excise.Interchange.Invoices;
 
 /// <summary>The values that are looked for on the pages.</summary>
 internal enum InvoiceValue { Number, Issued, NetTotal, TaxTotal, GrandTotal, DueTotal, Account }

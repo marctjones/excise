@@ -2,7 +2,7 @@ using System;
 using System.Net;
 using System.Text;
 
-namespace Excise.Core.Redaction.Recovery;
+namespace Excise.Unredact;
 
 /// <summary>The text of a saved web page, for collecting its words. Not a browser: it knows tags, comments and scripts, no styles.</summary>
 internal static class HtmlText

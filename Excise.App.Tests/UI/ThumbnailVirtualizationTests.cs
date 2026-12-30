@@ -8,6 +8,8 @@ using Excise.App.Models;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
+using Excise.App.Controls;
+using Excise.App.Tests.Utilities;
 
 namespace Excise.App.Tests.UI;
 

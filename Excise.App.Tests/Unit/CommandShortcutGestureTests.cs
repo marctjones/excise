@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Avalonia.Input;
 using Excise.App.Services.Input;
-using Excise.Core.Automation;
+using Excise.Commands;
 using Xunit;
 
 namespace Excise.App.Tests.Unit;

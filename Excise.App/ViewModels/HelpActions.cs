@@ -32,50 +32,50 @@ internal sealed class HelpActions
     internal static Models.KeyboardShortcutSheet KeyboardShortcuts(bool mac)
     {
         string K(string chord) => Services.ShortcutNotation.Format(chord, mac);
-        string C(string id) => Services.Input.CommandShortcutPolicy.GetDisplayText(Excise.Core.Automation.PdfCommandRegistry.Get(id), mac)!;
+        string C(string id) => Services.Input.CommandShortcutPolicy.GetDisplayText(Excise.Commands.PdfCommandRegistry.Get(id), mac)!;
         static Models.KeyboardShortcutRow R(string action, string keys) => new(action, keys);
         static Models.KeyboardShortcutGroup G(string title, string? note, params Models.KeyboardShortcutRow[] rows) => new(title, rows, note);
         return new Models.KeyboardShortcutSheet(
         [
             G(Strings.File, null,
-                R(Strings.OpenPDF, C(Excise.Core.Automation.PdfCommandIds.Open)),
-                R(Strings.OpenInNewTab, C(Excise.Core.Automation.PdfCommandIds.OpenInNewTab)),
-                R(Strings.Save, C(Excise.Core.Automation.PdfCommandIds.Save)),
-                R(Strings.SaveAs, C(Excise.Core.Automation.PdfCommandIds.SaveAs)),
-                R(Strings.CloseDocument, C(Excise.Core.Automation.PdfCommandIds.CloseDocument)),
+                R(Strings.OpenPDF, C(Excise.Commands.PdfCommandIds.Open)),
+                R(Strings.OpenInNewTab, C(Excise.Commands.PdfCommandIds.OpenInNewTab)),
+                R(Strings.Save, C(Excise.Commands.PdfCommandIds.Save)),
+                R(Strings.SaveAs, C(Excise.Commands.PdfCommandIds.SaveAs)),
+                R(Strings.CloseDocument, C(Excise.Commands.PdfCommandIds.CloseDocument)),
                 // #2456: Quit on macOS is the application menu's ⌘Q.
                 mac ? R(Strings.Quit, K("Primary+Q"))
-                    : R(OperatingSystem.IsWindows() ? Strings.Exit : Strings.Quit, C(Excise.Core.Automation.PdfCommandIds.Exit))),
+                    : R(OperatingSystem.IsWindows() ? Strings.Exit : Strings.Quit, C(Excise.Commands.PdfCommandIds.Exit))),
             G(Strings.Edit, null,
-                R(Strings.Find, C(Excise.Core.Automation.PdfCommandIds.SearchOpen)),
-                R(Strings.FindNext, C(Excise.Core.Automation.PdfCommandIds.SearchNext)),
-                R(Strings.FindPrevious, C(Excise.Core.Automation.PdfCommandIds.SearchPrevious)),
+                R(Strings.Find, C(Excise.Commands.PdfCommandIds.SearchOpen)),
+                R(Strings.FindNext, C(Excise.Commands.PdfCommandIds.SearchNext)),
+                R(Strings.FindPrevious, C(Excise.Commands.PdfCommandIds.SearchPrevious)),
                 R(Strings.NextPreviousMatchInTheSearch, $"Enter / {K("Shift+Enter")}"),
-                R(Strings.UseSelectionForFind, C(Excise.Core.Automation.PdfCommandIds.SearchUseSelection))),
+                R(Strings.UseSelectionForFind, C(Excise.Commands.PdfCommandIds.SearchUseSelection))),
             G(Strings.View, null,
-                R(Strings.ZoomIn, C(Excise.Core.Automation.PdfCommandIds.ZoomIn)),
-                R(Strings.ZoomOut, C(Excise.Core.Automation.PdfCommandIds.ZoomOut)),
-                R(Strings.ActualSize2, C(Excise.Core.Automation.PdfCommandIds.ZoomActualSize)),
-                R(Strings.FitWidth, C(Excise.Core.Automation.PdfCommandIds.ZoomFitWidth)),
-                R(Strings.FitPage, C(Excise.Core.Automation.PdfCommandIds.ZoomFitPage)),
-                R(Strings.ContinuousScroll, C(Excise.Core.Automation.PdfCommandIds.ToggleContinuousView)),
-                R(Strings.FullScreen, C(Excise.Core.Automation.PdfCommandIds.ToggleFullScreen)),
-                R(Strings.RotateViewLeftRight, $"{C(Excise.Core.Automation.PdfCommandIds.RotateViewLeft)} / {C(Excise.Core.Automation.PdfCommandIds.RotateViewRight)}"),
-                R(Strings.OutlineSidebar, C(Excise.Core.Automation.PdfCommandIds.ToggleOutline)),
-                R(Strings.ThumbnailsSidebar, C(Excise.Core.Automation.PdfCommandIds.ToggleThumbnails))),
+                R(Strings.ZoomIn, C(Excise.Commands.PdfCommandIds.ZoomIn)),
+                R(Strings.ZoomOut, C(Excise.Commands.PdfCommandIds.ZoomOut)),
+                R(Strings.ActualSize2, C(Excise.Commands.PdfCommandIds.ZoomActualSize)),
+                R(Strings.FitWidth, C(Excise.Commands.PdfCommandIds.ZoomFitWidth)),
+                R(Strings.FitPage, C(Excise.Commands.PdfCommandIds.ZoomFitPage)),
+                R(Strings.ContinuousScroll, C(Excise.Commands.PdfCommandIds.ToggleContinuousView)),
+                R(Strings.FullScreen, C(Excise.Commands.PdfCommandIds.ToggleFullScreen)),
+                R(Strings.RotateViewLeftRight, $"{C(Excise.Commands.PdfCommandIds.RotateViewLeft)} / {C(Excise.Commands.PdfCommandIds.RotateViewRight)}"),
+                R(Strings.OutlineSidebar, C(Excise.Commands.PdfCommandIds.ToggleOutline)),
+                R(Strings.ThumbnailsSidebar, C(Excise.Commands.PdfCommandIds.ToggleThumbnails))),
             G(Strings.Navigation, null,
                 R(Strings.NextPage, "PgDn, Space, Down"),
                 R(Strings.PreviousPage, $"PgUp, {K("Shift+Space")}, Up"),
                 R(Strings.FirstLastPage, "Home / End"),
-                R(Strings.GoToPage, C(Excise.Core.Automation.PdfCommandIds.GoToPage)),
-                R(Strings.BookmarkThisPage, C(Excise.Core.Automation.PdfCommandIds.BookmarkPage)),
-                R(Strings.GoBack, C(Excise.Core.Automation.PdfCommandIds.GoBack)),
-                R(Strings.GoForward, C(Excise.Core.Automation.PdfCommandIds.GoForward))),
+                R(Strings.GoToPage, C(Excise.Commands.PdfCommandIds.GoToPage)),
+                R(Strings.BookmarkThisPage, C(Excise.Commands.PdfCommandIds.BookmarkPage)),
+                R(Strings.GoBack, C(Excise.Commands.PdfCommandIds.GoBack)),
+                R(Strings.GoForward, C(Excise.Commands.PdfCommandIds.GoForward))),
             G(Strings.Keyboard, null,
                 R(Strings.NextPreviousAreaToolbarSidebarPage, $"F6 / {K("Shift+F6")}"),
                 R(Strings.MoveAlongAToolbar, "Left / Right")),
             G(Strings.Pages, Strings.PageCommandsActOnTheSelected,
-                R(Strings.RotatePageLeftRightInThe, $"{C(Excise.Core.Automation.PdfCommandIds.RotateLeft)} / {C(Excise.Core.Automation.PdfCommandIds.RotateRight)}"),
+                R(Strings.RotatePageLeftRightInThe, $"{C(Excise.Commands.PdfCommandIds.RotateLeft)} / {C(Excise.Commands.PdfCommandIds.RotateRight)}"),
                 R(Strings.AddAThumbnailToThePage, K("Primary+Click")),
                 R(Strings.ExtendThePageSelection, K("Shift+Click")),
                 R(Strings.RemoveSelectedPagesInThumbnails, "Delete"),
@@ -86,8 +86,8 @@ internal sealed class HelpActions
                 R(Strings.NextPreviousDocumentTab, $"{K("Ctrl+Tab")} / {K("Ctrl+Shift+Tab")}"),
                 R(Strings.NextPreviousDocumentTab, $"{K("Ctrl+PgDn")} / {K("Ctrl+PgUp")}")),
             G(Strings.Help, null,
-                R(Strings.ExciseHelp, C(Excise.Core.Automation.PdfCommandIds.Documentation)),
-                R(Strings.KeyboardShortcuts, C(Excise.Core.Automation.PdfCommandIds.KeyboardShortcuts))),
+                R(Strings.ExciseHelp, C(Excise.Commands.PdfCommandIds.Documentation)),
+                R(Strings.KeyboardShortcuts, C(Excise.Commands.PdfCommandIds.KeyboardShortcuts))),
         ]);
     }
 
@@ -105,6 +105,6 @@ internal sealed class HelpActions
     }
 
     internal static Models.UserGuide Guide(bool mac, string resource = Models.UserGuide.ResourceName) => Models.UserGuide.Load(id =>
-        Services.Input.CommandShortcutPolicy.GetDisplayText(Excise.Core.Automation.PdfCommandRegistry.Get(id), mac)
+        Services.Input.CommandShortcutPolicy.GetDisplayText(Excise.Commands.PdfCommandRegistry.Get(id), mac)
         ?? throw new InvalidOperationException($"The guide names a shortcut {id} does not have."), resource);
 }

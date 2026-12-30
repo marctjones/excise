@@ -1,10 +1,11 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
-using Excise.Core.Filters;
-using Excise.Core.Primitives;
 using Excise.Core.Tests.Parsing;
+using Excise.Objects.ColorSpaces;
+using Excise.Objects.Filters;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 
 namespace Excise.Core.Tests.Security;
 
@@ -51,7 +52,7 @@ public class HangingFileTests
         using var document = PdfDocument.Open(HangingFileFixtures.ObjectStreamsInsideEachOther());
 
         document.GetPage(1).Text.Should().Contain(HangingFileFixtures.PageText);
-        document.GetObject(12).Should().Be(Excise.Core.Primitives.PdfNull.Instance);
+        document.GetObject(12).Should().Be(Excise.Objects.Primitives.PdfNull.Instance);
         document.GetPage(1).GetLinks().Should().ContainSingle().Which.Uri.Should().Be("https://example.com/");
         document.DescribeUnreadableObjects().Should().StartWith("One part of this file is damaged");
         document.SaveToBytes().Should().NotBeEmpty();

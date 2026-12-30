@@ -1,4 +1,5 @@
 using System.CommandLine;
+using Excise.Redaction;
 
 namespace Excise.Cli.Commands;
 
@@ -15,11 +16,11 @@ internal static class RedactCommandValidation
         bool CloseWidth,
         bool DrawBox,
         (double R, double G, double B)? BoxColor,
-        Excise.Core.Redaction.CarrierScrubPolicy? CarrierPolicy,
+        Excise.Redaction.CarrierScrubPolicy? CarrierPolicy,
         bool OvershootBox,
         bool FixedMarker,
         bool KeepAttachments,
-        Excise.Core.Redaction.RedactionProfile Profile,
+        Excise.Redaction.RedactionProfile Profile,
         bool QuantizeGap,
         bool PreserveLayout);
 
@@ -90,24 +91,24 @@ internal static class RedactCommandValidation
         var keepAttachments = parseResult.GetValue(options.KeepAttachments);
         var profileName = parseResult.GetValue(options.Profile) ?? "standard";
         var profile = profileName == "maximum"
-            ? Excise.Core.Redaction.RedactionProfile.Maximum
-            : Excise.Core.Redaction.RedactionProfile.Standard;
+            ? Excise.Redaction.RedactionProfile.Maximum
+            : Excise.Redaction.RedactionProfile.Standard;
 
         var carrierPolicySpecs = parseResult.GetValue(options.CarrierPolicy) ?? Array.Empty<string>();
         if (!RedactCommand.TryParseCarrierPolicy(
                 carrierPolicySpecs, out var parsedCarrierPolicy, out var policyError,
-                Excise.Core.Redaction.RedactionOptions.ForProfile(profile).CarrierPolicy))
+                Excise.Redaction.RedactionOptions.ForProfile(profile).CarrierPolicy))
         {
             Console.Error.WriteLine($"Invalid --carrier-policy: {policyError}");
             return false;
         }
-        var removals = Excise.Core.Redaction.RedactionOptions.ForProfile(profile) with { KeepAttachments = keepAttachments };
+        var removals = Excise.Redaction.RedactionOptions.ForProfile(profile) with { KeepAttachments = keepAttachments };
         if (RedactCommand.ReportOnlyWithoutEffect(carrierPolicySpecs, removals) is { } noEffect)
         {
             Console.Error.WriteLine($"Invalid --carrier-policy: {noEffect}.");
             return false;
         }
-        Excise.Core.Redaction.CarrierScrubPolicy? carrierPolicy =
+        Excise.Redaction.CarrierScrubPolicy? carrierPolicy =
             carrierPolicySpecs.Any(spec => !string.IsNullOrWhiteSpace(spec)) ? parsedCarrierPolicy : null;
 
         (double R, double G, double B)? boxColor = null;

@@ -1,7 +1,7 @@
-using Excise.Core.Filters.Jpx;
-using Excise.Core.Primitives;
+using Excise.Objects.Filters.Jpx;
+using Excise.Objects.Primitives;
 
-namespace Excise.Core.ColorSpaces;
+namespace Excise.Objects.ColorSpaces;
 
 /// <summary>
 /// How a JPXDecode image's samples are read as colour when the image dictionary has

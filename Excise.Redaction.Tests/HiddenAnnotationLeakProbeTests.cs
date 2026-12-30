@@ -1,11 +1,11 @@
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.Core.Tests;
+namespace Excise.Redaction.Tests;
 
 /// <summary>
 /// #1799 — a /Hidden or /NoView-flagged annotation's /Contents survives

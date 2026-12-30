@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Content;
+using Excise.Content;
+using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Xunit;
 
@@ -168,7 +169,7 @@ public class OperatorParseRecognitionTests
         if (at.Count != 1) return $"{at.Count} BI operators, want 1";
         var (bi, index) = at[0];
         if (bi.Category == OperatorCategory.Unknown) return "BI has Category=Unknown";
-        if (bi.Operands.Count < 1 || bi.Operands[0] is not Excise.Core.Primitives.PdfDictionary dict)
+        if (bi.Operands.Count < 1 || bi.Operands[0] is not Excise.Objects.Primitives.PdfDictionary dict)
             return "BI exposes no image dictionary";
         if (dict.GetDirectInt("W", -1) != 4) return $"/W is {dict.GetDirectInt("W", -1)}, want 4";
         var data = bi.InlineImageData is null ? "<null>" : Encoding.ASCII.GetString(bi.InlineImageData);

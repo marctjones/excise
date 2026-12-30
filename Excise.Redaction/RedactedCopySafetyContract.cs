@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using Excise.Core.Document;
+using Excise.Objects.Localization;
 
-namespace Excise.Core.Redaction;
+namespace Excise.Redaction;
 
 /// <summary>The outcome of one redacted-copy verification channel.</summary>
 public enum RedactedContentVerificationStatus

@@ -4,8 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reactive;
 using Excise.App.Models;
-using Excise.Core.Document;
-using Excise.Core.Editing;
+using Excise.Authoring.Editing;
 using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 

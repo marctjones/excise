@@ -6,10 +6,11 @@ using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

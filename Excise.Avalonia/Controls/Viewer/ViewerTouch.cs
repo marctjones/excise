@@ -176,7 +176,7 @@ internal sealed class ViewerTouch
             if (!_viewer.IsOverText(page, x, y, cachedLettersOnly: false) || !_viewer.ContinuousPart.SelectWordAt(page, x, y))
                 return false;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
             return false; // a page whose text cannot be read has none to select
         }

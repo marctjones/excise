@@ -1,9 +1,8 @@
 using System.Reflection;
 using AwesomeAssertions;
-using Excise.Core.Fonts;
 using Xunit;
 
-namespace Excise.Core.Tests.Fonts;
+namespace Excise.Fonts.Tests;
 
 /// <summary>
 /// The CFF standard strings table (Adobe CFF spec, Appendix A) held <b>244</b>

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Resources;
 
-namespace Excise.Core.Localization;
+namespace Excise.Objects.Localization;
 
 /// <summary>
 /// Puts values into the texts that a person reads: those of this library and of the ones above it. The language

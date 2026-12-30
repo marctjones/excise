@@ -1,9 +1,10 @@
 using System.Text;
 using AwesomeAssertions;
-using Excise.Core.Authoring;
+using Excise.Authoring;
+using Excise.Content;
+using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Redaction;
+using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;
 
@@ -147,7 +148,7 @@ public class StructElementMcidTextMapTests
     /// </summary>
     private static string ResolveStructElementTextFromLetters(PdfDocument doc, PdfStructElement element)
     {
-        var lettersByPage = new Dictionary<int, IReadOnlyList<Excise.Core.Graphics.Letter>>();
+        var lettersByPage = new Dictionary<int, IReadOnlyList<Excise.Content.Text.Letter>>();
         var sb = new StringBuilder();
         foreach (var reference in element.MarkedContent)
         {
@@ -155,7 +156,7 @@ public class StructElementMcidTextMapTests
                 continue;
             if (!lettersByPage.TryGetValue(page, out var letters))
                 lettersByPage[page] = letters = doc.GetPage(page).Letters;
-            foreach (var letter in Excise.Core.Text.ActualTextReading.Read(letters))
+            foreach (var letter in Excise.Content.Text.ActualTextReading.Read(letters))
             {
                 if (letter.MarkedContentId == reference.Mcid)
                     sb.Append(letter.Value);

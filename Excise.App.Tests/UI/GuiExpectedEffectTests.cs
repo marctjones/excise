@@ -15,6 +15,8 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using SkiaSharp;
 using Xunit;
+using Excise.Core.Document;
+using Excise.TestSupport;
 
 namespace Excise.App.Tests.UI;
 

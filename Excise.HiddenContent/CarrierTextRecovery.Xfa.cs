@@ -1,9 +1,9 @@
 using System.Xml.Linq;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
+using Excise.Xfa;
 
-namespace Excise.Core.Redaction;
+namespace Excise.HiddenContent;
 
 public static partial class CarrierTextRecovery
 {

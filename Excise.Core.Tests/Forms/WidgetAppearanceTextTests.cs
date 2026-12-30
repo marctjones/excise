@@ -1,16 +1,16 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
-using Excise.Core.Primitives;
-using Excise.Core.Text;
-using Excise.Core.Redaction;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Excise.Xfa;
 using Xunit;
 using F = Excise.TestSupport.WidgetDisplayTextFixtures;
 
-namespace Excise.Core.Tests.Text;
+namespace Excise.Core.Tests.Forms;
 
 /// <summary>
 /// #2039: a widget's text is what its appearance DRAWS, read through the one content-stream walk at

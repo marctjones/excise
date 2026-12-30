@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Excise.Core.Document;
-using Excise.Core.Redaction;
-using Excise.ReferenceTools;
+using Excise.HiddenContent;
+using Excise.Redaction;
 using Excise.TestSupport;
+using Excise.ReferenceTools;
 
 namespace Excise.Rendering.Tests.Differential.Leaks;
 

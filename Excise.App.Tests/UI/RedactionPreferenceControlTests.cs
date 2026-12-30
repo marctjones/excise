@@ -11,7 +11,8 @@ using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
-using Excise.Core.Redaction;
+using Excise.App.Models;
+using Excise.Redaction;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

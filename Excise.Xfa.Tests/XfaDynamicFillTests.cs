@@ -1,11 +1,10 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Primitives;
-using Excise.Core.Redaction;
-using Excise.Core.Xfa;
+using Excise.Objects.Primitives;
+using Excise.Redaction;
 using Excise.TestSupport;
 
-namespace Excise.Core.Tests.Xfa;
+namespace Excise.Xfa.Tests;
 
 /// <summary>
 /// #2029 (XFA Phase 3 S2): <see cref="PdfField.SetValue(string?)"/> on a field excise generated for a
