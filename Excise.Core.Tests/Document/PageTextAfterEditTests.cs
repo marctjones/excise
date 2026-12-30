@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;
@@ -92,6 +93,7 @@ public class PageTextAfterEditTests
 
         using var stream = new MemoryStream();
         document.Save(stream);
+        SavedPdfLeakScanner.FindTerm(stream.ToArray(), "Zebra").Should().BeEmpty();
         using var saved = PdfDocument.Open(stream.ToArray());
         LettersOf(saved.GetPage(1)).Should().NotContain("Zebra");
         saved.GetAcroForm()?.FindField("Name")?.Value.Should().NotBe("Zebra");
