@@ -8,6 +8,8 @@ The publishable libraries — **`Excise.Core`** and the ten libraries on it (`Ex
 - **MINOR** — backward-compatible additions (new types/members/overloads).
 - **PATCH** — backward-compatible fixes with no public-API change.
 
+One exception: splitting `Excise.Core` into libraries, which began in 3.54.0, stays in 3.x. A type that moves to another library keeps its name and namespace, but a program that uses it has to refer to the new package and be compiled again. The changelog names the packages of each release that does this.
+
 What counts as the supported public contract:
 
 - Public types and members of these libraries are the contract. Up to 3.53.0 the ten were part of the `Excise.Core` package: their types keep their names and namespaces, but a program that uses them has to refer to the new package. Anything marked `internal` (or excluded from the public surface) may change in any release.
