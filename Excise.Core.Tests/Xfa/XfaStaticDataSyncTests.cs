@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Encryption;
+using Excise.Core.Xfa;
 using Excise.TestSupport;
 using Xunit;
 using F = Excise.TestSupport.XfaStaticFillFixtures;

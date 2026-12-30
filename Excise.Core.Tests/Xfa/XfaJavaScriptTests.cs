@@ -221,6 +221,6 @@ public class XfaJavaScriptTests
         Stored(document, "A").Should().Be("x");
         Stored(document, "B").Should().BeEmpty();
         document.XfaFillSession!.TakeNewScriptProblems().Should().ContainSingle().Which.Should().Contain("exit on 'A'");
-        document.XfaFillSession.LastChange.Should().BeNull();
+        document.XfaFillSession!.LastChange.Should().BeNull();
     }
 }

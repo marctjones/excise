@@ -53,7 +53,7 @@ public class XfaFormWorkTests
             worked.GetAcroForm()!.FindField(Path(name))!.Value.Should().Be(direct.GetAcroForm()!.FindField(Path(name))!.Value);
         }
         worked.XfaFillSession!.TakeNewMessages().Should().Equal("Hi");
-        worked.XfaFillSession.LastChange.Should().BeSameAs(change);
+        worked.XfaFillSession!.LastChange.Should().BeSameAs(change);
 
         Do(XfaFormWork.Restore(worked, change!.Before));
         (Value(worked, "A"), Value(worked, "B"), Value(worked, "C")).Should().Be(("", "old", "old?"));
@@ -215,11 +215,11 @@ public class XfaFormWorkTests
         work.ScriptsEnded.Should().Contain("stopped");
         (Stored(document, "A"), Stored(document, "B"), Value(document, "Copy")).Should().Be(("two", "", "copy of one"));
         document.XfaFillSession!.Find(Path("C"))!.Presence.Should().Be("hidden");
-        document.XfaFillSession.TakeNewScriptProblems().Should().ContainSingle().Which.Should().Contain("out of date");
+        document.XfaFillSession!.TakeNewScriptProblems().Should().ContainSingle().Which.Should().Contain("out of date");
 
         Do(XfaFormWork.Fill(document, Path("A"), "three"));
         (Stored(document, "B"), Value(document, "Copy")).Should().Be(("from a script", "copy of three"));
-        document.XfaFillSession.CalculationProblems.Should().BeEmpty();
+        document.XfaFillSession!.CalculationProblems.Should().BeEmpty();
     }
 
     [Fact]

@@ -23,7 +23,7 @@ internal static class FormImport
     /// <summary>One field a step, so that a window can stay in use between them (#2896). Only the last step has the result.</summary>
     internal static IEnumerable<FormImportResult?> ApplyInSteps(PdfDocument document, FormsDataFile file)
     {
-        if (document.XfaFillSession != null)
+        if (XfaSupport.Current.IsFilledThroughData(document))
         {
             yield return new([], 0, [Messages.ThisIsADynamicXFAForm]);
             yield break;

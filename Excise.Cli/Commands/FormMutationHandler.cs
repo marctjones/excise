@@ -3,6 +3,7 @@ using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Encryption;
+using Excise.Core.Xfa;
 
 namespace Excise.Cli.Commands;
 

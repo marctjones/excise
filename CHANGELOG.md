@@ -9,6 +9,7 @@ semantic versioning.
 ### Changed
 
 - **Library, breaking: Excise.Core is split by purpose.** Ten new packages hold what was in it: `Excise.Redaction`, `Excise.HiddenContent`, `Excise.Unredact`, `Excise.Safety`, `Excise.Signatures`, `Excise.Interchange` (FDF, XFDF and invoices), `Excise.Validation`, `Excise.Authoring` (making PDFs, Bates numbers), `Excise.Assembly` (merging, splitting, Reduce File Size) and `Excise.Commands`. The types keep their names and namespaces. A program that uses them needs a reference to the new package and has to be compiled again. The app and the command line work as before.
+- **Library: color spaces and dictionary readers take any source of objects.** `PdfColorSpace.Parse` and the `Resolve...` methods for dictionaries take the new interface `IPdfObjectSource`, which `PdfDocument` implements. Code that calls them stays the same but has to be compiled again.
 
 ## [3.53.0] - 2026-12-30
 

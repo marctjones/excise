@@ -8,7 +8,7 @@ namespace Excise.Core.Xfa;
 /// <summary>
 /// What a dynamic XFA form laid out in this session needs for filling (#2029): the layout options (so a
 /// re-layout runs as the first one did), the merged form and its field map. Kept on
-/// <see cref="PdfDocument.XfaFillSession"/> and replaced by every re-layout.
+/// <see cref="XfaDocumentState"/> and replaced by every re-layout.
 /// </summary>
 internal sealed class XfaFillSession
 {
@@ -164,24 +164,6 @@ internal sealed class XfaFillSession
 
 /// <summary>#2690: the form data before and after a fill whose scripts changed more than the field filled, for Undo and Redo.</summary>
 internal sealed record XfaFillChange(XfaDataSnapshot Before, XfaDataSnapshot After);
-
-/// <summary>
-/// #2030: what the form overlay shows about a field excise generated for a dynamic XFA form. A
-/// non-empty <see cref="ReadOnlyReasons"/> means the field takes no value; <see cref="Hints"/> are the
-/// form's declarative validation tests, shown and never enforced. Both hold document text (designer
-/// messages): escape for display.
-/// </summary>
-/// <param name="InputRect">
-/// #2275: where the field's input goes, in content-stream points: the widget box the form draws, without
-/// its caption. The generated widget's <c>/Rect</c> is the whole field (its appearance redraws the
-/// caption too), so an input sized from it covered the caption and, on a row-wide field, the row.
-/// Null when the layout drew no widget box; the caller falls back to the field's rectangle.
-/// </param>
-/// <param name="Label"><see cref="XfaFieldInfo.Label"/>.</param>
-internal sealed record XfaFieldEditInfo(IReadOnlyList<string> ReadOnlyReasons, IReadOnlyList<string> Hints, PdfRectangle? InputRect = null, string? Label = null)
-{
-    public bool Editable => ReadOnlyReasons.Count == 0;
-}
 
 /// <summary>
 /// #2029 (XFA Phase 3 S2): set a value of a dynamic XFA form excise laid out, the way an XFA processor
@@ -731,13 +713,13 @@ internal static class XfaDynamicFill
     /// </summary>
     public static IReadOnlyList<string> ValidationWarnings(PdfDocument document, string fullName, string? value)
     {
-        if (!PdfXfaLayout.HasXfaEntry(document) || document.XfaFillSession?.Find(fullName) is not { Editable: true } info)
+        if (!PdfXfaLayout.HasXfaEntry(document) || document.XfaFillSession is not { } session || session.Find(fullName) is not { Editable: true } info)
             return Array.Empty<string>();
         // #2636: the tests are about the value, not how it was written.
         if (info.Node.Kind == XfaNodeKind.Field && value != null
             && XfaTypedValue.TryRead(info.Node.Element, value, held: false, out var canonical, out _))
             value = canonical;
-        return [.. XfaValidation.Problems(info, value), .. document.XfaFillSession.LastCheckProblems];
+        return [.. XfaValidation.Problems(info, value), .. session.LastCheckProblems];
     }
 
     /// <summary>

@@ -10,7 +10,7 @@ internal readonly record struct NotdefRange(int Low, int High, int Bytes, int Ci
 /// <summary>
 /// Parses Type 0 font Encoding CMaps into character-code to CID mappings and
 /// decodes strings with them (ISO 32000-2 §9.7.6.2–9.7.6.3, Adobe TN #5014).
-/// The one code→CID decoder: <see cref="Content.ContentStreamWalker"/>
+/// The one code→CID decoder: <c>ContentStreamWalker</c>
 /// (extraction and redaction bounds) and the renderer both call
 /// <see cref="DecodeDetailed"/>.
 /// </summary>

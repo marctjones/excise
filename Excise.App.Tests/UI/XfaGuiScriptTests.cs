@@ -11,6 +11,7 @@ using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Core.Encryption;
+using Excise.Core.Xfa;
 using Excise.TestSupport;
 using Xunit;
 

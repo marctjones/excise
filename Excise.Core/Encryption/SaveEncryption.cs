@@ -5,7 +5,7 @@ namespace Excise.Core.Encryption;
 
 /// <summary>
 /// How one save encrypts its file: the key made for it, the <c>/Encrypt</c> dictionary that describes the key,
-/// and which bytes are encrypted with it. <see cref="Writing.PdfDocumentWriter"/> decides where they go.
+/// and which bytes are encrypted with it. <c>PdfDocumentWriter</c> decides where they go.
 /// </summary>
 internal sealed class SaveEncryption
 {

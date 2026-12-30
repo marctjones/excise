@@ -13,6 +13,7 @@ using System.IO;
 using System.Linq;
 using System.Reactive;
 using Excise.Avalonia.Controls;
+using Excise.Core.Xfa;
 using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;

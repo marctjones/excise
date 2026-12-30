@@ -105,7 +105,7 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     /// reference (legal for any element, §7.3.6) when <paramref name="document"/> is given.
     /// <paramref name="fallback"/> when it is no number: one bad element must not cost the page.
     /// </summary>
-    internal double NumberAt(int index, Document.PdfDocument? document, double fallback = 0)
+    internal double NumberAt(int index, IPdfObjectSource? document, double fallback = 0)
     {
         var item = document?.Resolve(_items[index]) ?? _items[index];
         return item.TryGetNumber(out var value) ? value : fallback;

@@ -106,7 +106,7 @@ internal class PdfParser : IDisposable
 
     /// <summary>
     /// Callback used to resolve indirect object references encountered
-    /// while parsing. Set by <see cref="Document.PdfDocument"/> after
+    /// while parsing. Set by <c>PdfDocument</c> after
     /// construction. Required for PDFs that use an indirect /Length on
     /// stream dictionaries (common in PDFs written by LibreOffice, etc.).
     /// </summary>

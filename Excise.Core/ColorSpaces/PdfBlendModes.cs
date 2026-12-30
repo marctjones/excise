@@ -1,6 +1,5 @@
 namespace Excise.Core.ColorSpaces;
 
-using Excise.Core.Document;
 using Excise.Core.Primitives;
 
 /// <summary>
@@ -24,7 +23,7 @@ internal static class PdfBlendModes
     /// recognises, or anything else selects Normal. <c>Compatible</c> is the deprecated
     /// synonym of Normal (Table 134) and is returned as <c>Normal</c>.
     /// </summary>
-    public static string FromObject(PdfObject? bm, PdfDocument? document = null)
+    public static string FromObject(PdfObject? bm, IPdfObjectSource? document = null)
     {
         var value = Resolve(bm, document);
         if (value is PdfName name)
@@ -45,6 +44,6 @@ internal static class PdfBlendModes
     private static string Canonical(string name)
         => name == "Compatible" || !Known.Contains(name) ? "Normal" : name;
 
-    private static PdfObject? Resolve(PdfObject? obj, PdfDocument? document)
+    private static PdfObject? Resolve(PdfObject? obj, IPdfObjectSource? document)
         => obj is PdfReference && document != null ? document.Resolve(obj) : obj;
 }

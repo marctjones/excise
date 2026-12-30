@@ -919,7 +919,7 @@ public class PdfParseException : Exception
 /// unsupported security handler or revision, or a wrong or missing
 /// password (<see cref="PdfPasswordException"/>). Its streams would read as ciphertext, and extraction and
 /// redaction would find nothing yet report success. Callers can set
-/// <see cref="Excise.Core.Document.PdfOpenOptions.AllowEncrypted"/> to inspect such a
+/// <c>PdfOpenOptions.AllowEncrypted</c> to inspect such a
 /// file anyway, accepting the ciphertext.
 /// </summary>
 public class PdfEncryptionNotSupportedException : Exception

@@ -45,20 +45,20 @@ public class PdfFont
     /// </summary>
     public static class StandardFonts
     {
-        public const string Helvetica = "Helvetica";
-        public const string HelveticaBold = "Helvetica-Bold";
-        public const string HelveticaOblique = "Helvetica-Oblique";
-        public const string HelveticaBoldOblique = "Helvetica-BoldOblique";
-        public const string TimesRoman = "Times-Roman";
-        public const string TimesBold = "Times-Bold";
-        public const string TimesItalic = "Times-Italic";
-        public const string TimesBoldItalic = "Times-BoldItalic";
-        public const string Courier = "Courier";
-        public const string CourierBold = "Courier-Bold";
-        public const string CourierOblique = "Courier-Oblique";
-        public const string CourierBoldOblique = "Courier-BoldOblique";
-        public const string Symbol = "Symbol";
-        public const string ZapfDingbats = "ZapfDingbats";
+        public const string Helvetica = Fonts.StandardFontNames.Helvetica;
+        public const string HelveticaBold = Fonts.StandardFontNames.HelveticaBold;
+        public const string HelveticaOblique = Fonts.StandardFontNames.HelveticaOblique;
+        public const string HelveticaBoldOblique = Fonts.StandardFontNames.HelveticaBoldOblique;
+        public const string TimesRoman = Fonts.StandardFontNames.TimesRoman;
+        public const string TimesBold = Fonts.StandardFontNames.TimesBold;
+        public const string TimesItalic = Fonts.StandardFontNames.TimesItalic;
+        public const string TimesBoldItalic = Fonts.StandardFontNames.TimesBoldItalic;
+        public const string Courier = Fonts.StandardFontNames.Courier;
+        public const string CourierBold = Fonts.StandardFontNames.CourierBold;
+        public const string CourierOblique = Fonts.StandardFontNames.CourierOblique;
+        public const string CourierBoldOblique = Fonts.StandardFontNames.CourierBoldOblique;
+        public const string Symbol = Fonts.StandardFontNames.Symbol;
+        public const string ZapfDingbats = Fonts.StandardFontNames.ZapfDingbats;
     }
 
     /// <summary>

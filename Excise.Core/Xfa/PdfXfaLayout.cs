@@ -250,7 +250,7 @@ public static class PdfXfaLayout
     /// </list>
     /// Pages an older version placed differently are laid out again too.
     /// A form whose pages were added, removed or reordered since, or that wrote its values on the page,
-    /// keeps its pages and is not fillable; <see cref="PdfDocument.XfaFillRefusal"/> says why. A file
+    /// keeps its pages and is not fillable; <see cref="XfaDocumentState.FillRefusal"/> says why. A file
     /// another application rewrote without excise's marker is not a laid-out form and lays out afresh.
     /// </summary>
     private static ReopenOutcome Reopen(PdfDocument document, XfaLayoutOptions options, CancellationToken cancellationToken)

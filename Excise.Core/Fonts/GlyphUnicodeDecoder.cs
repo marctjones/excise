@@ -9,8 +9,8 @@ namespace Excise.Core.Fonts;
 /// to Unicode: the ONE cascade both content state machines decode through.
 ///
 /// <para><b>Why it exists (#981).</b> This cascade lived privately in
-/// <see cref="TextExtractor"/> and ran to nine steps.
-/// <see cref="Content.ContentStreamParser"/> had its own, three steps long —
+/// <c>TextExtractor</c> and ran to nine steps.
+/// <c>ContentStreamParser</c> had its own, three steps long —
 /// /ToUnicode stream, registered CID→Unicode, WinAnsi — and a comment claiming
 /// it "mirrors TextExtractor.DecodeCharacter" that was the opposite of the
 /// truth. Redaction matches page LETTERS (TextExtractor) against operator TEXT

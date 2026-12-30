@@ -19,7 +19,7 @@ namespace Excise.Core.Fonts;
 /// text extraction reads cannot come from different tables (#1831). The full AGL
 /// also defines an algorithmic convention for names not in this table
 /// (<c>uniXXXX</c> / <c>uXXXX[XX[XX]]</c>), which is handled separately in
-/// <see cref="TextExtractor"/> before this table is consulted.
+/// <c>TextExtractor</c> before this table is consulted.
 /// </remarks>
 internal static class AdobeGlyphList
 {

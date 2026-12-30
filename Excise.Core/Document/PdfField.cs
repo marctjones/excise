@@ -68,7 +68,7 @@ public sealed class PdfField
     /// #2030: for a field excise generated for a dynamic XFA form, why it is read-only and the form's
     /// validation hints; null for any other field. Read each time: a fill replaces the generated fields.
     /// </summary>
-    internal Excise.Core.Xfa.XfaFieldEditInfo? XfaEditInfo => Excise.Core.Xfa.XfaDynamicFill.Describe(_document, this);
+    internal Excise.Core.Xfa.XfaFieldEditInfo? XfaEditInfo => XfaSupport.Current.Describe(_document, this);
 
     /// <summary>
     /// Who locked this read-only field by signing (#2616), as a sentence; null for any other field. The
@@ -85,7 +85,7 @@ public sealed class PdfField
     /// value through the form's format picture, XFA 3.3 p164); null for any other field. <see cref="Value"/>
     /// stays the canonical value. Read each time: a fill replaces the generated fields.
     /// </summary>
-    internal string? XfaDisplayText => Excise.Core.Xfa.XfaDynamicFill.DisplayText(_document, this);
+    internal string? XfaDisplayText => XfaSupport.Current.DisplayText(_document, this);
 
     /// <summary>What the field's format, keystroke, validate and calculate scripts ask for (#2369).</summary>
     internal Excise.Core.Forms.FormFieldScripts Scripts => Excise.Core.Forms.FormFieldScripts.Read(_document, this);
@@ -457,7 +457,7 @@ public sealed class PdfField
         CalculationProblems = [];
         // #2029: a field excise generated for a dynamic XFA form is filled through the form's data
         // (datasets written, form laid out again); its /V is regenerated, never set alone.
-        if (Excise.Core.Xfa.XfaDynamicFill.TrySetValue(_document, this, value))
+        if (XfaSupport.Current.TrySetValue(_document, this, value))
             return;
 
         RefuseIfReadOnly();
@@ -504,7 +504,7 @@ public sealed class PdfField
     internal void SetHeldValue(string? value)
     {
         CalculationProblems = [];
-        if (Excise.Core.Xfa.XfaDynamicFill.TrySetValue(_document, this, value, held: true))
+        if (XfaSupport.Current.TrySetValue(_document, this, value, held: true))
             return;
         if (FieldType != PdfFieldType.Choice)
         {
@@ -555,7 +555,7 @@ public sealed class PdfField
 
         // #2013: a static XFA form keeps a second copy of each value in its
         // datasets packet. Refuse a value XML cannot carry before /V changes.
-        Excise.Core.Xfa.XfaStaticDataSync.EnsureValueWritable(_document, value, FullName);
+        XfaSupport.Current.EnsureValueWritable(_document, value, FullName);
 
         if (value == null)
         {
@@ -566,7 +566,7 @@ public sealed class PdfField
             else if (FieldType == PdfFieldType.Choice)
                 RawDictionary.Remove("I");
             RefreshAppearances(null);
-            LinkedChanges = Excise.Core.Xfa.XfaStaticDataSync.Apply(_document, this, null);
+            LinkedChanges = XfaSupport.Current.TakeValue(_document, this, null);
             return;
         }
 
@@ -616,7 +616,7 @@ public sealed class PdfField
         // ISO 32000-2 Annex K.2: the XFA field values shall be consistent with
         // the AcroForm /V. Writes the same value into the datasets of a static
         // XFA form; a no-op for any other document (#2013).
-        LinkedChanges = Excise.Core.Xfa.XfaStaticDataSync.Apply(_document, this, value);
+        LinkedChanges = XfaSupport.Current.TakeValue(_document, this, value);
     }
 
     /// <summary>

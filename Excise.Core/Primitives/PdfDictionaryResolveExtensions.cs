@@ -42,7 +42,7 @@ public static class PdfDictionaryResolveExtensions
     /// reference. Null when the key is absent or resolves to something else.
     /// </summary>
     public static PdfDictionary? ResolveDictionary(
-        this PdfDictionary dict, PdfDocument doc, string key)
+        this PdfDictionary dict, IPdfObjectSource doc, string key)
     {
         var entry = dict.GetOptional(key);
         return entry == null ? null : doc.Resolve(entry) as PdfDictionary;
@@ -53,7 +53,7 @@ public static class PdfDictionaryResolveExtensions
     /// Null when the key is absent or resolves to something else.
     /// </summary>
     public static PdfArray? ResolveArray(
-        this PdfDictionary dict, PdfDocument doc, string key)
+        this PdfDictionary dict, IPdfObjectSource doc, string key)
     {
         var entry = dict.GetOptional(key);
         return entry == null ? null : doc.Resolve(entry) as PdfArray;
@@ -65,7 +65,7 @@ public static class PdfDictionaryResolveExtensions
     /// non-resolving read of a stream key is wrong essentially always.
     /// </summary>
     public static PdfStream? ResolveStream(
-        this PdfDictionary dict, PdfDocument doc, string key)
+        this PdfDictionary dict, IPdfObjectSource doc, string key)
     {
         var entry = dict.GetOptional(key);
         return entry == null ? null : doc.Resolve(entry) as PdfStream;
@@ -76,23 +76,23 @@ public static class PdfDictionaryResolveExtensions
     // PdfDictionary's own GetDirect... readers never follow one.
 
     /// <summary>The number at <paramref name="key"/>, or <paramref name="defaultValue"/> when it is absent or something else.</summary>
-    public static double ResolveNumber(this PdfDictionary dict, PdfDocument? doc, string key, double defaultValue) =>
+    public static double ResolveNumber(this PdfDictionary dict, IPdfObjectSource? doc, string key, double defaultValue) =>
         Read(dict, doc, key).TryGetNumber(out var number) ? number : defaultValue;
 
     /// <summary>The number at <paramref name="key"/> without its fraction, or <paramref name="defaultValue"/>.</summary>
-    public static int ResolveInt(this PdfDictionary dict, PdfDocument? doc, string key, int defaultValue) =>
+    public static int ResolveInt(this PdfDictionary dict, IPdfObjectSource? doc, string key, int defaultValue) =>
         Read(dict, doc, key).TryGetNumber(out var number) ? (int)number : defaultValue;
 
     /// <summary>The name at <paramref name="key"/> without its slash; null when it is absent or something else.</summary>
-    public static string? ResolveName(this PdfDictionary dict, PdfDocument? doc, string key) =>
+    public static string? ResolveName(this PdfDictionary dict, IPdfObjectSource? doc, string key) =>
         (Read(dict, doc, key) as PdfName)?.Value;
 
     /// <summary>The string at <paramref name="key"/>; null when it is absent or something else.</summary>
-    public static string? ResolveString(this PdfDictionary dict, PdfDocument? doc, string key) =>
+    public static string? ResolveString(this PdfDictionary dict, IPdfObjectSource? doc, string key) =>
         (Read(dict, doc, key) as PdfString)?.Value;
 
     /// <summary>The boolean at <paramref name="key"/>, or <paramref name="defaultValue"/> when it is absent or something else.</summary>
-    public static bool ResolveBool(this PdfDictionary dict, PdfDocument? doc, string key, bool defaultValue = false) =>
+    public static bool ResolveBool(this PdfDictionary dict, IPdfObjectSource? doc, string key, bool defaultValue = false) =>
         Read(dict, doc, key) is PdfBoolean value ? value.Value : defaultValue;
 
     // The same for code that is handed a way to follow references instead of the document.
@@ -103,7 +103,7 @@ public static class PdfDictionaryResolveExtensions
     internal static string? ResolveName(this PdfDictionary dict, Func<PdfObject, PdfObject?> resolve, string key) =>
         (Read(dict, resolve, key) as PdfName)?.Value;
 
-    private static PdfObject? Read(PdfDictionary dict, PdfDocument? doc, string key) =>
+    private static PdfObject? Read(PdfDictionary dict, IPdfObjectSource? doc, string key) =>
         dict.GetOptional(key) is PdfReference reference && doc != null ? doc.Resolve(reference) : dict.GetOptional(key);
 
     private static PdfObject? Read(PdfDictionary dict, Func<PdfObject, PdfObject?> resolve, string key) =>

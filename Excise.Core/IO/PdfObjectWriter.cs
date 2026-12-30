@@ -27,7 +27,7 @@ internal static class PdfObjectWriter
     /// </summary>
     /// <remarks>
     /// Internal — this hook exists solely for
-    /// <see cref="Excise.Core.Writing.PdfDocumentWriter"/>, currently this
+    /// <c>PdfDocumentWriter</c>, currently this
     /// type's only caller in the codebase, to encrypt strings per-object
     /// when writing an encrypted document (ISO 32000-2 §7.6.2). Kept off
     /// the public surface so it doesn't leak encryption plumbing to
@@ -103,7 +103,7 @@ internal static class PdfObjectWriter
     /// <summary>
     /// Serialize a stream object's dictionary, optionally encrypting string
     /// values found within it (a stream's own data is encrypted separately
-    /// by the caller — see <see cref="Excise.Core.Writing.PdfDocumentWriter"/>).
+    /// by the caller — see <c>PdfDocumentWriter</c>).
     /// </summary>
     internal static void SerializeStreamDictionary(PdfStream stream, StringBuilder sb, Func<byte[], byte[]>? encryptString)
     {

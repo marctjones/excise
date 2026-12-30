@@ -12,7 +12,7 @@ namespace Excise.Core.Document;
 /// PDF/A and attachments have their own owners; this type keeps the public
 /// names callers already use.
 /// </summary>
-public partial class PdfDocument : IDisposable
+public partial class PdfDocument : IPdfObjectSource, IDisposable
 {
     private readonly PdfDocumentObjectStore _objectStore;
     private readonly PdfDocumentMetadata _metadata;
@@ -104,12 +104,8 @@ public partial class PdfDocument : IDisposable
     internal void UpdateEmbeddedFontObject(object fontProgramIdentity, Action update)
         => _authoring.UpdateEmbeddedFontObject(fontProgramIdentity, update);
 
-    // #1626: the static-XFA multi-line field names, memoized against the packet
-    // arrays they were read from (XfaMultilineFieldNames.Read owns the key).
-    internal volatile Xfa.XfaMultilineFieldNames.Memo? XfaMultilineNamesMemo;
-
-    // #2629: the packets last read, so that filling a form does not read its unchanged template again.
-    internal volatile Xfa.XfaPacketsMemo? XfaPacketsMemo;
+    // What the XFA code keeps for this document: its caches, and the form it laid out (XfaDocumentState).
+    internal object? XfaState;
 
     // #2889: the form last read, with what it was read from (PdfDocumentForms.GetAcroForm owns it).
     internal volatile AcroFormMemo? AcroFormMemo;
@@ -142,25 +138,6 @@ public partial class PdfDocument : IDisposable
         PdfDictionary widget,
         [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out AuthoredWidgetAppearance appearance)
         => _authoring.TryGetAuthoredWidgetAppearance(widget, out appearance);
-
-    // #2013: the parsed XFA datasets and merged form of a static XFA form,
-    // kept between PdfField.SetValue calls so filling N fields parses the
-    // template once. Null until the first field value is set.
-    internal Excise.Core.Xfa.XfaStaticDataSync? XfaStaticDataSync { get; set; }
-
-    // #2029: the field map and layout options of a dynamic XFA form this
-    // document laid out, so PdfField.SetValue on a generated field can write
-    // the datasets and lay the form out again. Null otherwise.
-    internal Excise.Core.Xfa.XfaFillSession? XfaFillSession { get; set; }
-
-    // #2629: the fallback font of an XFA form's pages. Null until a layout draws with it.
-    internal Excise.Core.Xfa.XfaFallbackEmbedding? XfaFallbackEmbedding { get; set; }
-
-    /// <summary>
-    /// #2031: why a dynamic XFA form excise laid out and saved could not be made fillable again when it
-    /// was reopened (pages added since, an older layout engine, a layout failure); null otherwise.
-    /// </summary>
-    internal string? XfaFillRefusal { get; set; }
 
     // #2024: what the saves of this document removed of its certification, one
     // line each, for the life of the document. Null until a save path asked for

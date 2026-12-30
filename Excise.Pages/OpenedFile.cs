@@ -4,6 +4,7 @@ using Excise.Core.Encryption;
 using Excise.Core.Parsing;
 using Excise.Core.Signatures;
 using Excise.Core.Writing;
+using Excise.Core.Xfa;
 
 namespace Excise.Pages;
 

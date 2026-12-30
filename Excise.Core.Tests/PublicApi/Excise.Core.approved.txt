@@ -50,7 +50,7 @@ namespace Excise.Core.ColorSpaces
                 "B"})]
         public System.ValueTuple<double, double, double> ToRgb(double[] values) { }
         public static Excise.Core.ColorSpaces.PdfColorSpace FromName(string name) { }
-        public static Excise.Core.ColorSpaces.PdfColorSpace Parse(Excise.Core.Primitives.PdfObject csObj, Excise.Core.Document.PdfDocument doc) { }
+        public static Excise.Core.ColorSpaces.PdfColorSpace Parse(Excise.Core.Primitives.PdfObject csObj, Excise.Core.Primitives.IPdfObjectSource doc) { }
     }
     public enum PdfColorSpaceType
     {
@@ -471,16 +471,16 @@ namespace Excise.Core.Document
     }
     public static class PdfDictionaryResolveExtensions
     {
-        public static Excise.Core.Primitives.PdfArray? ResolveArray(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument doc, string key) { }
-        public static bool ResolveBool(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument? doc, string key, bool defaultValue = false) { }
-        public static Excise.Core.Primitives.PdfDictionary? ResolveDictionary(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument doc, string key) { }
-        public static int ResolveInt(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument? doc, string key, int defaultValue) { }
-        public static string? ResolveName(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument? doc, string key) { }
-        public static double ResolveNumber(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument? doc, string key, double defaultValue) { }
-        public static Excise.Core.Primitives.PdfStream? ResolveStream(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument doc, string key) { }
-        public static string? ResolveString(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument? doc, string key) { }
+        public static Excise.Core.Primitives.PdfArray? ResolveArray(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource doc, string key) { }
+        public static bool ResolveBool(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource? doc, string key, bool defaultValue = false) { }
+        public static Excise.Core.Primitives.PdfDictionary? ResolveDictionary(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource doc, string key) { }
+        public static int ResolveInt(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource? doc, string key, int defaultValue) { }
+        public static string? ResolveName(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource? doc, string key) { }
+        public static double ResolveNumber(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource? doc, string key, double defaultValue) { }
+        public static Excise.Core.Primitives.PdfStream? ResolveStream(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource doc, string key) { }
+        public static string? ResolveString(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Primitives.IPdfObjectSource? doc, string key) { }
     }
-    public class PdfDocument : System.IDisposable
+    public class PdfDocument : Excise.Core.Primitives.IPdfObjectSource, System.IDisposable
     {
         public System.Collections.Generic.IReadOnlyDictionary<string, Excise.Core.Document.PdfAction> AdditionalActions { get; }
         public string? Author { get; }
@@ -1134,6 +1134,11 @@ namespace Excise.Core.Parsing
 }
 namespace Excise.Core.Primitives
 {
+    public interface IPdfObjectSource
+    {
+        Excise.Core.Primitives.PdfDictionary Catalog { get; }
+        Excise.Core.Primitives.PdfObject Resolve(Excise.Core.Primitives.PdfObject obj);
+    }
     public sealed class PdfArray : Excise.Core.Primitives.PdfObject, System.Collections.Generic.ICollection<Excise.Core.Primitives.PdfObject>, System.Collections.Generic.IEnumerable<Excise.Core.Primitives.PdfObject>, System.Collections.Generic.IList<Excise.Core.Primitives.PdfObject>, System.Collections.IEnumerable
     {
         public PdfArray() { }

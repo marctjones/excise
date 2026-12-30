@@ -28,8 +28,8 @@ namespace Excise.Core.Encryption;
 /// <para><b>User vs owner password.</b> Per spec, permissions bind only a
 /// user opening the document with the user password (including the empty
 /// user password); the owner password unlocks everything. Opening with it sets
-/// <see cref="Document.PdfDocument.OpenedWithOwnerPassword"/>, and
-/// <see cref="Document.PdfDocument.EffectivePermissions"/> is then
+/// <c>PdfDocument.OpenedWithOwnerPassword</c>, and
+/// <c>PdfDocument.EffectivePermissions</c> is then
 /// <see cref="AllAllowed"/> (#2779).</para>
 /// <para><b>Explicit overrides.</b> Because the legitimate owner may only
 /// hold the user password (or none, for empty-user-password files), every

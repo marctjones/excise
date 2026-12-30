@@ -156,7 +156,7 @@ internal sealed class PdfStandardSecurityEncryptor
     /// (Algorithm 5) from the given passwords, permission bitmask, and the
     /// document's /ID[0] — unlike R=6, R=4's KDF is anchored to /ID, so the
     /// caller must have already settled on the trailer's /ID before calling
-    /// this (see <see cref="Excise.Core.Writing.PdfDocumentWriter"/>'s
+    /// this (see <c>PdfDocumentWriter</c>'s
     /// ID-before-PrepareEncryption ordering).
     /// </summary>
     /// <param name="userPasswordBytes">User password bytes (PDFDocEncoding-preferred; caller picks the encoding). Empty array for an empty password.</param>

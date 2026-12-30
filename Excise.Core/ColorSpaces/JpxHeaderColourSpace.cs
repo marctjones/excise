@@ -1,5 +1,5 @@
-using Excise.Core.Document;
 using Excise.Core.Filters.Jpx;
+using Excise.Core.Primitives;
 
 namespace Excise.Core.ColorSpaces;
 
@@ -23,7 +23,7 @@ internal sealed record JpxColourInterpretation(PdfColorSpace ColorSpace, double[
 /// </summary>
 internal static class JpxHeaderColourSpace
 {
-    public static JpxColourInterpretation? Resolve(Jp2Header header, PdfDocument? doc)
+    public static JpxColourInterpretation? Resolve(Jp2Header header, IPdfObjectSource? doc)
     {
         foreach (var specification in header.ByPrecedence())
         {
@@ -35,7 +35,7 @@ internal static class JpxHeaderColourSpace
         return null;
     }
 
-    private static JpxColourInterpretation? Interpret(Jp2ColourSpecification specification, int bitsPerComponent, PdfDocument? doc)
+    private static JpxColourInterpretation? Interpret(Jp2ColourSpecification specification, int bitsPerComponent, IPdfObjectSource? doc)
     {
         if (specification.Method is 2 or 3)
         {

@@ -1,4 +1,3 @@
-ColorSpaces -> Document
 ColorSpaces -> Filters
 ColorSpaces -> Primitives
 Content -> ColorSpaces
@@ -42,7 +41,6 @@ Graphics -> Primitives
 IO -> Primitives
 Parsing -> Filters
 Parsing -> Primitives
-Primitives -> Document
 Primitives -> Filters
 Primitives -> IO
 Primitives -> Parsing

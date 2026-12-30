@@ -43,13 +43,13 @@ public class XfaButtonTests
         Problems(document).Should().BeEmpty();
         (Value(document, "A"), Value(document, "B"), Stored(document, "A")).Should().Be(("set", "set!", "set"));
         document.XfaFillSession!.Find(Path("C"))!.Presence.Should().Be("hidden");
-        document.XfaFillSession.TakeNewMessages().Should().Equal("Done");
-        document.XfaFillSession.LastChange.Should().BeSameAs(change);
+        document.XfaFillSession!.TakeNewMessages().Should().Equal("Done");
+        document.XfaFillSession!.LastChange.Should().BeSameAs(change);
 
         var undo = XfaFormWork.Restore(document, change.Before);
         undo.Run(default, TestContext.Current.CancellationToken);
         undo.Apply();
-        (Value(document, "A"), document.XfaFillSession.Find(Path("C"))!.Presence).Should().Be(("old", "visible"));
+        (Value(document, "A"), document.XfaFillSession!.Find(Path("C"))!.Presence).Should().Be(("old", "visible"));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class XfaButtonTests
         var before = document.SaveToBytes().Length;
         Press(document, "Help").Should().NotBeNull();
         document.XfaFillSession!.LastChange.Should().BeNull();
-        document.XfaFillSession.TakeNewMessages().Should().Equal("Fill in A");
+        document.XfaFillSession!.TakeNewMessages().Should().Equal("Fill in A");
         document.SaveToBytes().Length.Should().Be(before);
     }
 

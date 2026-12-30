@@ -42,9 +42,9 @@ public sealed class PdfColorSpace
     private readonly object _intentViewsLock = new();
     private Dictionary<TintColorCacheKey, (double R, double G, double B)>? _tintRgbCache;
     private readonly object _tintRgbCacheLock = new();
-    private static readonly ConditionalWeakTable<PdfDocument, OutputIntentProfileBox> OutputIntentProfiles = new();
-    private static readonly ConditionalWeakTable<PdfDocument, PdfColorSpace> DeviceCmykOutputIntentColorSpaces = new();
-    private static readonly ConditionalWeakTable<PdfDocument, ConditionalWeakTable<PdfStream, IccBasedColorSpaceBox>> IccBasedColorSpaces = new();
+    private static readonly ConditionalWeakTable<IPdfObjectSource, OutputIntentProfileBox> OutputIntentProfiles = new();
+    private static readonly ConditionalWeakTable<IPdfObjectSource, PdfColorSpace> DeviceCmykOutputIntentColorSpaces = new();
+    private static readonly ConditionalWeakTable<IPdfObjectSource, ConditionalWeakTable<PdfStream, IccBasedColorSpaceBox>> IccBasedColorSpaces = new();
 
     private const int MaxTintRgbCacheEntries = 4096;
 
@@ -139,7 +139,7 @@ public sealed class PdfColorSpace
         _ => new PdfColorSpace(PdfColorSpaceType.Unknown, 1)
     };
 
-    internal static PdfColorSpace FromName(string name, PdfDocument doc)
+    internal static PdfColorSpace FromName(string name, IPdfObjectSource doc)
     {
         // The OutputIntent describes the device the document was prepared for, and PDF/A-1b
         // requires one even for RGB documents. Only a CMYK profile can interpret DeviceCMYK
@@ -173,7 +173,7 @@ public sealed class PdfColorSpace
     /// <summary>
     /// Parse a color space from a PdfObject (name or array) using the document.
     /// </summary>
-    public static PdfColorSpace Parse(PdfObject csObj, PdfDocument doc) => Parse(csObj, doc, depth: 0);
+    public static PdfColorSpace Parse(PdfObject csObj, IPdfObjectSource doc) => Parse(csObj, doc, depth: 0);
 
     /// <summary>
     /// #2649: how far a base or alternate space may nest. The specification allows two levels
@@ -181,7 +181,7 @@ public sealed class PdfColorSpace
     /// </summary>
     private const int MaxNesting = 16;
 
-    private static PdfColorSpace Parse(PdfObject csObj, PdfDocument doc, int depth)
+    private static PdfColorSpace Parse(PdfObject csObj, IPdfObjectSource doc, int depth)
     {
         if (depth > MaxNesting)
             return new PdfColorSpace(PdfColorSpaceType.Unknown, 1);
@@ -216,7 +216,7 @@ public sealed class PdfColorSpace
         return DeviceRGB;
     }
 
-    private static PdfColorSpace ParseICCBased(PdfArray arr, PdfDocument doc)
+    private static PdfColorSpace ParseICCBased(PdfArray arr, IPdfObjectSource doc)
     {
         if (arr.Count < 2) return DeviceRGB;
         var iccStream = doc.Resolve(arr[1]) as PdfStream;
@@ -251,13 +251,13 @@ public sealed class PdfColorSpace
         return box.ColorSpace;
     }
 
-    private static IccBasedColorSpaceBox CreateIccBasedColorSpaceBox(PdfStream iccStream, PdfDocument doc)
+    private static IccBasedColorSpaceBox CreateIccBasedColorSpaceBox(PdfStream iccStream, IPdfObjectSource doc)
     {
         var colorSpace = ParseICCBasedStream(iccStream, doc);
         return new IccBasedColorSpaceBox(iccStream.EncodedData, colorSpace);
     }
 
-    private static PdfColorSpace ParseICCBasedStream(PdfStream iccStream, PdfDocument doc)
+    private static PdfColorSpace ParseICCBasedStream(PdfStream iccStream, IPdfObjectSource doc)
     {
         var n = iccStream.ResolveInt(doc, "N", 3);
         var iccProfile = PdfIccProfile.TryParse(iccStream.DecodedDataOrEmpty);
@@ -278,7 +278,7 @@ public sealed class PdfColorSpace
         };
     }
 
-    private static PdfColorSpace ParseIndexed(PdfArray arr, PdfDocument doc, int depth)
+    private static PdfColorSpace ParseIndexed(PdfArray arr, IPdfObjectSource doc, int depth)
     {
         if (arr.Count < 4) return DeviceRGB;
 
@@ -297,7 +297,7 @@ public sealed class PdfColorSpace
         return new PdfColorSpace(PdfColorSpaceType.Indexed, 1, baseCs, lookup);
     }
 
-    private static PdfColorSpace ParseCalGray(PdfArray arr, PdfDocument doc)
+    private static PdfColorSpace ParseCalGray(PdfArray arr, IPdfObjectSource doc)
     {
         var dict = arr.Count >= 2 ? doc.Resolve(arr[1]) as PdfDictionary : null;
         if (dict == null)
@@ -310,7 +310,7 @@ public sealed class PdfColorSpace
             calGamma: new[] { gamma });
     }
 
-    private static PdfColorSpace ParseCalRgb(PdfArray arr, PdfDocument doc)
+    private static PdfColorSpace ParseCalRgb(PdfArray arr, IPdfObjectSource doc)
     {
         var dict = arr.Count >= 2 ? doc.Resolve(arr[1]) as PdfDictionary : null;
         if (dict == null)
@@ -325,7 +325,7 @@ public sealed class PdfColorSpace
             calMatrix: matrix);
     }
 
-    private static PdfColorSpace ParseLab(PdfArray arr, PdfDocument doc)
+    private static PdfColorSpace ParseLab(PdfArray arr, IPdfObjectSource doc)
     {
         var dict = arr.Count >= 2 ? doc.Resolve(arr[1]) as PdfDictionary : null;
         var whitePoint = GetNumberArray(doc, dict, "WhitePoint", DefaultLabWhitePoint(), expected: 3);
@@ -333,7 +333,7 @@ public sealed class PdfColorSpace
         return new PdfColorSpace(PdfColorSpaceType.Lab, 3, whitePoint: whitePoint, labRange: range);
     }
 
-    private static PdfColorSpace ParseSeparation(PdfArray arr, PdfDocument doc, int depth)
+    private static PdfColorSpace ParseSeparation(PdfArray arr, IPdfObjectSource doc, int depth)
     {
         if (arr.Count < 4)
             return new PdfColorSpace(PdfColorSpaceType.Separation, 1);
@@ -343,7 +343,7 @@ public sealed class PdfColorSpace
         return new PdfColorSpace(PdfColorSpaceType.Separation, 1, alternateSpace: alternateSpace, tintTransform: tintTransform, resolve: doc.Resolve);
     }
 
-    private static PdfColorSpace ParseDeviceN(PdfArray arr, PdfDocument doc, int depth)
+    private static PdfColorSpace ParseDeviceN(PdfArray arr, IPdfObjectSource doc, int depth)
     {
         int n = 1;
         if (arr.Count >= 2 && doc.Resolve(arr[1]) is PdfArray names)
@@ -554,10 +554,10 @@ public sealed class PdfColorSpace
         return true;
     }
 
-    private static PdfIccProfile? GetOutputIntentProfile(PdfDocument doc)
+    private static PdfIccProfile? GetOutputIntentProfile(IPdfObjectSource doc)
         => OutputIntentProfiles.GetValue(doc, CreateOutputIntentProfileBox).Profile;
 
-    private static OutputIntentProfileBox CreateOutputIntentProfileBox(PdfDocument doc)
+    private static OutputIntentProfileBox CreateOutputIntentProfileBox(IPdfObjectSource doc)
     {
         try
         {
@@ -710,7 +710,7 @@ public sealed class PdfColorSpace
     /// null when the profile does not parse or is not grey, RGB or CMYK. The caller
     /// caches the result: the renderer's conversion tables are keyed by instance.
     /// </summary>
-    internal static PdfColorSpace? CreateIccBased(byte[] profileData, PdfDocument? doc)
+    internal static PdfColorSpace? CreateIccBased(byte[] profileData, IPdfObjectSource? doc)
     {
         var profile = PdfIccProfile.TryParse(profileData);
         if (profile is not { DataComponents: > 0 })
@@ -728,7 +728,7 @@ public sealed class PdfColorSpace
     private static double[] DefaultLabRange() => new[] { -100.0, 100.0, -100.0, 100.0 };
 
     private static double[] GetNumberArray(
-        PdfDocument doc,
+        IPdfObjectSource doc,
         PdfDictionary? dict,
         string key,
         double[] fallback,

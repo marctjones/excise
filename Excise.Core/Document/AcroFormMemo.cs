@@ -1,5 +1,4 @@
 using Excise.Core.Primitives;
-using Excise.Core.Xfa;
 
 namespace Excise.Core.Document;
 
@@ -30,7 +29,7 @@ internal sealed class FormReads(PdfDocument document)
     private IReadOnlySet<string>? _xfaMultilineNames;
 
     /// <summary>The multi-line fields the form's XFA template names (#1898).</summary>
-    public IReadOnlySet<string> XfaMultilineNames => _xfaMultilineNames ??= XfaMultilineFieldNames.Read(Document);
+    public IReadOnlySet<string> XfaMultilineNames => _xfaMultilineNames ??= XfaSupport.Current.MultilineFieldNames(Document);
 
     public PdfObject Resolve(PdfObject obj)
     {
@@ -61,6 +60,6 @@ internal sealed class FormReads(PdfDocument document)
                 return false;
         }
         // The names are a kept set of their own: the same one comes back while the template is the same.
-        return _xfaMultilineNames == null || ReferenceEquals(XfaMultilineFieldNames.Read(Document), _xfaMultilineNames);
+        return _xfaMultilineNames == null || ReferenceEquals(XfaSupport.Current.MultilineFieldNames(Document), _xfaMultilineNames);
     }
 }

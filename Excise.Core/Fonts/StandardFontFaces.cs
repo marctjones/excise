@@ -1,4 +1,4 @@
-using static Excise.Core.Graphics.PdfFont.StandardFonts;
+using static Excise.Core.Fonts.StandardFontNames;
 
 namespace Excise.Core.Fonts;
 

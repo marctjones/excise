@@ -81,7 +81,7 @@ public class XfaRowScriptTests
         Problems(document).Should().BeEmpty();
         Items(document).Should().Equal("a", "c");
         document.XfaFillSession!.Find("form1[0].Row[1].Item[0]")!.Presence.Should().Be("invisible");
-        document.XfaFillSession.Find("form1[0].Row[0].Item[0]")!.Presence.Should().Be("visible");
+        document.XfaFillSession!.Find("form1[0].Row[0].Item[0]")!.Presence.Should().Be("visible");
     }
 
     [Fact]
