@@ -25,6 +25,7 @@
     <ProjectReference Include="..\Excise.Attachments\Excise.Attachments.csproj" />
     <ProjectReference Include="..\Excise.Forms\Excise.Forms.csproj" />
     <ProjectReference Include="..\Excise.HiddenContent\Excise.HiddenContent.csproj" />
+    <ProjectReference Include="..\Excise.LibJpeg\Excise.LibJpeg.csproj" />
   </ItemGroup>
 
   <ItemGroup>
