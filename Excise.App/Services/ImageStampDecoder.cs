@@ -1,7 +1,10 @@
 using System;
 using System.IO;
+using Excise.Objects.Pictures;
 using Excise.Objects.Primitives;
 using Excise.Formats.Pictures;
+using Excise.Rendering;
+using SkiaSharp;
 
 namespace Excise.App.Services;
 
@@ -15,7 +18,7 @@ internal sealed record DecodedStampImage(byte[] Rgb, byte[]? Alpha, int Width, i
 
 /// <summary>
 /// Decodes an image file for a stamp (a signature above all) and prepares it for placement. Core takes
-/// raw pixels, so the file is decoded here: PNG, BMP and GIF by Excise's own readers, the rest by SkiaSharp.
+/// raw pixels, so the file is decoded here: PNG, BMP, GIF and JPEG by Excise's own readers, and WebP by SkiaSharp.
 /// </summary>
 internal static class ImageStampDecoder
 {
@@ -46,26 +49,37 @@ internal static class ImageStampDecoder
         {
             return false;
         }
-        using var codec = SkiaSharp.SKCodec.Create(new MemoryStream(file, writable: false));
+        if (JpegPictureDecoder.IsJpeg(file))
+        {
+            if (JpegPictureDecoder.DecodeRgb(file, MaxPixels) is not { } jpeg)
+                return false;
+            image = Upright(
+                new DecodedStampImage(jpeg.Rgb, null, jpeg.Width, jpeg.Height),
+                (SKEncodedOrigin)JpegSegmentReader.ReadOrientation(file));
+            return true;
+        }
+        using var codec = ImagePages.OpenCodec(file);
         if (codec == null || (long)codec.Info.Width * codec.Info.Height > MaxPixels)
             return false;
-        using var bitmap = SkiaSharp.SKBitmap.Decode(codec);
+        using var bitmap = SKBitmap.Decode(codec);
         if (bitmap == null || bitmap.Width <= 0 || bitmap.Height <= 0)
             return false;
 
         int width = bitmap.Width, height = bitmap.Height;
         var (rgb, alpha) = PdfImagePixelConverter.Extract(bitmap);
-        image = new DecodedStampImage(rgb, alpha, width, height);
-        // A phone photo is stored as the sensor saw it and says which way up it goes.
-        image = SignaturePictures.Turn(image, codec.EncodedOrigin switch
-        {
-            SkiaSharp.SKEncodedOrigin.RightTop => 90,
-            SkiaSharp.SKEncodedOrigin.BottomRight => 180,
-            SkiaSharp.SKEncodedOrigin.LeftBottom => 270,
-            _ => 0,
-        });
+        image = Upright(new DecodedStampImage(rgb, alpha, width, height), codec.EncodedOrigin);
         return true;
     }
+
+    /// <summary>A phone photo is stored as the sensor saw it and says which way up it goes.</summary>
+    private static DecodedStampImage Upright(DecodedStampImage image, SKEncodedOrigin origin) =>
+        SignaturePictures.Turn(image, origin switch
+        {
+            SKEncodedOrigin.RightTop => 90,
+            SKEncodedOrigin.BottomRight => 180,
+            SKEncodedOrigin.LeftBottom => 270,
+            _ => 0,
+        });
 
     /// <summary>
     /// True for an opaque image whose four corners are near-white: a scan or photo of a signature on

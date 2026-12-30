@@ -35,8 +35,7 @@ internal static class LibJpegGuard
     }
 
     /// <summary>
-    /// The same scan limit for a JPEG that another codec (Skia) decodes, counted
-    /// from the markers before the decode.
+    /// The same scan limit, counted from the markers before the decode.
     /// </summary>
     internal static void ThrowIfTooManyScans(byte[] bytes)
     {

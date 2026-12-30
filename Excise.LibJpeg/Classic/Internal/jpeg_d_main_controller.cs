@@ -120,6 +120,10 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         /* Pointer to allocated workspace (M or M+2 row groups). */
         private byte[][][] m_buffer = new byte[JpegConstants.MAX_COMPONENTS][][];
 
+        /* The same workspace as the other modules see it, made once per pass: in the simple case
+        * the first one, in the context case one for each set of funny indices. */
+        private ComponentBuffer[][] m_componentBuffers = new ComponentBuffer[2][];
+
         private bool m_buffer_full;       /* Have we gotten an iMCU row from decoder? */
         private int m_rowgroup_ctr;    /* counts row groups output to postprocessor */
 
@@ -182,6 +186,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                         /* Simple case with no context needed */
                         m_dataProcessor = DataProcessor.simple_main;
                     }
+                    make_component_buffers();
                     m_buffer_full = false;  /* Mark buffer empty */
                     m_rowgroup_ctr = 0;
                     break;
@@ -192,6 +197,23 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 default:
                     m_cinfo.ERREXIT(J_MESSAGE_CODE.JERR_BAD_BUFFER_MODE);
                     break;
+            }
+        }
+
+        private void make_component_buffers()
+        {
+            bool context = m_dataProcessor == DataProcessor.context_main;
+            for (int which = 0; which < (context ? 2 : 1); which++)
+            {
+                m_componentBuffers[which] = new ComponentBuffer[JpegConstants.MAX_COMPONENTS];
+                for (int i = 0; i < m_cinfo.m_num_components; i++)
+                {
+                    m_componentBuffers[which][i] = new ComponentBuffer();
+                    if (context)
+                        m_componentBuffers[which][i].SetBuffer(m_buffer[i], m_funnyIndices[which][i], m_funnyOffsets[i]);
+                    else
+                        m_componentBuffers[which][i].SetBuffer(m_buffer[i]);
+                }
             }
         }
 
@@ -223,12 +245,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         /// </summary>
         private void process_data_simple_main(byte[][] output_buf, ref int out_row_ctr, int out_rows_avail)
         {
-            ComponentBuffer[] cb = new ComponentBuffer[JpegConstants.MAX_COMPONENTS];
-            for (int i = 0; i < JpegConstants.MAX_COMPONENTS; i++)
-            {
-                cb[i] = new ComponentBuffer();
-                cb[i].SetBuffer(m_buffer[i]);
-            }
+            ComponentBuffer[] cb = m_componentBuffers[0];
 
             /* Read input data if we haven't filled the main buffer yet */
             if (!m_buffer_full)
@@ -268,12 +285,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         /// </summary>
         private void process_data_context_main(byte[][] output_buf, ref int out_row_ctr, int out_rows_avail)
         {
-            ComponentBuffer[] cb = new ComponentBuffer[m_cinfo.m_num_components];
-            for (int i = 0; i < m_cinfo.m_num_components; i++)
-            {
-                cb[i] = new ComponentBuffer();
-                cb[i].SetBuffer(m_buffer[i], m_funnyIndices[m_whichFunny][i], m_funnyOffsets[i]);
-            }
+            ComponentBuffer[] cb = m_componentBuffers[m_whichFunny];
 
             /* Read input data if we haven't filled the main buffer yet */
             if (!m_buffer_full)

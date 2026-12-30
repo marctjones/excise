@@ -185,7 +185,7 @@ internal sealed class ImageDecoder
                     // dictionary's /ColorSpace describes two incompatible
                     // images, not one ambiguous one. Draw NOTHING rather than
                     // handing it to a generic decode that ignores the
-                    // dictionary and paints Skia's 0x80 fill as a flat grey
+                    // dictionary and paints the codec's 0x80 fill as a flat grey
                     // rectangle the reader cannot distinguish from content.
                     if (dctFailure == DctImageDecoder.DctDecodeFailure
                             .ComponentCountContradictsColorSpace)

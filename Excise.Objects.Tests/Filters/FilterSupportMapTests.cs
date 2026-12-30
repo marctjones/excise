@@ -39,24 +39,7 @@ public class FilterSupportMapTests
     }
 
     /// <summary>
-    /// The claim that matters most. excise has NO JPEG decoder: DCTDecode is a
-    /// PassThroughFilterDecoder and the bytes reach SKBitmap.Decode. A
-    /// pixel-level difference against another renderer on a valid JPEG is
-    /// libjpeg-turbo behaving differently from their decoder, and is not worth
-    /// opening an issue about.
-    /// </summary>
-    [Fact]
-    public void DctDecode_IsNotDecodedByExcise()
-    {
-        var dct = FilterSupportMap.Find("DCTDecode");
-        dct!.Owner.Should().Be(FilterDecoderOwner.PassThrough,
-            "DCTDecode is registered as a PassThroughFilterDecoder — excise never decodes JPEG");
-        dct.DelegatedTo.Should().Contain("Skia");
-        FilterSupportMap.IsDelegated("DCTDecode").Should().BeTrue();
-    }
-
-    /// <summary>
-    /// Same rule, different library — and the one people are most likely to get
+    /// Pixels that another library decodes — and the one people are most likely to get
     /// wrong, because excise DOES own the JPX codestream metadata parser. The
     /// pixels come from CoreJ2K; excise's own JpxDecoder.Decode throws rather
     /// than emit silently wrong output.
@@ -77,6 +60,7 @@ public class FilterSupportMapTests
     /// the decoder and blanked two corpus pages (#887).
     /// </summary>
     [Theory]
+    [InlineData("DCTDecode")]
     [InlineData("LZWDecode")]
     [InlineData("CCITTFaxDecode")]
     [InlineData("JBIG2Decode")]
@@ -86,7 +70,7 @@ public class FilterSupportMapTests
     public void ExciseOwnedFilters_AreNotMarkedDelegated(string filter)
     {
         FilterSupportMap.Find(filter)!.Owner.Should().Be(FilterDecoderOwner.Excise,
-            $"{filter} is implemented in Excise.Objects/Filters — a defect here is ours to fix");
+            $"{filter} is implemented in Excise — a defect here is ours to fix");
         FilterSupportMap.IsDelegated(filter).Should().BeFalse();
     }
 

@@ -11,8 +11,8 @@ namespace Excise.Rendering.Tests.Images;
 
 /// <summary>
 /// #2187: a valid JPEG whose full-size decode is past the #2104 decode ceiling
-/// is decoded at the largest scale that fits (libjpeg <c>scale_denom</c>,
-/// Skia's <c>GetScaledDimensions</c>) instead of being refused, so a large
+/// is decoded at the largest scale that fits (libjpeg's <c>scale_denom</c>)
+/// instead of being refused, so a large
 /// scan still draws. The ceiling stays a bomb guard: a JPEG that cannot fit
 /// even at 1/8, a multi-scan JPEG (whose coefficient buffers are full size at
 /// any scale) and a JPEG too short for its SOF are still refused.
@@ -54,7 +54,7 @@ public class CeilingReducedJpegDecodeTests
     }
 
     /// <summary>
-    /// #2222: LibJpeg.NET's own scaled IDCT returns zeros, so an ordinary
+    /// #2222: LibJpeg.NET's own scaled IDCT returned zeros, so an ordinary
     /// zoomed-out draw of a libjpeg-path JPEG (well inside the ceiling) came out
     /// black (Adobe RGB), a flat colour (YCbCr) or white (CMYK).
     /// </summary>
@@ -98,7 +98,7 @@ public class CeilingReducedJpegDecodeTests
     }
 
     [Fact]
-    public void SkiaDecode_PastTheCeiling_DecodesAtTheLargestScaleThatFits()
+    public void PictureDecode_PastTheCeiling_DecodesAtTheLargestScaleThatFits()
     {
         var jpeg = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: false, adobeRgb: false);
 
@@ -120,12 +120,12 @@ public class CeilingReducedJpegDecodeTests
     {
         var jpeg = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: false, adobeRgb: false);
 
-        // 1/8 is 32 x 32: 3,072 bytes for libjpeg, 4,096 for Skia.
+        // 1/8 is 32 x 32: 3,072 bytes as samples, 4,096 as a picture.
         var viaLibJpeg = () => DctImageDecoder.Decode(RgbRequest(jpeg, maxDecodedBytes: 3_000), out _);
-        var viaSkia = () => EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(jpeg, MaxDecodedBytes: 4_000));
+        var asPicture = () => EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(jpeg, MaxDecodedBytes: 4_000));
 
         viaLibJpeg.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard);
-        viaSkia.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard);
+        asPicture.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard);
     }
 
     /// <summary>
@@ -141,12 +141,12 @@ public class CeilingReducedJpegDecodeTests
         var limit = (Size / 2) * (Size / 2) * 4;
 
         var viaLibJpeg = () => DctImageDecoder.Decode(RgbRequest(jpeg, maxDecodedBytes: limit), out _);
-        var viaSkia = () => EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(jpeg, MaxDecodedBytes: limit));
+        var asPicture = () => EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(jpeg, MaxDecodedBytes: limit));
 
         // #2225: refused, but as a valid image the renderer draws a placeholder for.
         viaLibJpeg.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
             .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == "progressive or multi-scan");
-        viaSkia.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
+        asPicture.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
             .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == "progressive or multi-scan");
     }
 
@@ -155,38 +155,37 @@ public class CeilingReducedJpegDecodeTests
     /// sample at full size) are allocated whatever the output scale. A 4:4:4
     /// RGB one holds twice its output in coefficients. With the ceiling
     /// between the two, the output fits, and the JPEG decodes as it did before
-    /// #2225, on the libjpeg path and on Skia's reduced-scale path (a real
+    /// #2225, as samples and as a reduced picture (a real
     /// 10000 x 10000 one draws on both binaries).
     /// </summary>
     [Fact]
     public void ProgressiveJpegWhoseOutputFits_StillDecodesDespiteItsCoefficientBuffers()
     {
         var jpeg = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: true, adobeRgb: true);
-        const long limit = 300_000; // output 196,608 (libjpeg) / 262,144 (Skia); coefficients 393,216
+        const long limit = 300_000; // output 196,608 (samples) / 262,144 (picture); coefficients 442,368
 
         using var viaLibJpeg = DctImageDecoder.Decode(RgbRequest(jpeg, maxDecodedBytes: limit), out _);
-        using var viaSkiaReduced = EncodedImageDecoder.Decode(
+        using var asReducedPicture = EncodedImageDecoder.Decode(
             new EncodedImageDecodeRequest(jpeg, new SKSizeI(32, 32), MaxDecodedBytes: limit));
 
         viaLibJpeg.Should().NotBeNull();
-        viaSkiaReduced.Should().NotBeNull();
+        asReducedPicture.Should().NotBeNull();
         AssertQuadrants(viaLibJpeg!, RgbQuadrants);
     }
 
     /// <summary>
-    /// #2225, Skia's full-size fallback: a 4:2:0 progressive JPEG whose
-    /// coefficient buffers (196,608 bytes) fit but whose 4-byte output
-    /// (262,144) does not cannot be decoded at a reduced cost either; refused
+    /// #2225, the full-size picture: a 4:2:0 progressive JPEG whose
+    /// 4-byte output (262,144 bytes) does not fit cannot be decoded at a reduced cost either; refused
     /// with the reason the placeholder needs.
     /// </summary>
     [Fact]
-    public void SkiaFullSizeDecode_ProgressiveOutputPastTheCeiling_IsRefusedAsUnreducible()
+    public void FullSizePictureDecode_ProgressiveOutputPastTheCeiling_IsRefusedAsUnreducible()
     {
         var jpeg = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: true, adobeRgb: false);
 
-        var viaSkia = () => EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(jpeg, MaxDecodedBytes: 200_000));
+        var asPicture = () => EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(jpeg, MaxDecodedBytes: 200_000));
 
-        viaSkia.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
+        asPicture.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
             .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == "progressive or multi-scan");
     }
 
@@ -194,8 +193,8 @@ public class CeilingReducedJpegDecodeTests
     /// The same shape as a bomb: a progressive stream far too short to hold
     /// one bit per block of the geometry its SOF declares, whose coefficient
     /// buffers are past the ceiling while its output is not. Refused plainly
-    /// (no placeholder) before anything is allocated, on both paths. Skia's
-    /// reduced-scale decode used to allocate the buffers: a 545-byte JPEG
+    /// (no placeholder) before anything is allocated, on both paths. A reduced-scale
+    /// decode used to allocate the buffers: a 545-byte JPEG
     /// declaring 16000 x 16000 took 814 MB.
     /// </summary>
     [Fact]
@@ -204,15 +203,15 @@ public class CeilingReducedJpegDecodeTests
         var jpeg = PatchFrameDimensions(
             EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: true, adobeRgb: true), 0xC2, 2_000, 2_000);
         jpeg.Length.Should().BeLessThan(250 * 250 / 8, "precondition: under one bit per block");
-        const long limit = 20_000_000; // output 12 MB (libjpeg) / 16 MB (Skia); coefficients 24 MB
+        const long limit = 20_000_000; // output 12 MB (samples) / 16 MB (picture); coefficients 27 MB
 
         var viaLibJpeg = () => DctImageDecoder.Decode(RgbRequest(jpeg, maxDecodedBytes: limit), out _);
-        var viaSkiaReduced = () => EncodedImageDecoder.Decode(
+        var asReducedPicture = () => EncodedImageDecoder.Decode(
             new EncodedImageDecodeRequest(jpeg, new SKSizeI(32, 32), MaxDecodedBytes: limit));
 
         viaLibJpeg.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
             .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == null);
-        viaSkiaReduced.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
+        asReducedPicture.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard)
             .Which.Should().Match<PdfParseException>(ex => DctImageDecoder.UnreducibleReason(ex) == null);
     }
 
@@ -328,8 +327,7 @@ public class CeilingReducedJpegDecodeTests
 
     /// <summary>
     /// #2307: a one-component Separation JPEG drawn at a quarter of its size,
-    /// within the ceiling, decodes at 1/4 (natively, through libjpeg-turbo's
-    /// scaled IDCT) and averages the TINTS before the tint transform: columns
+    /// within the ceiling, decodes at 1/4 (with the scaled IDCT) and averages the TINTS before the tint transform: columns
     /// alternating tint 40 and 200 read as tint 120, so (56, 56, 0) through the
     /// non-linear <c>{dup mul dup 0}</c>; averaging after the transform would give
     /// 82. Nothing is reported as ceiling-reduced.
@@ -400,27 +398,26 @@ public class CeilingReducedJpegDecodeTests
     }
 
     /// <summary>
-    /// #2307: the native reduced decode serves a greyscale JPEG whose geometry
-    /// matches, and nothing else (a colour JPEG or another size takes libjpeg).
+    /// #2307: the reduced decode serves a greyscale JPEG whose geometry
+    /// matches, and nothing else (a colour JPEG or another size is read scanline by scanline).
     /// </summary>
     [Fact]
     public void GraySamplesReducedScale_OnlyForAMatchingGreyscaleJpeg()
     {
         var gray = EncodeGray((x, _) => x % 2 == 0 ? (byte)40 : (byte)200);
-        var decoded = EncodedImageDecoder.DecodeGraySamplesAtScale(gray, Size, Size, 4);
+        var decoded = EncodedImageDecoder.DecodeGraySamplesAtScale(gray, Size, Size, 4, CancellationToken.None);
         decoded.Should().NotBeNull();
         (decoded!.Value.Width, decoded.Value.Height).Should().Be((Size / 4, Size / 4));
         decoded.Value.Samples.Average(b => (double)b).Should().BeApproximately(120, 3);
 
-        EncodedImageDecoder.DecodeGraySamplesAtScale(gray, Size, Size + 1, 4).Should().BeNull();
+        EncodedImageDecoder.DecodeGraySamplesAtScale(gray, Size, Size + 1, 4, CancellationToken.None).Should().BeNull();
         var rgb = EncodeQuadrants(J_COLOR_SPACE.JCS_RGB, RgbQuadrants, progressive: false);
-        EncodedImageDecoder.DecodeGraySamplesAtScale(rgb, Size, Size, 4).Should().BeNull();
+        EncodedImageDecoder.DecodeGraySamplesAtScale(rgb, Size, Size, 4, CancellationToken.None).Should().BeNull();
     }
 
     /// <summary>
-    /// #2517: a one-component JPEG read at full size goes through libjpeg-turbo too,
-    /// and gives the same bytes LibJpeg.NET's full-size decode does (both run the
-    /// integer IDCT), baseline and progressive, at a quality that exercises it.
+    /// #2517: a one-component JPEG read at full size gives the same bytes as its
+    /// scanlines read one by one, baseline and progressive, at a quality that exercises it.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -432,7 +429,7 @@ public class CeilingReducedJpegDecodeTests
         noise.NextBytes(values);
         var jpeg = EncodeGray((x, y) => (byte)((values[(y * Size) + x] / 4) + (x * 3 % 128) + (y % 64)), quality: 75, progressive);
 
-        var native = EncodedImageDecoder.DecodeGraySamplesAtScale(jpeg, Size, Size, 1);
+        var native = EncodedImageDecoder.DecodeGraySamplesAtScale(jpeg, Size, Size, 1, CancellationToken.None);
 
         native.Should().NotBeNull();
         (native!.Value.Width, native.Value.Height).Should().Be((Size, Size));

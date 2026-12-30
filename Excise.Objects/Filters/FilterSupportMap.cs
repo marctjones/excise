@@ -47,10 +47,10 @@ internal sealed record FilterSupportProfile(
 ///
 /// Several rendering-defect clusters turned out not to be excise defects at
 /// all, and there was no way to tell without reading the decoder. "How good is
-/// our DCTDecode support?" has no answer, because excise has no DCTDecode
-/// implementation — the bytes are passed through and Skia decodes them. Any
-/// difference between excise and mutool on a JPEG is a difference between
-/// libjpeg-turbo and MuPDF's decoder.
+/// our DCTDecode support?" had no answer while Skia
+/// decoded the JPEGs: any difference between excise and mutool on one was a
+/// difference between libjpeg-turbo and MuPDF's decoder. Excise.LibJpeg
+/// decodes them now, so that difference is ours.
 ///
 /// That distinction decides whether a bug is worth opening. It is recorded here
 /// rather than in prose so a test can check it stays true, and so adding a
@@ -86,12 +86,11 @@ internal static class FilterSupportMap
         new("JBIG2Decode", FilterDecoderOwner.Excise, null,
             "Full excise implementation. Assessable — see Jbig2CapabilityClassifier."),
 
-        new("DCTDecode", FilterDecoderOwner.PassThrough, "SkiaSharp / libjpeg-turbo",
-            "excise does NOT decode JPEG. The filter passes the encoded bytes through and the " +
-            "renderer hands them to SKBitmap.Decode. excise owns only the surrounding colour " +
-            "handling — Adobe APP14 transform detection and CMYK inversion. A pixel-level " +
-            "difference against another renderer on a valid JPEG is a libjpeg-turbo-vs-theirs " +
-            "difference and is NOT an excise bug."),
+        new("DCTDecode", FilterDecoderOwner.Excise, null,
+            "The filter passes the encoded bytes through, and Excise.Rendering decodes them with " +
+            "Excise.LibJpeg, our copy of LibJpeg.NET. Pictures get the samples libjpeg-turbo " +
+            "gives; a decoder that enlarges chroma another way differs by a few levels at " +
+            "coloured edges, and that is not a bug."),
 
         new("JPXDecode", FilterDecoderOwner.ThirdParty, "CoreJ2K",
             "excise owns the codestream METADATA parser (dimensions, components, bit depth) and " +

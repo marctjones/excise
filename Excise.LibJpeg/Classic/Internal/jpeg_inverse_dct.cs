@@ -9,6 +9,8 @@
  * dequantization multiplier table needed by the IDCT routine.
  */
 
+using System;
+
 namespace BitMiracle.LibJpeg.Classic.Internal
 {
     /// <summary>
@@ -161,7 +163,16 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         */
         private int[] m_cur_method = new int[JpegConstants.MAX_COMPONENTS];
 
-        private ComponentBuffer m_componentBuffer;
+        /* The rows the current iMCU row of each component goes to */
+        private byte[][][] m_output_rows = new byte[JpegConstants.MAX_COMPONENTS][][];
+
+        /* Output size, 8, 4, 2 or 1, of the components that simd_inverse_dct does; 0 for the others */
+        private int[] m_simd_size = new int[JpegConstants.MAX_COMPONENTS];
+        private short[][] m_simd_quant = new short[JpegConstants.MAX_COMPONENTS][];
+
+        /* Used by the routines in this file only */
+        private byte[][] m_componentBuffer;
+        private short[] m_block;
 
         /* buffers data between passes */
         private int[] m_workspace = new int[System.Math.Max(JpegConstants.DCTSIZE2, 8 * 16)];
@@ -193,25 +204,29 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             {
                 jpeg_component_info componentInfo = m_cinfo.Comp_info[ci];
 
+                m_simd_size[ci] = simd_size(componentInfo);
+                if (m_simd_size[ci] != 0)
+                {
+                    /* The multipliers are equal to raw quantization coefficients; without
+                     * a quant table (no data yet for component) they are zero.
+                     */
+                    m_simd_quant[ci] = new short[JpegConstants.DCTSIZE2];
+                    if (componentInfo.quant_table != null)
+                    {
+                        for (int i = 0; i < JpegConstants.DCTSIZE2; i++)
+                            m_simd_quant[ci][i] = (short)componentInfo.quant_table.quantval[i];
+                    }
+
+                    continue;
+                }
+
                 inverse_method im = null;
                 int method = 0;
                 /* Select the proper IDCT routine for this component's scaling */
                 switch ((componentInfo.DCT_h_scaled_size << 8) + componentInfo.DCT_v_scaled_size)
                 {
-                    case ((1 << 8) + 1):
-                        im = jpeg_idct_1x1;
-                        method = (int)J_DCT_METHOD.JDCT_ISLOW;    /* jidctint uses islow-style table */
-                        break;
-                    case ((2 << 8) + 2):
-                        im = jpeg_idct_2x2;
-                        method = (int)J_DCT_METHOD.JDCT_ISLOW;    /* jidctint uses islow-style table */
-                        break;
                     case ((3 << 8) + 3):
                         im = jpeg_idct_3x3;
-                        method = (int)J_DCT_METHOD.JDCT_ISLOW;    /* jidctint uses islow-style table */
-                        break;
-                    case ((4 << 8) + 4):
-                        im = jpeg_idct_4x4;
                         method = (int)J_DCT_METHOD.JDCT_ISLOW;    /* jidctint uses islow-style table */
                         break;
                     case ((5 << 8) + 5):
@@ -325,10 +340,6 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     case ((JpegConstants.DCTSIZE << 8) + JpegConstants.DCTSIZE):
                         switch (m_cinfo.m_dct_method)
                         {
-                            case J_DCT_METHOD.JDCT_ISLOW:
-                                im = jpeg_idct_islow;
-                                method = (int)J_DCT_METHOD.JDCT_ISLOW;
-                                break;
                             case J_DCT_METHOD.JDCT_IFAST:
                                 im = jpeg_idct_ifast;
                                 method = (int)J_DCT_METHOD.JDCT_IFAST;
@@ -421,293 +432,67 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             }
         }
 
-        /* Inverse DCT (also performs dequantization) */
-        public void inverse(int component_index, short[] coef_block, ComponentBuffer output_buf, int output_row, int output_col)
+        /// <summary>
+        /// The size of the output blocks if simd_inverse_dct makes them, or 0
+        /// </summary>
+        private int simd_size(jpeg_component_info componentInfo)
         {
-            m_componentBuffer = output_buf;
+            int size = componentInfo.DCT_h_scaled_size;
+            if (size != componentInfo.DCT_v_scaled_size)
+                return 0;
+
+            bool reduced = size == 1 || size == 2 || size == 4;
+            return reduced || (size == JpegConstants.DCTSIZE && m_cinfo.m_dct_method == J_DCT_METHOD.JDCT_ISLOW) ? size : 0;
+        }
+
+        /// <summary>
+        /// Set where the blocks of the next iMCU row go.
+        /// </summary>
+        public void set_output(ComponentBuffer[] output_buf)
+        {
+            for (int ci = 0; ci < m_cinfo.m_num_components; ci++)
+            {
+                jpeg_component_info componentInfo = m_cinfo.Comp_info[ci];
+                int count = componentInfo.V_samp_factor * componentInfo.DCT_v_scaled_size;
+                if (m_output_rows[ci] == null || m_output_rows[ci].Length != count)
+                    m_output_rows[ci] = new byte[count][];
+                for (int row = 0; row < count; row++)
+                    m_output_rows[ci][row] = output_buf[ci][row];
+            }
+        }
+
+        /* Inverse DCT (also performs dequantization) */
+        public void inverse(int component_index, short[] coefficients, int offset, int output_row, int output_col)
+        {
+            byte[][] rows = m_output_rows[component_index];
+            short[] quant = m_simd_quant[component_index];
+            switch (m_simd_size[component_index])
+            {
+                case 8:
+                    simd_inverse_dct.idct_8x8(coefficients.AsSpan(offset, JpegConstants.DCTSIZE2), quant, rows, output_row, output_col);
+                    return;
+                case 4:
+                    simd_inverse_dct.idct_4x4(coefficients.AsSpan(offset, JpegConstants.DCTSIZE2), quant, rows, output_row, output_col);
+                    return;
+                case 2:
+                    simd_inverse_dct.idct_2x2(coefficients.AsSpan(offset, JpegConstants.DCTSIZE2), quant, rows, output_row, output_col);
+                    return;
+                case 1:
+                    simd_inverse_dct.fill(coefficients[offset], quant[0], rows, output_row, output_col, 1);
+                    return;
+            }
+
+            /* The other sizes and methods take a block of its own */
+            m_componentBuffer = rows;
+            m_block ??= new short[JpegConstants.DCTSIZE2];
+            Array.Copy(coefficients, offset, m_block, 0, JpegConstants.DCTSIZE2);
+            short[] coef_block = m_block;
 
             inverse_method method = m_inverse_DCT_method[component_index];
             if (method == null)
                 m_cinfo.ERREXIT(J_MESSAGE_CODE.JERR_NOT_COMPILED);
             else
                 method(component_index, coef_block, output_row, output_col);
-        }
-
-        /// <summary>
-        /// Perform dequantization and inverse DCT on one block of coefficients.
-        /// NOTE: this code only copes with 8x8 DCTs.
-        /// A slow-but-accurate integer implementation of the
-        /// inverse DCT (Discrete Cosine Transform).  In the IJG code, this routine
-        /// must also perform dequantization of the input coefficients.
-        /// 
-        /// A 2-D IDCT can be done by 1-D IDCT on each column followed by 1-D IDCT
-        /// on each row (or vice versa, but it's more convenient to emit a row at
-        /// a time).  Direct algorithms are also available, but they are much more
-        /// complex and seem not to be any faster when reduced to code.
-        /// 
-        /// This implementation is based on an algorithm described in
-        /// C. Loeffler, A. Ligtenberg and G. Moschytz, "Practical Fast 1-D DCT
-        /// Algorithms with 11 Multiplications", Proc. Int'l. Conf. on Acoustics,
-        /// Speech, and Signal Processing 1989 (ICASSP '89), pp. 988-991.
-        /// The primary algorithm described there uses 11 multiplies and 29 adds.
-        /// We use their alternate method with 12 multiplies and 32 adds.
-        /// The advantage of this method is that no data path contains more than one
-        /// multiplication; this allows a very simple and accurate implementation in
-        /// scaled fixed-point arithmetic, with a minimal number of shifts.
-        /// 
-        /// The poop on this scaling stuff is as follows:
-        /// 
-        /// Each 1-D IDCT step produces outputs which are a factor of sqrt(N)
-        /// larger than the true IDCT outputs.  The final outputs are therefore
-        /// a factor of N larger than desired; since N=8 this can be cured by
-        /// a simple right shift at the end of the algorithm.  The advantage of
-        /// this arrangement is that we save two multiplications per 1-D IDCT,
-        /// because the y0 and y4 inputs need not be divided by sqrt(N).
-        /// 
-        /// We have to do addition and subtraction of the integer inputs, which
-        /// is no problem, and multiplication by fractional constants, which is
-        /// a problem to do in integer arithmetic.  We multiply all the constants
-        /// by CONST_SCALE and convert them to integer constants (thus retaining
-        /// SLOW_INTEGER_CONST_BITS bits of precision in the constants).  After doing a
-        /// multiplication we have to divide the product by CONST_SCALE, with proper
-        /// rounding, to produce the correct output.  This division can be done
-        /// cheaply as a right shift of SLOW_INTEGER_CONST_BITS bits.  We postpone shifting
-        /// as long as possible so that partial sums can be added together with
-        /// full fractional precision.
-        /// 
-        /// The outputs of the first pass are scaled up by SLOW_INTEGER_PASS1_BITS bits so that
-        /// they are represented to better-than-integral precision.  These outputs
-        /// require BITS_IN_JSAMPLE + SLOW_INTEGER_PASS1_BITS + 3 bits; this fits in a 16-bit word
-        /// with the recommended scaling.  (To scale up 12-bit sample data further, an
-        /// intermediate int array would be needed.)
-        /// 
-        /// To avoid overflow of the 32-bit intermediate results in pass 2, we must
-        /// have BITS_IN_JSAMPLE + SLOW_INTEGER_CONST_BITS + SLOW_INTEGER_PASS1_BITS &lt;= 26.  Error analysis
-        /// shows that the values given below are the most effective.
-        /// </summary>
-        private void jpeg_idct_islow(int component_index, short[] coef_block, int output_row, int output_col)
-        {
-            /* Pass 1: process columns from input, store into work array. */
-            /* Note results are scaled up by sqrt(8) compared to a true IDCT; */
-            /* furthermore, we scale the results by 2**SLOW_INTEGER_PASS1_BITS. */
-
-            int[] quantTable = m_dctTables[component_index].int_array;
-            for (int ctr = JpegConstants.DCTSIZE, coefBlockIndex = 0, quantTableIndex = 0, workspaceIndex = 0;
-                ctr > 0;
-                ctr--, coefBlockIndex++, quantTableIndex++, workspaceIndex++)
-            {
-                /* Due to quantization, we will usually find that many of the input
-                * coefficients are zero, especially the AC terms.  We can exploit this
-                * by short-circuiting the IDCT calculation for any column in which all
-                * the AC terms are zero.  In that case each output is equal to the
-                * DC coefficient (with scale factor as needed).
-                * With typical images and quantization tables, half or more of the
-                * column DCT calculations can be simplified this way.
-                */
-
-                if (coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 1] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 2] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 3] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 4] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 5] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 6] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 7] == 0)
-                {
-                    /* AC terms all zero */
-                    int dcval = (coef_block[coefBlockIndex] * quantTable[quantTableIndex]) << SLOW_INTEGER_PASS1_BITS;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 0] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 1] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 2] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 3] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 4] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 5] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 6] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 7] = dcval;
-                    continue;
-                }
-
-                /* Even part: reverse the even part of the forward DCT. */
-                /* The rotator is c(-6). */
-
-                int z2 = coef_block[coefBlockIndex] * quantTable[quantTableIndex];
-                int z3 = coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 4] *
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 4];
-
-                z2 <<= SLOW_INTEGER_CONST_BITS;
-                z3 <<= SLOW_INTEGER_CONST_BITS;
-                /* Add fudge factor here for final descale. */
-                z2 += 1 << (SLOW_INTEGER_CONST_BITS - SLOW_INTEGER_PASS1_BITS - 1);
-
-                int tmp0 = z2 + z3;
-                int tmp1 = z2 - z3;
-
-                z2 = coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 2] *
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 2];
-                z3 = coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 6] *
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 6];
-
-                int z1 = (z2 + z3) * SLOW_INTEGER_FIX_0_541196100;
-                int tmp2 = z1 + z2 * SLOW_INTEGER_FIX_0_765366865;
-                int tmp3 = z1 - z3 * SLOW_INTEGER_FIX_1_847759065;
-
-                int tmp10 = tmp0 + tmp2;
-                int tmp13 = tmp0 - tmp2;
-                int tmp11 = tmp1 + tmp3;
-                int tmp12 = tmp1 - tmp3;
-
-                /* Odd part per figure 8; the matrix is unitary and hence its
-                * transpose is its inverse.  i0..i3 are y7,y5,y3,y1 respectively.
-                */
-
-                tmp0 = coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 7] *
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 7];
-                tmp1 = coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 5] *
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 5];
-                tmp2 = coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 3] *
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 3];
-                tmp3 = coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 1] *
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 1];
-
-                z2 = tmp0 + tmp2;
-                z3 = tmp1 + tmp3;
-
-                z1 = (z2 + z3) * SLOW_INTEGER_FIX_1_175875602;       /*  c3 */
-                z2 *= (-SLOW_INTEGER_FIX_1_961570560);          /* -c3-c5 */
-                z3 *= (-SLOW_INTEGER_FIX_0_390180644);          /* -c3+c5 */
-                z2 += z1;
-                z3 += z1;
-
-                z1 = (tmp0 + tmp3) * (-SLOW_INTEGER_FIX_0_899976223); /* -c3+c7 */
-                tmp0 *= SLOW_INTEGER_FIX_0_298631336;        /* -c1+c3+c5-c7 */
-                tmp3 *= SLOW_INTEGER_FIX_1_501321110;        /*  c1+c3-c5-c7 */
-                tmp0 += z1 + z2;
-                tmp3 += z1 + z3;
-
-                z1 = (tmp1 + tmp2) * (-SLOW_INTEGER_FIX_2_562915447); /* -c1-c3 */
-                tmp1 *= SLOW_INTEGER_FIX_2_053119869;        /*  c1+c3-c5+c7 */
-                tmp2 *= SLOW_INTEGER_FIX_3_072711026;        /*  c1+c3+c5-c7 */
-                tmp1 += z1 + z3;
-                tmp2 += z1 + z2;
-
-                /* Final output stage: inputs are tmp10..tmp13, tmp0..tmp3 */
-
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 0] = (tmp10 + tmp3) >> (SLOW_INTEGER_CONST_BITS - SLOW_INTEGER_PASS1_BITS);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 7] = (tmp10 - tmp3) >> (SLOW_INTEGER_CONST_BITS - SLOW_INTEGER_PASS1_BITS);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 1] = (tmp11 + tmp2) >> (SLOW_INTEGER_CONST_BITS - SLOW_INTEGER_PASS1_BITS);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 6] = (tmp11 - tmp2) >> (SLOW_INTEGER_CONST_BITS - SLOW_INTEGER_PASS1_BITS);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 2] = (tmp12 + tmp1) >> (SLOW_INTEGER_CONST_BITS - SLOW_INTEGER_PASS1_BITS);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 5] = (tmp12 - tmp1) >> (SLOW_INTEGER_CONST_BITS - SLOW_INTEGER_PASS1_BITS);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 3] = (tmp13 + tmp0) >> (SLOW_INTEGER_CONST_BITS - SLOW_INTEGER_PASS1_BITS);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 4] = (tmp13 - tmp0) >> (SLOW_INTEGER_CONST_BITS - SLOW_INTEGER_PASS1_BITS);
-            }
-
-            /* Pass 2: process rows from work array, store into output array. */
-            /* Note that we must descale the results by a factor of 8 == 2**3, */
-            /* and also undo the SLOW_INTEGER_PASS1_BITS scaling. */
-
-            byte[] limit = m_cinfo.m_sample_range_limit;
-            int limitOffset = m_cinfo.m_sampleRangeLimitOffset - RANGE_SUBSET;
-
-            for (int ctr = 0, workspaceIndex = 0;
-                ctr < JpegConstants.DCTSIZE;
-                ctr++, workspaceIndex += JpegConstants.DCTSIZE)
-            {
-                /* Add range center and fudge factor for final descale and range-limit. */
-                int z2 = m_workspace[workspaceIndex] +
-                    (RANGE_CENTER << (SLOW_INTEGER_PASS1_BITS + 3)) +
-                    (1 << (SLOW_INTEGER_PASS1_BITS + 2));
-
-                /* Rows of zeroes can be exploited in the same way as we did with columns.
-                * However, the column calculation has created many nonzero AC terms, so
-                * the simplification applies less often (typically 5% to 10% of the time).
-                * On machines with very fast multiplication, it's possible that the
-                * test takes more time than it's worth.  In that case this section
-                * may be commented out.
-                */
-                int currentOutRow = output_row + ctr;
-                var currentOutBuffer = m_componentBuffer[currentOutRow];
-                if (m_workspace[workspaceIndex + 1] == 0 &&
-                    m_workspace[workspaceIndex + 2] == 0 &&
-                    m_workspace[workspaceIndex + 3] == 0 &&
-                    m_workspace[workspaceIndex + 4] == 0 &&
-                    m_workspace[workspaceIndex + 5] == 0 &&
-                    m_workspace[workspaceIndex + 6] == 0 &&
-                    m_workspace[workspaceIndex + 7] == 0)
-                {
-                    /* AC terms all zero */
-                    byte dcval = limit[limitOffset + ((z2 >> (SLOW_INTEGER_PASS1_BITS + 3)) & RANGE_MASK)];
-                    currentOutBuffer[output_col + 0] = dcval;
-                    currentOutBuffer[output_col + 1] = dcval;
-                    currentOutBuffer[output_col + 2] = dcval;
-                    currentOutBuffer[output_col + 3] = dcval;
-                    currentOutBuffer[output_col + 4] = dcval;
-                    currentOutBuffer[output_col + 5] = dcval;
-                    currentOutBuffer[output_col + 6] = dcval;
-                    currentOutBuffer[output_col + 7] = dcval;
-                    continue;
-                }
-
-                /* Even part: reverse the even part of the forward DCT. */
-                /* The rotator is c(-6). */
-
-                int z3 = m_workspace[workspaceIndex + 4];
-
-                int tmp0 = (z2 + z3) << SLOW_INTEGER_CONST_BITS;
-                int tmp1 = (z2 - z3) << SLOW_INTEGER_CONST_BITS;
-
-                z2 = m_workspace[workspaceIndex + 2];
-                z3 = m_workspace[workspaceIndex + 6];
-
-                int z1 = (z2 + z3) * SLOW_INTEGER_FIX_0_541196100; /* c6 */
-                int tmp2 = z1 + z2 * SLOW_INTEGER_FIX_0_765366865; /* c2-c6 */
-                int tmp3 = z1 - z3 * SLOW_INTEGER_FIX_1_847759065; /* c2+c6 */
-
-                int tmp10 = tmp0 + tmp2;
-                int tmp13 = tmp0 - tmp2;
-                int tmp11 = tmp1 + tmp3;
-                int tmp12 = tmp1 - tmp3;
-
-                /* Odd part per figure 8; the matrix is unitary and hence its
-                * transpose is its inverse.  i0..i3 are y7,y5,y3,y1 respectively.
-                */
-
-                tmp0 = m_workspace[workspaceIndex + 7];
-                tmp1 = m_workspace[workspaceIndex + 5];
-                tmp2 = m_workspace[workspaceIndex + 3];
-                tmp3 = m_workspace[workspaceIndex + 1];
-
-                z2 = tmp0 + tmp2;
-                z3 = tmp1 + tmp3;
-
-                z1 = (z2 + z3) * SLOW_INTEGER_FIX_1_175875602;       /*  c3 */
-                z2 *= (-SLOW_INTEGER_FIX_1_961570560);          /* -c3-c5 */
-                z3 *= (-SLOW_INTEGER_FIX_0_390180644);          /* -c3+c5 */
-                z2 += z1;
-                z3 += z1;
-
-                z1 = (tmp0 + tmp3) * (-SLOW_INTEGER_FIX_0_899976223); /* -c3+c7 */
-                tmp0 *= SLOW_INTEGER_FIX_0_298631336;        /* -c1+c3+c5-c7 */
-                tmp3 *= SLOW_INTEGER_FIX_1_501321110;        /*  c1+c3-c5-c7 */
-                tmp0 += z1 + z2;
-                tmp3 += z1 + z3;
-
-                z1 = (tmp1 + tmp2) * (-SLOW_INTEGER_FIX_2_562915447); /* -c1-c3 */
-                tmp1 *= SLOW_INTEGER_FIX_2_053119869;        /*  c1+c3-c5+c7 */
-                tmp2 *= SLOW_INTEGER_FIX_3_072711026;        /*  c1+c3+c5-c7 */
-                tmp1 += z1 + z3;
-                tmp2 += z1 + z2;
-
-                /* Final output stage: inputs are tmp10..tmp13, tmp0..tmp3 */
-
-                currentOutBuffer[output_col + 0] = limit[limitOffset + ((((tmp10 + tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 7] = limit[limitOffset + ((((tmp10 - tmp3) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + ((((tmp11 + tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 6] = limit[limitOffset + ((((tmp11 - tmp2) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 2] = limit[limitOffset + ((((tmp12 + tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 5] = limit[limitOffset + ((((tmp12 - tmp1) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 3] = limit[limitOffset + ((((tmp13 + tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 4] = limit[limitOffset + ((((tmp13 - tmp0) >> SLOW_INTEGER_PASS1_PLUS3_BITS)) & RANGE_MASK)];
-            }
         }
 
         private static int SLOW_INTEGER_FIX(double x)
@@ -1226,304 +1011,6 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         private static float FLOAT_DEQUANTIZE(short coef, float quantval)
         {
             return (((float)(coef)) * (quantval));
-        }
-
-        /// <summary>
-        /// Inverse-DCT routines that produce reduced-size output:
-        /// either 4x4, 2x2, or 1x1 pixels from an 8x8 DCT block.
-        /// 
-        /// NOTE: this code only copes with 8x8 DCTs.
-        /// 
-        /// The implementation is based on the Loeffler, Ligtenberg and Moschytz (LL&amp;M)
-        /// algorithm. We simply replace each 8-to-8 1-D IDCT step
-        /// with an 8-to-4 step that produces the four averages of two adjacent outputs
-        /// (or an 8-to-2 step producing two averages of four outputs, for 2x2 output).
-        /// These steps were derived by computing the corresponding values at the end
-        /// of the normal LL&amp;M code, then simplifying as much as possible.
-        /// 
-        /// 1x1 is trivial: just take the DC coefficient divided by 8.
-        /// 
-        /// Perform dequantization and inverse DCT on one block of coefficients,
-        /// producing a reduced-size 4x4 output block.
-        /// </summary>
-        private void jpeg_idct_4x4(int component_index, short[] coef_block, int output_row, int output_col)
-        {
-            /* Pass 1: process columns from input, store into work array. */
-            int coefBlockIndex = 0;
-            int workspaceIndex = 0;
-
-            int[] quantTable = m_dctTables[component_index].int_array;
-            int quantTableIndex = 0;
-
-            for (int ctr = JpegConstants.DCTSIZE; ctr > 0; coefBlockIndex++, quantTableIndex++, workspaceIndex++, ctr--)
-            {
-                /* Don't bother to process column 4, because second pass won't use it */
-                if (ctr == JpegConstants.DCTSIZE - 4)
-                    continue;
-
-                if (coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 1] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 2] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 3] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 5] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 6] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 7] == 0)
-                {
-                    /* AC terms all zero; we need not examine term 4 for 4x4 output */
-                    int dcval = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 0],
-                        quantTable[quantTableIndex + JpegConstants.DCTSIZE * 0]) << REDUCED_PASS1_BITS;
-
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 0] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 1] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 2] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 3] = dcval;
-
-                    continue;
-                }
-
-                /* Even part */
-
-                int tmp0 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 0],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 0]);
-                tmp0 <<= (REDUCED_CONST_BITS + 1);
-
-                int z2 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 2],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 2]);
-                int z3 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 6],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 6]);
-
-                int tmp2 = z2 * REDUCED_FIX_1_847759065 + z3 * (-REDUCED_FIX_0_765366865);
-
-                int tmp10 = tmp0 + tmp2;
-                int tmp12 = tmp0 - tmp2;
-
-                /* Odd part */
-
-                int z1 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 7],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 7]);
-                z2 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 5],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 5]);
-                z3 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 3],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 3]);
-                int z4 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 1],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 1]);
-
-                tmp0 = z1 * (-REDUCED_FIX_0_211164243) /* sqrt(2) * (c3-c1) */ +
-                       z2 * REDUCED_FIX_1_451774981 /* sqrt(2) * (c3+c7) */ +
-                       z3 * (-REDUCED_FIX_2_172734803) /* sqrt(2) * (-c1-c5) */ +
-                       z4 * REDUCED_FIX_1_061594337; /* sqrt(2) * (c5+c7) */
-
-                tmp2 = z1 * (-REDUCED_FIX_0_509795579) /* sqrt(2) * (c7-c5) */ +
-                       z2 * (-REDUCED_FIX_0_601344887) /* sqrt(2) * (c5-c1) */ +
-                       z3 * REDUCED_FIX_0_899976223 /* sqrt(2) * (c3-c7) */ +
-                       z4 * REDUCED_FIX_2_562915447; /* sqrt(2) * (c1+c3) */
-
-                /* Final output stage */
-
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 0] = JpegUtils.DESCALE(tmp10 + tmp2, REDUCED_CONST_BITS - REDUCED_PASS1_BITS + 1);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 3] = JpegUtils.DESCALE(tmp10 - tmp2, REDUCED_CONST_BITS - REDUCED_PASS1_BITS + 1);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 1] = JpegUtils.DESCALE(tmp12 + tmp0, REDUCED_CONST_BITS - REDUCED_PASS1_BITS + 1);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 2] = JpegUtils.DESCALE(tmp12 - tmp0, REDUCED_CONST_BITS - REDUCED_PASS1_BITS + 1);
-            }
-
-            /* Pass 2: process 4 rows from work array, store into output array. */
-            byte[] limit = m_cinfo.m_sample_range_limit;
-            int limitOffset = m_cinfo.m_sampleRangeLimitOffset - RANGE_SUBSET;
-
-            workspaceIndex = 0;
-            for (int ctr = 0; ctr < 4; ctr++)
-            {
-                int currentOutRow = output_row + ctr;
-                /* It's not clear whether a zero row test is worthwhile here ... */
-                var currentOutBuffer = m_componentBuffer[currentOutRow];
-                if (m_workspace[workspaceIndex + 1] == 0 &&
-                    m_workspace[workspaceIndex + 2] == 0 &&
-                    m_workspace[workspaceIndex + 3] == 0 &&
-                    m_workspace[workspaceIndex + 5] == 0 &&
-                    m_workspace[workspaceIndex + 6] == 0 &&
-                    m_workspace[workspaceIndex + 7] == 0)
-                {
-                    /* AC terms all zero */
-                    byte dcval = limit[limitOffset + ((JpegUtils.DESCALE(m_workspace[workspaceIndex + 0], REDUCED_PASS1_BITS + 3)) & RANGE_MASK)];
-
-                    currentOutBuffer[output_col + 0] = dcval;
-                    currentOutBuffer[output_col + 1] = dcval;
-                    currentOutBuffer[output_col + 2] = dcval;
-                    currentOutBuffer[output_col + 3] = dcval;
-
-                    workspaceIndex += JpegConstants.DCTSIZE;       /* advance pointer to next row */
-                    continue;
-                }
-
-                /* Even part */
-
-                int tmp0 = (m_workspace[workspaceIndex + 0]) << (REDUCED_CONST_BITS + 1);
-
-                int tmp2 = m_workspace[workspaceIndex + 2] * REDUCED_FIX_1_847759065 + m_workspace[workspaceIndex + 6] * (-REDUCED_FIX_0_765366865);
-
-                int tmp10 = tmp0 + tmp2;
-                int tmp12 = tmp0 - tmp2;
-
-                /* Odd part */
-
-                int z1 = m_workspace[workspaceIndex + 7];
-                int z2 = m_workspace[workspaceIndex + 5];
-                int z3 = m_workspace[workspaceIndex + 3];
-                int z4 = m_workspace[workspaceIndex + 1];
-
-                tmp0 = z1 * (-REDUCED_FIX_0_211164243) /* sqrt(2) * (c3-c1) */ +
-                       z2 * REDUCED_FIX_1_451774981 /* sqrt(2) * (c3+c7) */ +
-                       z3 * (-REDUCED_FIX_2_172734803) /* sqrt(2) * (-c1-c5) */ +
-                       z4 * REDUCED_FIX_1_061594337; /* sqrt(2) * (c5+c7) */
-
-                tmp2 = z1 * (-REDUCED_FIX_0_509795579) /* sqrt(2) * (c7-c5) */ +
-                       z2 * (-REDUCED_FIX_0_601344887) /* sqrt(2) * (c5-c1) */ +
-                       z3 * REDUCED_FIX_0_899976223 /* sqrt(2) * (c3-c7) */ +
-                       z4 * REDUCED_FIX_2_562915447; /* sqrt(2) * (c1+c3) */
-
-                /* Final output stage */
-
-                currentOutBuffer[output_col + 0] = limit[limitOffset + ((JpegUtils.DESCALE(tmp10 + tmp2, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 3] = limit[limitOffset + ((JpegUtils.DESCALE(tmp10 - tmp2, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + ((JpegUtils.DESCALE(tmp12 + tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 2] = limit[limitOffset + ((JpegUtils.DESCALE(tmp12 - tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 1)) & RANGE_MASK)];
-
-                workspaceIndex += JpegConstants.DCTSIZE;       /* advance pointer to next row */
-            }
-        }
-
-        /// <summary>
-        /// Perform dequantization and inverse DCT on one block of coefficients,
-        /// producing a reduced-size 2x2 output block.
-        /// </summary>
-        private void jpeg_idct_2x2(int component_index, short[] coef_block, int output_row, int output_col)
-        {
-            /* Pass 1: process columns from input, store into work array. */
-            int coefBlockIndex = 0;
-            int workspaceIndex = 0;
-
-            int[] quantTable = m_dctTables[component_index].int_array;
-            int quantTableIndex = 0;
-
-            for (int ctr = JpegConstants.DCTSIZE; ctr > 0; coefBlockIndex++, quantTableIndex++, workspaceIndex++, ctr--)
-            {
-                /* Don't bother to process columns 2,4,6 */
-                if (ctr == JpegConstants.DCTSIZE - 2 || ctr == JpegConstants.DCTSIZE - 4 || ctr == JpegConstants.DCTSIZE - 6)
-                    continue;
-
-                if (coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 1] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 3] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 5] == 0 &&
-                    coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 7] == 0)
-                {
-                    /* AC terms all zero; we need not examine terms 2,4,6 for 2x2 output */
-                    int dcval = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 0],
-                        quantTable[quantTableIndex + JpegConstants.DCTSIZE * 0]) << REDUCED_PASS1_BITS;
-
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 0] = dcval;
-                    m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 1] = dcval;
-
-                    continue;
-                }
-
-                /* Even part */
-
-                int z1 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 0],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 0]);
-                int tmp10 = z1 << (REDUCED_CONST_BITS + 2);
-
-                /* Odd part */
-
-                z1 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 7],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 7]);
-                int tmp0 = z1 * -REDUCED_FIX_0_720959822; /* sqrt(2) * (c7-c5+c3-c1) */
-                z1 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 5],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 5]);
-                tmp0 += z1 * REDUCED_FIX_0_850430095; /* sqrt(2) * (-c1+c3+c5+c7) */
-                z1 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 3],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 3]);
-                tmp0 += z1 * (-REDUCED_FIX_1_272758580); /* sqrt(2) * (-c1+c3-c5-c7) */
-                z1 = REDUCED_DEQUANTIZE(coef_block[coefBlockIndex + JpegConstants.DCTSIZE * 1],
-                    quantTable[quantTableIndex + JpegConstants.DCTSIZE * 1]);
-                tmp0 += z1 * REDUCED_FIX_3_624509785; /* sqrt(2) * (c1+c3+c5+c7) */
-
-                /* Final output stage */
-
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 0] = JpegUtils.DESCALE(tmp10 + tmp0, REDUCED_CONST_BITS - REDUCED_PASS1_BITS + 2);
-                m_workspace[workspaceIndex + JpegConstants.DCTSIZE * 1] = JpegUtils.DESCALE(tmp10 - tmp0, REDUCED_CONST_BITS - REDUCED_PASS1_BITS + 2);
-            }
-
-            /* Pass 2: process 2 rows from work array, store into output array. */
-            workspaceIndex = 0;
-            byte[] limit = m_cinfo.m_sample_range_limit;
-            int limitOffset = m_cinfo.m_sampleRangeLimitOffset - RANGE_SUBSET;
-
-            for (int ctr = 0; ctr < 2; ctr++)
-            {
-                int currentOutRow = output_row + ctr;
-                /* It's not clear whether a zero row test is worthwhile here ... */
-                var currentOutBuffer = m_componentBuffer[currentOutRow];
-                if (m_workspace[workspaceIndex + 1] == 0 &&
-                    m_workspace[workspaceIndex + 3] == 0 &&
-                    m_workspace[workspaceIndex + 5] == 0 &&
-                    m_workspace[workspaceIndex + 7] == 0)
-                {
-                    /* AC terms all zero */
-                    byte dcval = limit[limitOffset + ((JpegUtils.DESCALE(m_workspace[workspaceIndex + 0], REDUCED_PASS1_BITS + 3)) & RANGE_MASK)];
-
-                    currentOutBuffer[output_col + 0] = dcval;
-                    currentOutBuffer[output_col + 1] = dcval;
-
-                    workspaceIndex += JpegConstants.DCTSIZE;       /* advance pointer to next row */
-                    continue;
-                }
-
-                /* Even part */
-
-                int tmp10 = (m_workspace[workspaceIndex + 0]) << (REDUCED_CONST_BITS + 2);
-
-                /* Odd part */
-
-                int tmp0 = m_workspace[workspaceIndex + 7] * (-REDUCED_FIX_0_720959822) /* sqrt(2) * (c7-c5+c3-c1) */ +
-                       m_workspace[workspaceIndex + 5] * REDUCED_FIX_0_850430095 /* sqrt(2) * (-c1+c3+c5+c7) */ +
-                       m_workspace[workspaceIndex + 3] * (-REDUCED_FIX_1_272758580) /* sqrt(2) * (-c1+c3-c5-c7) */ +
-                       m_workspace[workspaceIndex + 1] * REDUCED_FIX_3_624509785; /* sqrt(2) * (c1+c3+c5+c7) */
-
-                /* Final output stage */
-
-                currentOutBuffer[output_col + 0] = limit[limitOffset + ((JpegUtils.DESCALE(tmp10 + tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 2)) & RANGE_MASK)];
-                currentOutBuffer[output_col + 1] = limit[limitOffset + ((JpegUtils.DESCALE(tmp10 - tmp0, REDUCED_CONST_BITS + REDUCED_PASS1_BITS + 3 + 2)) & RANGE_MASK)];
-
-                workspaceIndex += JpegConstants.DCTSIZE;       /* advance pointer to next row */
-            }
-        }
-
-        /// <summary>
-        /// Perform dequantization and inverse DCT on one block of coefficients,
-        /// producing a reduced-size 1x1 output block.
-        /// </summary>
-        private void jpeg_idct_1x1(int component_index, short[] coef_block, int output_row, int output_col)
-        {
-            /* We hardly need an inverse DCT routine for this: just take the
-            * average pixel value, which is one-eighth of the DC coefficient.
-            */
-            int[] quantptr = m_dctTables[component_index].int_array;
-            int dcval = REDUCED_DEQUANTIZE(coef_block[0], quantptr[0]);
-            dcval = JpegUtils.DESCALE(dcval, 3);
-
-            byte[] limit = m_cinfo.m_sample_range_limit;
-            int limitOffset = m_cinfo.m_sampleRangeLimitOffset - RANGE_SUBSET;
-
-            m_componentBuffer[output_row + 0][output_col] = limit[limitOffset + ((dcval) & RANGE_MASK)];
-        }
-
-        /// <summary>
-        /// Dequantize a coefficient by multiplying it by the multiplier-table
-        /// entry; produce an int result.  In this module, both inputs and result
-        /// are 16 bits or less, so either int or short multiply will work.
-        /// </summary>
-        private static int REDUCED_DEQUANTIZE(short coef, int quantval)
-        {
-            return ((int)coef * quantval);
         }
 
         private void jpeg_idct_3x3(int component_index, short[] coef_block, int output_row, int output_col)

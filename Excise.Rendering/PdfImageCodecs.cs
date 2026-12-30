@@ -12,15 +12,14 @@ public static class PdfImageCodecs
 {
     /// <summary>
     /// The JPEG codec Reduce File Size uses to decode and re-encode
-    /// <c>/DCTDecode</c> images. Managed (LibJpeg.NET), so it does not touch
+    /// <c>/DCTDecode</c> images. Managed (Excise.LibJpeg), so it does not touch
     /// SkiaSharp's process-wide native state.
     /// </summary>
     public static IPdfJpegCodec CreateJpegCodec() => LibJpegCodec.Instance;
 }
 
 /// <summary>
-/// <see cref="IPdfJpegCodec"/> over BitMiracle LibJpeg.NET, the library
-/// <see cref="DctImageDecoder"/> already decodes PDF JPEGs with.
+/// <see cref="IPdfJpegCodec"/> over Excise.LibJpeg, which decodes every JPEG.
 /// </summary>
 internal sealed class LibJpegCodec : IPdfJpegCodec
 {

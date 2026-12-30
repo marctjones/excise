@@ -2,6 +2,8 @@
  * This file contains output colorspace conversion routines.
  */
 
+using System;
+
 namespace BitMiracle.LibJpeg.Classic.Internal
 {
     /// <summary>
@@ -36,6 +38,9 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         private int[] m_Cb_b_tab;      /* => table for Cb to B conversion */
         private int[] m_Cr_g_tab;        /* => table for Cr to G conversion */
         private int[] m_Cb_g_tab;        /* => table for Cb to G conversion */
+        private short m_cb_to_green;     /* the factor of that table for sYCC; 0 for bg-sYCC */
+
+        private pixel_layout m_layout = pixel_layout.rgb;
 
         /* Private state for RGB->Y conversion */
         private int[] rgb_y_tab;        /* => table for RGB to Y conversion */
@@ -126,6 +131,31 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                             }
 
                             build_rgb_y_table();
+                            break;
+
+                        default:
+                            cinfo.ERREXIT(J_MESSAGE_CODE.JERR_CONVERSION_NOTIMPL);
+                            break;
+                    }
+                    break;
+
+                case J_COLOR_SPACE.JCS_EXT_RGBA:
+                case J_COLOR_SPACE.JCS_EXT_BGRA:
+                    cinfo.m_out_color_components = 4;
+                    m_layout = cinfo.m_out_color_space == J_COLOR_SPACE.JCS_EXT_RGBA ? pixel_layout.rgba : pixel_layout.bgra;
+                    switch (cinfo.m_jpeg_color_space)
+                    {
+                        case J_COLOR_SPACE.JCS_GRAYSCALE:
+                            m_converter = gray_rgb_convert;
+                            break;
+
+                        case J_COLOR_SPACE.JCS_YCbCr:
+                            m_converter = ycc_rgb_convert;
+                            build_ycc_rgb_table();
+                            break;
+
+                        case J_COLOR_SPACE.JCS_RGB when cinfo.color_transform == J_COLOR_TRANSFORM.JCT_NONE:
+                            m_converter = rgb_convert;
                             break;
 
                         default:
@@ -333,6 +363,9 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         /// </summary>
         private void build_ycc_rgb_table()
         {
+            /* libjpeg-turbo rounds the factor to 0.34414, which now and then changes green by one */
+            m_cb_to_green = m_cinfo.use_triangle_upsampling() ? (short)-22554 : (short)-22553;
+
             /* Normal case, sYCC */
             m_Cr_r_tab = new int[JpegConstants.MAXJSAMPLE + 1];
             m_Cb_b_tab = new int[JpegConstants.MAXJSAMPLE + 1];
@@ -352,9 +385,9 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 /* Cr=>G value is scaled-up -0.714136286 * x */
                 m_Cr_g_tab[i] = (-FIX(0.714136286)) * x;
 
-                /* Cb=>G value is scaled-up -0.344136286 * x */
+                /* Cb=>G value is scaled-up -0.344136286 * x (see m_cb_to_green) */
                 /* We also add in ONE_HALF so that need not do it in inner loop */
-                m_Cb_g_tab[i] = (-FIX(0.344136286)) * x + ONE_HALF;
+                m_Cb_g_tab[i] = m_cb_to_green * x + ONE_HALF;
             }
         }
 
@@ -390,38 +423,39 @@ namespace BitMiracle.LibJpeg.Classic.Internal
 
         private void ycc_rgb_convert(ComponentBuffer[] input_buf, int input_row, byte[][] output_buf, int output_row, int num_rows)
         {
-            int component0RowOffset = m_perComponentOffsets[0];
-            int component1RowOffset = m_perComponentOffsets[1];
-            int component2RowOffset = m_perComponentOffsets[2];
-
             byte[] limit = m_cinfo.m_sample_range_limit;
             int limitOffset = m_cinfo.m_sampleRangeLimitOffset;
+            int width = m_cinfo.m_output_width;
+            int size = m_cinfo.m_out_color_components;
+            int red = m_layout == pixel_layout.bgra ? 2 : 0;
 
-            var component0 = input_buf[0];
-            var component1 = input_buf[1];
-            var component2 = input_buf[2];
-            for (int row = 0; row < num_rows; row++)
+            for (int row = 0; row < num_rows; row++, input_row++)
             {
-                int columnOffset = 0;
-                var inputBuffer0 = component0[input_row + component0RowOffset];
-                var inputBuffer1 = component1[input_row + component1RowOffset];
-                var inputBuffer2 = component2[input_row + component2RowOffset];
-                var outputBuffer = output_buf[output_row + row];
-                for (int col = 0; col < m_cinfo.m_output_width; col++)
+                byte[] inputBuffer0 = input_buf[0][input_row + m_perComponentOffsets[0]];
+                byte[] inputBuffer1 = input_buf[1][input_row + m_perComponentOffsets[1]];
+                byte[] inputBuffer2 = input_buf[2][input_row + m_perComponentOffsets[2]];
+                byte[] outputBuffer = output_buf[output_row + row];
+
+                int col = 0;
+                if (m_cb_to_green != 0)
+                    col = simd_samples.ycc_to_pixels(inputBuffer0, inputBuffer1, inputBuffer2, outputBuffer, width, m_cb_to_green, m_layout);
+
+                for (; col < width; col++)
                 {
                     int yPlusOffset = inputBuffer0[col] + limitOffset;
                     int cb = inputBuffer1[col];
                     int cr = inputBuffer2[col];
+                    int pixel = col * size;
 
                     /* Range-limiting is essential due to noise introduced by DCT losses.
                      * for extended gamut (sYCC) and wide gamut (bg-sYCC) encodings.
                      */
-                    outputBuffer[columnOffset++] = limit[yPlusOffset + m_Cr_r_tab[cr]];
-                    outputBuffer[columnOffset++] = limit[yPlusOffset + ((m_Cb_g_tab[cb] + m_Cr_g_tab[cr]) >> SCALEBITS)];
-                    outputBuffer[columnOffset++] = limit[yPlusOffset + m_Cb_b_tab[cb]];
+                    outputBuffer[pixel + red] = limit[yPlusOffset + m_Cr_r_tab[cr]];
+                    outputBuffer[pixel + 1] = limit[yPlusOffset + ((m_Cb_g_tab[cb] + m_Cr_g_tab[cr]) >> SCALEBITS)];
+                    outputBuffer[pixel + 2 - red] = limit[yPlusOffset + m_Cb_b_tab[cb]];
+                    if (size == 4)
+                        outputBuffer[pixel + 3] = JpegConstants.MAXJSAMPLE;
                 }
-
-                input_row++;
             }
         }
 
@@ -561,33 +595,13 @@ namespace BitMiracle.LibJpeg.Classic.Internal
          */
         private void rgb_convert(ComponentBuffer[] input_buf, int input_row, byte[][] output_buf, int output_row, int num_rows)
         {
-            int component0RowOffset = m_perComponentOffsets[0];
-            int component1RowOffset = m_perComponentOffsets[1];
-            int component2RowOffset = m_perComponentOffsets[2];
-
-            int num_cols = m_cinfo.m_output_width;
-
-            for (int row = 0; row < num_rows; row++)
+            for (int row = 0; row < num_rows; row++, input_row++)
             {
-                int columnOffset = 0;
-                var inputBuffer0 = input_buf[0][input_row + component0RowOffset];
-                var inputBuffer1 = input_buf[1][input_row + component1RowOffset];
-                var inputBuffer2 = input_buf[2][input_row + component2RowOffset];
-                var outputBuffer = output_buf[output_row + row];
-                for (int col = 0; col < num_cols; col++)
-                {
-                    int r = inputBuffer0[col];
-                    int g = inputBuffer1[col];
-                    int b = inputBuffer2[col];
-
-                    /* We can dispense with GETJSAMPLE() here */
-                    outputBuffer[columnOffset + JpegConstants.RGB_RED] = (byte)r;
-                    outputBuffer[columnOffset + JpegConstants.RGB_GREEN] = (byte)g;
-                    outputBuffer[columnOffset + JpegConstants.RGB_BLUE] = (byte)b;
-                    columnOffset += JpegConstants.RGB_PIXELSIZE;
-                }
-
-                input_row++;
+                byte[] inputBuffer0 = input_buf[0][input_row + m_perComponentOffsets[0]];
+                byte[] inputBuffer1 = input_buf[1][input_row + m_perComponentOffsets[1]];
+                byte[] inputBuffer2 = input_buf[2][input_row + m_perComponentOffsets[2]];
+                simd_samples.planes_to_pixels(inputBuffer0, inputBuffer1, inputBuffer2,
+                    output_buf[output_row + row], m_cinfo.m_output_width, m_layout);
             }
         }
 
@@ -599,46 +613,42 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         /// </summary>
         private void ycck_cmyk_convert(ComponentBuffer[] input_buf, int input_row, byte[][] output_buf, int output_row, int num_rows)
         {
-            int component0RowOffset = m_perComponentOffsets[0];
-            int component1RowOffset = m_perComponentOffsets[1];
-            int component2RowOffset = m_perComponentOffsets[2];
-            int component3RowOffset = m_perComponentOffsets[3];
-
             byte[] limit = m_cinfo.m_sample_range_limit;
             int limitOffset = m_cinfo.m_sampleRangeLimitOffset;
+            int width = m_cinfo.m_output_width;
 
-            int num_cols = m_cinfo.m_output_width;
-            var component0 = input_buf[0];
-            var component1 = input_buf[1];
-            var component2 = input_buf[2];
-            var component3 = input_buf[3];
-            for (int row = 0; row < num_rows; row++)
+            for (int row = 0; row < num_rows; row++, input_row++)
             {
-                int columnOffset = 0;
-                var inputBuffer0 = component0[input_row + component0RowOffset];
-                var inputBuffer1 = component1[input_row + component1RowOffset];
-                var inputBuffer2 = component2[input_row + component2RowOffset];
-                var inputBuffer3 = component3[input_row + component3RowOffset];
-                var outputBuffer = output_buf[output_row + row];
-                for (int col = 0; col < num_cols; col++)
+                byte[] inputBuffer0 = input_buf[0][input_row + m_perComponentOffsets[0]];
+                byte[] inputBuffer1 = input_buf[1][input_row + m_perComponentOffsets[1]];
+                byte[] inputBuffer2 = input_buf[2][input_row + m_perComponentOffsets[2]];
+                byte[] inputBuffer3 = input_buf[3][input_row + m_perComponentOffsets[3]];
+                Span<byte> output = output_buf[output_row + row].AsSpan(0, width * 4);
+
+                int col = simd_samples.ycc_to_pixels(inputBuffer0, inputBuffer1, inputBuffer2, output, width, m_cb_to_green, pixel_layout.rgba);
+                for (; col < width; col++)
                 {
-                    int yAdjusted = limitOffset + JpegConstants.MAXJSAMPLE - inputBuffer0[col];
+                    int yPlusOffset = inputBuffer0[col] + limitOffset;
                     int cb = inputBuffer1[col];
                     int cr = inputBuffer2[col];
 
                     /* Range-limiting is essential due to noise introduced by DCT losses,
                      * and for extended gamut encodings (sYCC).
                      */
-                    outputBuffer[columnOffset++] = limit[yAdjusted - m_Cr_r_tab[cr]]; /* red */
-                    outputBuffer[columnOffset++] = limit[yAdjusted - ((m_Cb_g_tab[cb] + m_Cr_g_tab[cr]) >> SCALEBITS)]; /* green */
-                    outputBuffer[columnOffset++] = limit[yAdjusted - m_Cb_b_tab[cb]]; /* blue */
-
-                    /* K passes through unchanged */
-                    /* don't need GETJSAMPLE here */
-                    outputBuffer[columnOffset++] = inputBuffer3[col];
+                    output[col * 4] = limit[yPlusOffset + m_Cr_r_tab[cr]];
+                    output[col * 4 + 1] = limit[yPlusOffset + ((m_Cb_g_tab[cb] + m_Cr_g_tab[cr]) >> SCALEBITS)];
+                    output[col * 4 + 2] = limit[yPlusOffset + m_Cb_b_tab[cb]];
                 }
 
-                input_row++;
+                /* Cyan, magenta and yellow are 255 less red, green and blue; K passes through unchanged */
+                for (col = 0; col < width; col++)
+                {
+                    Span<byte> pixel = output.Slice(col * 4, 4);
+                    pixel[0] = (byte)~pixel[0];
+                    pixel[1] = (byte)~pixel[1];
+                    pixel[2] = (byte)~pixel[2];
+                    pixel[3] = inputBuffer3[col];
+                }
             }
         }
 
@@ -649,28 +659,11 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         /// </summary>
         private void gray_rgb_convert(ComponentBuffer[] input_buf, int input_row, byte[][] output_buf, int output_row, int num_rows)
         {
-            int component0RowOffset = m_perComponentOffsets[0];
-            int component1RowOffset = m_perComponentOffsets[1];
-            int component2RowOffset = m_perComponentOffsets[2];
-
-            int num_cols = m_cinfo.m_output_width;
-            for (int row = 0; row < num_rows; row++)
+            for (int row = 0; row < num_rows; row++, input_row++)
             {
-                int columnOffset = 0;
-                var inputBuffer0 = input_buf[0][input_row + component0RowOffset];
-                var inputBuffer1 = input_buf[0][input_row + component1RowOffset];
-                var inputBuffer2 = input_buf[0][input_row + component2RowOffset];
-                var outputBuffer = output_buf[output_row + row];
-                for (int col = 0; col < num_cols; col++)
-                {
-                    /* We can dispense with GETJSAMPLE() here */
-                    outputBuffer[columnOffset + JpegConstants.RGB_RED] = inputBuffer0[col];
-                    outputBuffer[columnOffset + JpegConstants.RGB_GREEN] = inputBuffer1[col];
-                    outputBuffer[columnOffset + JpegConstants.RGB_BLUE] = inputBuffer2[col];
-                    columnOffset += JpegConstants.RGB_PIXELSIZE;
-                }
-
-                input_row++;
+                byte[] inputBuffer0 = input_buf[0][input_row + m_perComponentOffsets[0]];
+                simd_samples.planes_to_pixels(inputBuffer0, inputBuffer0, inputBuffer0,
+                    output_buf[output_row + row], m_cinfo.m_output_width, m_layout);
             }
         }
 
@@ -769,25 +762,18 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         /// </summary>
         private void null_convert(ComponentBuffer[] input_buf, int input_row, byte[][] output_buf, int output_row, int num_rows)
         {
-            for (int row = 0; row < num_rows; row++)
+            int components = m_cinfo.m_num_components;
+            int width = m_cinfo.m_output_width;
+            for (int row = 0; row < num_rows; row++, input_row++)
             {
-                for (int ci = 0; ci < m_cinfo.m_num_components; ci++)
+                Span<byte> output = output_buf[output_row + row].AsSpan(0, width * components);
+                for (int ci = 0; ci < components; ci++)
                 {
-                    int columnIndex = 0;
-                    int componentOffset = 0;
-                    int perComponentOffset = m_perComponentOffsets[ci];
-                    var inputBuffer = input_buf[ci][input_row + perComponentOffset];
-                    var outputBuffer = output_buf[output_row + row];
-                    for (int col = 0; col < m_cinfo.m_output_width; col++)
-                    {
-                        /* needn't bother with GETJSAMPLE() here */
-                        outputBuffer[ci + componentOffset] = inputBuffer[columnIndex];
-                        componentOffset += m_cinfo.m_num_components;
-                        columnIndex++;
-                    }
+                    /* needn't bother with GETJSAMPLE() here */
+                    ReadOnlySpan<byte> input = input_buf[ci][input_row + m_perComponentOffsets[ci]].AsSpan(0, width);
+                    for (int col = 0; col < input.Length; col++)
+                        output[col * components + ci] = input[col];
                 }
-
-                input_row++;
             }
         }
 

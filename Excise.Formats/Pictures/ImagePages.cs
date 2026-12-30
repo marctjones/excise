@@ -7,6 +7,7 @@ using Excise.Core.Graphics;
 using Excise.Core.Localization;
 using Excise.Objects.Localization;
 using Excise.Objects.Pictures;
+using Excise.Rendering;
 using SkiaSharp;
 
 namespace Excise.Formats.Pictures;
@@ -46,7 +47,7 @@ internal static class ImagePages
         var bytes = File.ReadAllBytes(path);
         if (TiffFile.IsTiff(bytes))
             return new TiffFile(bytes).PageCount;
-        if (OpenPixels(bytes, path) != null)
+        if (OpenPixels(bytes, path) != null || JpegPictureDecoder.ReadHeader(bytes) != null)
             return 1;
         using var codec = OpenCodec(bytes) ?? throw Unreadable(path);
         return 1;
@@ -104,10 +105,18 @@ internal static class ImagePages
                 throw Unreadable(path, ex);
             }
         }
+        if (JpegPictureDecoder.ReadHeader(bytes) is { } jpeg)
+            return (TryEmbedJpeg(bytes) ?? DecodeJpeg(bytes, jpeg, path),
+                (SKEncodedOrigin)JpegSegmentReader.ReadOrientation(bytes), ImageFileDensity.Read(bytes));
         using var codec = OpenCodec(bytes) ?? throw Unreadable(path);
-        var image = (codec.EncodedFormat == SKEncodedImageFormat.Jpeg ? TryEmbedJpeg(bytes) : null)
-            ?? Decode(codec, path);
-        return (image, codec.EncodedOrigin, ImageFileDensity.Read(bytes));
+        return (Decode(codec, path), codec.EncodedOrigin, ImageFileDensity.Read(bytes));
+    }
+
+    private static PdfImage DecodeJpeg(byte[] bytes, JpegPictureDecoder.Header header, string path)
+    {
+        ThrowIfTooLarge(header.Width, header.Height, path);
+        var (rgb, width, height) = JpegPictureDecoder.DecodeRgb(bytes, MaxDecodedPixels) ?? throw Unreadable(path);
+        return PdfImage.FromRgb(width, height, rgb);
     }
 
     private static void AddPages(PdfDocument document, byte[] bytes, string path)
@@ -179,7 +188,7 @@ internal static class ImagePages
             _ => (w, 0, 0, h, 0, 0),
         };
 
-    /// <summary>The JPEG as it is; null for a kind PDF readers do not decode (CMYK, 12-bit, lossless), which Skia decodes instead.</summary>
+    /// <summary>The JPEG as it is; null for a kind that PDF readers do not decode (arithmetic) or that needs its colours explained (CMYK).</summary>
     private static PdfImage? TryEmbedJpeg(byte[] bytes)
     {
         try
@@ -193,12 +202,15 @@ internal static class ImagePages
     }
 
     /// <summary>
-    /// Skia's decoder for a picture file, or null when it knows none. Skia gets the bytes and not a .NET stream:
+    /// Skia's decoder for a picture file that Excise has no reader for, which leaves WebP. Null when it knows none.
+    /// A JPEG that <see cref="JpegPictureDecoder"/> refused is refused here too. Skia gets the bytes and not a .NET stream:
     /// for a damaged BMP it asks to skip more than two gigabytes, SkiaSharp's stream throws inside Skia, and that
     /// ends the whole program.
     /// </summary>
     internal static SKCodec? OpenCodec(byte[] bytes)
     {
+        if (JpegPictureDecoder.IsJpeg(bytes))
+            return null;
         using var data = SKData.CreateCopy(bytes);
         return SKCodec.Create(data);
     }

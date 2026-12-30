@@ -60,11 +60,15 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         * In multi-pass modes, this array points to the current MCU's blocks
         * within the virtual arrays; it is used only by the input side.
         */
-        private JBLOCK[] m_MCU_buffer = new JBLOCK[JpegConstants.D_MAX_BLOCKS_IN_MCU];
+        private coef_block[] m_MCU_buffer = new coef_block[JpegConstants.D_MAX_BLOCKS_IN_MCU];
 
-        /* In multi-pass modes, we need a virtual block array for each component. */
-        private jvirt_array<JBLOCK>[] m_whole_image = new jvirt_array<JBLOCK>[JpegConstants.MAX_COMPONENTS];
-        private jvirt_array<JBLOCK>[] m_coef_arrays;
+        /* In multi-pass modes, we need all blocks of each component: where the first block of
+        * each block row is.  The 64 coefficients of a block are side by side, and so are the
+        * blocks of a row.  Many rows share an array, because the garbage collector moves small
+        * arrays around and leaves large ones where they are.
+        */
+        private const int COEFS_PER_ARRAY = 1 << 21;
+        private coef_block[][] m_whole_image;
 
         /* When doing block smoothing, we latch coefficient Al values here */
         private int[] m_coef_bits_latch;
@@ -80,27 +84,41 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 /* Allocate a full-image virtual array for each component, */
                 /* padded to a multiple of samp_factor DCT blocks in each direction. */
                 /* Note we ask for a pre-zeroed array. */
+                m_whole_image = new coef_block[cinfo.m_num_components][];
                 for (int ci = 0; ci < cinfo.m_num_components; ci++)
                 {
-                    m_whole_image[ci] = jpeg_common_struct.CreateBlocksArray(
-                        JpegUtils.jround_up(cinfo.Comp_info[ci].Width_in_blocks, cinfo.Comp_info[ci].H_samp_factor),
-                        JpegUtils.jround_up(cinfo.Comp_info[ci].height_in_blocks, cinfo.Comp_info[ci].V_samp_factor));
-                    m_whole_image[ci].ErrorProcessor = cinfo;
+                    jpeg_component_info componentInfo = cinfo.Comp_info[ci];
+                    int width = JpegUtils.jround_up(componentInfo.Width_in_blocks, componentInfo.H_samp_factor) * JpegConstants.DCTSIZE2;
+                    int height = JpegUtils.jround_up(componentInfo.height_in_blocks, componentInfo.V_samp_factor);
+                    int rows_per_array = Math.Max(1, COEFS_PER_ARRAY / width);
+
+                    m_whole_image[ci] = new coef_block[height];
+                    short[] blocks = null;
+                    for (int row = 0; row < height; row++)
+                    {
+                        if (row % rows_per_array == 0)
+                            blocks = new short[Math.Min(rows_per_array, height - row) * width];
+
+                        m_whole_image[ci][row].data = blocks;
+                        m_whole_image[ci][row].offset = row % rows_per_array * width;
+                    }
                 }
 
                 m_useDummyConsumeData = false;
                 m_decompressor = DecompressorType.Ordinary;
-                m_coef_arrays = m_whole_image; /* link to virtual arrays */
             }
             else
             {
                 /* We only need a single-MCU buffer. */
+                short[] blocks = new short[JpegConstants.D_MAX_BLOCKS_IN_MCU * JpegConstants.DCTSIZE2];
                 for (int i = 0; i < JpegConstants.D_MAX_BLOCKS_IN_MCU; i++)
-                    m_MCU_buffer[i] = new JBLOCK();
+                {
+                    m_MCU_buffer[i].data = blocks;
+                    m_MCU_buffer[i].offset = i * JpegConstants.DCTSIZE2;
+                }
 
                 m_useDummyConsumeData = true;
                 m_decompressor = DecompressorType.OnePass;
-                m_coef_arrays = null; /* flag for no virtual arrays */
             }
         }
 
@@ -123,25 +141,32 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             if (m_useDummyConsumeData)
                 return ReadResult.JPEG_SUSPENDED;  /* Always indicate nothing was done */
 
-            JBLOCK[][][] buffer = new JBLOCK[JpegConstants.MAX_COMPS_IN_SCAN][][];
-
-            /* Align the virtual buffers for the components used in this scan. */
-            for (int ci = 0; ci < m_cinfo.m_comps_in_scan; ci++)
-            {
-                jpeg_component_info componentInfo = m_cinfo.Comp_info[m_cinfo.m_cur_comp_info[ci]];
-
-                buffer[ci] = m_whole_image[componentInfo.Component_index].Access(
-                    m_cinfo.m_input_iMCU_row * componentInfo.V_samp_factor, componentInfo.V_samp_factor);
-
-                /* Note: entropy decoder expects buffer to be zeroed,
-                 * but this is handled automatically by the memory manager
-                 * because we requested a pre-zeroed array.
-                 */
-            }
+            /* Note: entropy decoder expects the blocks to be zeroed, and new arrays are. */
 
             /* Loop to process one whole iMCU row */
             for (int yoffset = m_MCU_vert_offset; yoffset < m_MCU_rows_per_iMCU_row; yoffset++)
             {
+                if (m_cinfo.m_comps_in_scan == 1)
+                {
+                    /* One block per MCU, as in most scans of a progressive file */
+                    jpeg_component_info component = m_cinfo.Comp_info[m_cinfo.m_cur_comp_info[0]];
+                    coef_block row = m_whole_image[component.Component_index][
+                        m_cinfo.m_input_iMCU_row * component.V_samp_factor + yoffset];
+                    m_MCU_buffer[0].data = row.data;
+                    for (; m_MCU_ctr < m_cinfo.m_MCUs_per_row; m_MCU_ctr++)
+                    {
+                        m_MCU_buffer[0].offset = row.offset + m_MCU_ctr * JpegConstants.DCTSIZE2;
+                        if (!m_cinfo.m_entropy.decode_mcu(m_MCU_buffer))
+                        {
+                            m_MCU_vert_offset = yoffset;
+                            return ReadResult.JPEG_SUSPENDED;
+                        }
+                    }
+
+                    m_MCU_ctr = 0;
+                    continue;
+                }
+
                 for (int MCU_col_num = m_MCU_ctr; MCU_col_num < m_cinfo.m_MCUs_per_row; MCU_col_num++)
                 {
                     /* Construct list of pointers to DCT blocks belonging to this MCU */
@@ -149,12 +174,15 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     for (int ci = 0; ci < m_cinfo.m_comps_in_scan; ci++)
                     {
                         jpeg_component_info componentInfo = m_cinfo.Comp_info[m_cinfo.m_cur_comp_info[ci]];
+                        int start_row = m_cinfo.m_input_iMCU_row * componentInfo.V_samp_factor + yoffset;
                         int start_col = MCU_col_num * componentInfo.MCU_width;
                         for (int yindex = 0; yindex < componentInfo.MCU_height; yindex++)
                         {
+                            coef_block row = m_whole_image[componentInfo.Component_index][start_row + yindex];
                             for (int xindex = 0; xindex < componentInfo.MCU_width; xindex++)
                             {
-                                m_MCU_buffer[blkn] = buffer[ci][yindex + yoffset][start_col + xindex];
+                                m_MCU_buffer[blkn].data = row.data;
+                                m_MCU_buffer[blkn].offset = row.offset + (start_col + xindex) * JpegConstants.DCTSIZE2;
                                 blkn++;
                             }
                         }
@@ -193,7 +221,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         public void start_output_pass()
         {
             /* If multipass, check to see whether to use block smoothing on this pass */
-            if (m_coef_arrays != null)
+            if (m_whole_image != null)
             {
                 if (m_cinfo.m_do_block_smoothing && smoothing_ok())
                     m_decompressor = DecompressorType.Smooth;
@@ -222,10 +250,29 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             return 0;
         }
 
-        /* Pointer to array of coefficient virtual arrays, or null if none */
+        /* A copy of the coefficients for an application that asks for them, or null if none */
         public jvirt_array<JBLOCK>[] GetCoefArrays()
         {
-            return m_coef_arrays;
+            if (m_whole_image == null)
+                return null;
+
+            jvirt_array<JBLOCK>[] arrays = new jvirt_array<JBLOCK>[JpegConstants.MAX_COMPONENTS];
+            for (int ci = 0; ci < m_whole_image.Length; ci++)
+            {
+                coef_block[] rows = m_whole_image[ci];
+                jpeg_component_info componentInfo = m_cinfo.Comp_info[ci];
+                arrays[ci] = jpeg_common_struct.CreateBlocksArray(
+                    JpegUtils.jround_up(componentInfo.Width_in_blocks, componentInfo.H_samp_factor), rows.Length);
+                arrays[ci].ErrorProcessor = m_cinfo;
+                JBLOCK[][] blocks = arrays[ci].Access(0, rows.Length);
+                for (int row = 0; row < rows.Length; row++)
+                {
+                    for (int column = 0; column < blocks[row].Length; column++)
+                        Array.Copy(rows[row].data, rows[row].offset + column * JpegConstants.DCTSIZE2, blocks[row][column].data, 0, JpegConstants.DCTSIZE2);
+                }
+            }
+
+            return arrays;
         }
 
         /// <summary>
@@ -241,6 +288,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         {
             int last_MCU_col = m_cinfo.m_MCUs_per_row - 1;
             int last_iMCU_row = m_cinfo.m_total_iMCU_rows - 1;
+            m_cinfo.m_idct.set_output(output_buf);
 
             /* Loop to process as much as one whole iMCU row */
             for (int yoffset = m_MCU_vert_offset; yoffset < m_MCU_rows_per_iMCU_row; yoffset++)
@@ -248,12 +296,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 for (int MCU_col_num = m_MCU_ctr; MCU_col_num <= last_MCU_col; MCU_col_num++)
                 {
                     /* Try to fetch an MCU.  Entropy decoder expects buffer to be zeroed. */
-                    if (m_cinfo.lim_Se != 0)
-                    {
-                        /* can bypass in DC only case */
-                        for (int i = 0; i < m_cinfo.m_blocks_in_MCU; i++)
-                            Array.Clear(m_MCU_buffer[i].data, 0, m_MCU_buffer[i].data.Length);
-                    }
+                    Array.Clear(m_MCU_buffer[0].data, 0, m_cinfo.m_blocks_in_MCU * JpegConstants.DCTSIZE2);
 
                     if (!m_cinfo.m_entropy.decode_mcu(m_MCU_buffer))
                     {
@@ -291,7 +334,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                                 for (int xindex = 0; xindex < useful_width; xindex++)
                                 {
                                     m_cinfo.m_idct.inverse(componentInfo.Component_index,
-                                        m_MCU_buffer[blkn + xindex].data, output_buf[componentInfo.Component_index],
+                                        m_MCU_buffer[blkn + xindex].data, m_MCU_buffer[blkn + xindex].offset,
                                         outputIndex, output_col);
 
                                     output_col += componentInfo.DCT_h_scaled_size;
@@ -341,6 +384,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             }
 
             int last_iMCU_row = m_cinfo.m_total_iMCU_rows - 1;
+            m_cinfo.m_idct.set_output(output_buf);
 
             /* OK, output from the virtual arrays. */
             for (int ci = 0; ci < m_cinfo.m_num_components; ci++)
@@ -350,10 +394,6 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 /* Don't bother to IDCT an uninteresting component. */
                 if (!componentInfo.component_needed)
                     continue;
-
-                /* Align the virtual buffer for this component. */
-                JBLOCK[][] buffer = m_whole_image[ci].Access(m_cinfo.m_output_iMCU_row * componentInfo.V_samp_factor,
-                    componentInfo.V_samp_factor);
 
                 /* Count non-dummy DCT block rows in this iMCU row. */
                 int block_rows;
@@ -372,10 +412,11 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 for (int block_row = 0; block_row < block_rows; block_row++)
                 {
                     int output_col = 0;
+                    coef_block row = m_whole_image[ci][m_cinfo.m_output_iMCU_row * componentInfo.V_samp_factor + block_row];
                     for (int block_num = 0; block_num < componentInfo.Width_in_blocks; block_num++)
                     {
                         m_cinfo.m_idct.inverse(componentInfo.Component_index,
-                            buffer[block_row][block_num].data, output_buf[ci], rowIndex, output_col);
+                            row.data, row.offset + block_num * JpegConstants.DCTSIZE2, rowIndex, output_col);
 
                         output_col += componentInfo.DCT_h_scaled_size;
                     }
@@ -416,6 +457,8 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             }
 
             int last_iMCU_row = m_cinfo.m_total_iMCU_rows - 1;
+            m_cinfo.m_idct.set_output(output_buf);
+            short[] workspace = new short[JpegConstants.DCTSIZE2];
 
             /* OK, output from the virtual arrays. */
             for (int ci = 0; ci < m_cinfo.m_num_components; ci++)
@@ -427,13 +470,11 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     continue;
 
                 int block_rows;
-                int access_rows;
                 bool last_row;
                 /* Count non-dummy DCT block rows in this iMCU row. */
                 if (m_cinfo.m_output_iMCU_row < last_iMCU_row)
                 {
                     block_rows = componentInfo.V_samp_factor;
-                    access_rows = block_rows * 2; /* this and next iMCU row */
                     last_row = false;
                 }
                 else
@@ -442,26 +483,12 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     block_rows = componentInfo.height_in_blocks % componentInfo.V_samp_factor;
                     if (block_rows == 0)
                         block_rows = componentInfo.V_samp_factor;
-                    access_rows = block_rows; /* this iMCU row only */
                     last_row = true;
                 }
 
-                /* Align the virtual buffer for this component. */
-                JBLOCK[][] buffer = null;
-                bool first_row;
-                int bufferRowOffset = 0;
-                if (m_cinfo.m_output_iMCU_row > 0)
-                {
-                    access_rows += componentInfo.V_samp_factor; /* prior iMCU row too */
-                    buffer = m_whole_image[ci].Access((m_cinfo.m_output_iMCU_row - 1) * componentInfo.V_samp_factor, access_rows);
-                    bufferRowOffset = componentInfo.V_samp_factor; /* point to current iMCU row */
-                    first_row = false;
-                }
-                else
-                {
-                    buffer = m_whole_image[ci].Access(0, access_rows);
-                    first_row = true;
-                }
+                coef_block[] buffer = m_whole_image[ci];
+                bool first_row = m_cinfo.m_output_iMCU_row == 0;
+                int bufferRowOffset = m_cinfo.m_output_iMCU_row * componentInfo.V_samp_factor;
 
                 /* Fetch component-dependent info */
                 int coefBitsOffset = ci * SAVED_COEFS;
@@ -493,15 +520,15 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     /* We fetch the surrounding DC values using a sliding-register approach.
                      * Initialize all nine here so as to do the right thing on narrow pics.
                      */
-                    int DC1 = buffer[prev_block_row][0][0];
+                    int DC1 = buffer[prev_block_row].data[buffer[prev_block_row].offset];
                     int DC2 = DC1;
                     int DC3 = DC1;
 
-                    int DC4 = buffer[bufferIndex][0][0];
+                    int DC4 = buffer[bufferIndex].data[buffer[bufferIndex].offset];
                     int DC5 = DC4;
                     int DC6 = DC4;
 
-                    int DC7 = buffer[next_block_row][0][0];
+                    int DC7 = buffer[next_block_row].data[buffer[next_block_row].offset];
                     int DC8 = DC7;
                     int DC9 = DC7;
 
@@ -510,15 +537,14 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     for (int block_num = 0; block_num <= last_block_column; block_num++)
                     {
                         /* Fetch current DCT block into workspace so we can modify it. */
-                        JBLOCK workspace = new JBLOCK();
-                        Buffer.BlockCopy(buffer[bufferIndex][block_num].data, 0, workspace.data, 0, workspace.data.Length * sizeof(short));
+                        Array.Copy(buffer[bufferIndex].data, buffer[bufferIndex].offset + block_num * JpegConstants.DCTSIZE2, workspace, 0, JpegConstants.DCTSIZE2);
 
                         /* Update DC values */
                         if (block_num < last_block_column)
                         {
-                            DC3 = buffer[prev_block_row][block_num + 1][0];
-                            DC6 = buffer[bufferIndex][block_num + 1][0];
-                            DC9 = buffer[next_block_row][block_num + 1][0];
+                            DC3 = buffer[prev_block_row].data[buffer[prev_block_row].offset + (block_num + 1) * JpegConstants.DCTSIZE2];
+                            DC6 = buffer[bufferIndex].data[buffer[bufferIndex].offset + (block_num + 1) * JpegConstants.DCTSIZE2];
+                            DC9 = buffer[next_block_row].data[buffer[next_block_row].offset + (block_num + 1) * JpegConstants.DCTSIZE2];
                         }
 
                         /* Compute coefficient estimates per K.8.
@@ -636,7 +662,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                         }
 
                         /* OK, do the IDCT */
-                        m_cinfo.m_idct.inverse(componentInfo.Component_index, workspace.data, output_buf[ci], outputRow, output_col);
+                        m_cinfo.m_idct.inverse(componentInfo.Component_index, workspace, 0, outputRow, output_col);
 
                         /* Advance for next column */
                         DC1 = DC2;

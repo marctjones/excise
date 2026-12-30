@@ -8,8 +8,8 @@ using SkiaSharp;
 namespace Excise.Rendering;
 
 /// <summary>
-/// Context-free DCT codec policy for PDF color transforms that Skia cannot
-/// infer reliably. PDF object resolution and filter selection remain with the
+/// Context-free DCT codec policy for PDF color transforms that the JPEG alone
+/// does not tell. PDF object resolution and filter selection remain with the
 /// render execution layer.
 /// </summary>
 internal static class DctImageDecoder
@@ -37,7 +37,7 @@ internal static class DctImageDecoder
 
     /// <summary>
     /// Why a <see cref="Decode"/> produced no bitmap — the distinction the
-    /// caller needs in order to decide whether a generic Skia decode is a
+    /// caller needs in order to decide whether a generic decode is a
     /// reasonable second attempt or a way of fabricating content (#1383).
     /// </summary>
     internal enum DctDecodeFailure
@@ -114,8 +114,8 @@ internal static class DctImageDecoder
             // Jpeg_color_space = JCS_YCCK to a 3-component JPEG makes libjpeg
             // throw "Bogus JPEG colorspace" first — so the outcome reaching the
             // caller was an ordinary decode failure, and the caller fell
-            // through to a generic Skia decode that ignores the dictionary's
-            // CMYK claim. Skia filled the truncated scan data with 0x80:
+            // through to a generic decode that ignores the dictionary's
+            // CMYK claim. It filled the truncated scan data with 0x80:
             // 2,414,880 pixels of exactly (128,128,128) at 150 dpi, a flat grey
             // rectangle a reader cannot tell from real content. §7.4.8 defers
             // DCTDecode to ISO/IEC 10918 and prescribes no recovery, and
@@ -142,9 +142,8 @@ internal static class DctImageDecoder
 
             decompressor.Jpeg_color_space = inputColorSpace;
             decompressor.Out_color_space = outputColorSpace;
-            // LibJpeg.NET's scaled IDCT (Scale_denom 2/4/8) returns all-zero
-            // samples (black RGB, white CMYK; #2222), so the codec always
-            // decodes at full scale and the reduction is a box average taken
+            // The codec decodes at full scale (its scaled IDCT was broken when
+            // this was written, #2222) and the reduction is a box average taken
             // while the scanlines stream past (ReducingScanlineReader): the
             // memory is the reduced output's, never the full image's.
             decompressor.Scale_num = 1;
@@ -183,7 +182,7 @@ internal static class DctImageDecoder
             }
             catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
-                // Malformed JPEG data can also make native cleanup fail.
+                // Malformed JPEG data can also make cleanup fail.
             }
         }
     }
@@ -198,8 +197,7 @@ internal static class DctImageDecoder
         => colorSpace.Type is PdfColorSpaceType.Indexed or PdfColorSpaceType.Separation or PdfColorSpaceType.DeviceN;
 
     /// <summary>
-    /// A grey or RGB JPEG decoded to a bitmap (by Skia or by excise's libjpeg RGB
-    /// path) still holds component samples: DCTDecode is a filter (§7.4.8). They are
+    /// A grey or RGB JPEG decoded to a bitmap (by <see cref="JpegPictureDecoder"/> or by <see cref="Decode"/>) still holds component samples: DCTDecode is a filter (§7.4.8). They are
     /// read through the image dictionary as a Flate image's are, by the same code:
     /// <c>/Decode</c> (§8.9.5.2, #2283), the <c>/Mask</c> colour key (§8.9.6.4) and
     /// the <c>/ColorSpace</c> (ICCBased, CalGray, CalRGB, Lab: #2269, #2281). Only a
@@ -341,7 +339,7 @@ internal static class DctImageDecoder
     /// index into the lookup table (§8.6.6.3), a Separation or DeviceN sample
     /// is a colorant tint that goes through the tint transform to the
     /// alternate space (§8.6.6.4, §8.6.6.5). The decoded bytes therefore go
-    /// through <see cref="RawSampleImageDecoder"/>, never through Skia's
+    /// through <see cref="RawSampleImageDecoder"/>, never through the
     /// generic decode, which paints the JPEG's own components as RGB or grey.
     /// <para>The colour transform is the filter's (§7.4.8 Table 13): the
     /// Adobe APP14 marker, else a declared <c>/ColorTransform</c>, else
@@ -454,19 +452,14 @@ internal static class DctImageDecoder
                 LibJpegGuard.ThrowIfTooManyScans(request.Bytes);
 
             // #2307: a one-component JPEG's samples need no colour transform,
-            // so libjpeg-turbo (through Skia) decodes them natively instead of
-            // LibJpeg.NET running the IDCT in managed code: at 1/d with its
-            // scaled IDCT (LibJpeg.NET's own returns zeros, #2222), and at full
-            // size too (#2517), where both run the same integer IDCT and give
-            // the same bytes, about four times faster. The tints are still
+            // so they are decoded at 1/d straight away. The tints are still
             // averaged before the tint transform. An Indexed image is only ever
-            // read at full size here: an index cannot be averaged. Anything
-            // Skia cannot decode to grey takes the libjpeg path below.
+            // read at full size here: an index cannot be averaged.
             var gray = !reducedForCeiling && components == 1 &&
                        decompressor.Num_components == 1 &&
                        (denominator == 1 || colorSpace.Type != PdfColorSpaceType.Indexed)
                 ? EncodedImageDecoder.DecodeGraySamplesAtScale(
-                    request.Bytes, request.SourceWidth, request.SourceHeight, denominator)
+                    request.Bytes, request.SourceWidth, request.SourceHeight, denominator, request.CancellationToken)
                 : null;
 
             var rowBytes = 0;
@@ -545,7 +538,7 @@ internal static class DctImageDecoder
             }
             catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
-                // Malformed JPEG data can also make native cleanup fail.
+                // Malformed JPEG data can also make cleanup fail.
             }
         }
     }
@@ -629,7 +622,7 @@ internal static class DctImageDecoder
     /// whole-image coefficient buffers. The SOF is untrusted: a 200-byte JPEG
     /// can declare 65535 x 65535 x 4. Throws the typed resource guard, which
     /// the decode paths let through so the renderer can report it rather than
-    /// retry the same bytes through Skia's generic decode.
+    /// retry the same bytes through the generic decode.
     /// </summary>
     private static void ThrowIfOverDecodeCeiling(jpeg_decompress_struct decompressor, long maxBytes)
         => StreamDecodeLimits.ThrowIfImageExceeds(
@@ -816,22 +809,15 @@ internal static class DctImageDecoder
         };
     }
 
-    /// <summary>Bytes per 8 x 8 coefficient block in LibJpeg.NET and in Skia's libjpeg-turbo.</summary>
-    internal const int LibJpegBytesPerBlock = 192, SkiaBytesPerBlock = 128;
+    /// <summary>What an 8 x 8 block takes in Excise.LibJpeg: 64 coefficients of 2 bytes, and 16 bytes to find them.</summary>
+    private const int BytesPerBlock = 144;
 
     /// <summary>
     /// The whole-image coefficient buffers a multi-scan decode allocates in
     /// <c>jpeg_start_decompress</c>, whatever the output scale: for each
-    /// component, its blocks (rounded up to whole MCUs) x 64 coefficients x
-    /// 2 bytes. Measured: a 14000 x 14000 4:2:0 progressive JPEG (588 MB by
-    /// this count) peaks at 690 MB RSS through Skia's 1/8 decode.
-    /// <para>LibJpeg.NET holds each block as its own object with its own array,
-    /// about half as much again (#2582: 196 MB allocated where 2 bytes a
-    /// coefficient gives 128 MB), so its decodes count
-    /// <see cref="LibJpegBytesPerBlock"/>.</para>
+    /// component, its blocks (rounded up to whole MCUs) x <see cref="BytesPerBlock"/> (#2582).
     /// </summary>
-    internal static long CoefficientBufferBytes(
-        jpeg_decompress_struct decompressor, int bytesPerBlock = LibJpegBytesPerBlock)
+    internal static long CoefficientBufferBytes(jpeg_decompress_struct decompressor)
     {
         var components = decompressor.Comp_info;
         if (components == null || components.Length == 0)
@@ -851,7 +837,7 @@ internal static class DctImageDecoder
             var v = Math.Max(1, components[c].V_samp_factor);
             var blocksWide = CeilDiv(CeilDiv((long)decompressor.Image_width * h, maxH), 8);
             var blocksHigh = CeilDiv(CeilDiv((long)decompressor.Image_height * v, maxV), 8);
-            total += CeilDiv(blocksWide, h) * h * CeilDiv(blocksHigh, v) * v * bytesPerBlock;
+            total += CeilDiv(blocksWide, h) * h * CeilDiv(blocksHigh, v) * v * BytesPerBlock;
         }
 
         return total;
@@ -860,50 +846,23 @@ internal static class DctImageDecoder
     }
 
     /// <summary>
-    /// For a codec that decodes the JPEG itself at a reduced scale (Skia),
+    /// For <see cref="JpegPictureDecoder"/>, which decodes at a reduced scale,
     /// before any decode, since a reduced output does not shrink a multi-scan
     /// JPEG's coefficient buffers (a 545-byte progressive JPEG declaring
-    /// 16000 x 16000 took 814 MB through Skia's 1/8 decode): one whose
+    /// 16000 x 16000 took 814 MB at 1/8): one whose
     /// buffers AND full-size output are past the ceiling is refused, with
     /// <see cref="UnreducibleReason"/> when it is a plausible image; one whose
     /// output fits is refused only as an implausible stream
     /// (<see cref="ThrowIfImplausibleCoefficientBuffers"/>). One with more than
     /// <see cref="LibJpegGuard.MaxScans"/> scans is refused whatever its size.
     /// </summary>
-    internal static void ThrowIfMultiScanCoefficientsExceed(string what, byte[] bytes, long bytesPerPixel, long maxBytes)
+    internal static void ThrowIfMultiScanCoefficientsExceed(
+        string what, byte[] bytes, JpegPictureDecoder.Header header, long bytesPerPixel, long maxBytes)
     {
-        if (bytes.Length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8)
+        if (!header.HasSeveralScans)
             return;
 
-        long width, height, coefficientBytes;
-        var decompressor = new jpeg_decompress_struct();
-        try
-        {
-            using var input = new MemoryStream(bytes, writable: false);
-            decompressor.jpeg_stdio_src(input);
-            decompressor.jpeg_read_header(true);
-            if (!decompressor.jpeg_has_multiple_scans())
-                return;
-
-            (width, height) = (decompressor.Image_width, decompressor.Image_height);
-            coefficientBytes = CoefficientBufferBytes(decompressor, SkiaBytesPerBlock);
-        }
-        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
-        {
-            return;
-        }
-        finally
-        {
-            try
-            {
-                decompressor.jpeg_destroy();
-            }
-            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
-            {
-                // Malformed JPEG data can also make native cleanup fail.
-            }
-        }
-
+        var (width, height, _, coefficientBytes) = header;
         LibJpegGuard.ThrowIfTooManyScans(bytes);
 
         if (coefficientBytes <= maxBytes)
@@ -959,38 +918,6 @@ internal static class DctImageDecoder
         }
 
         return false;
-    }
-
-    /// <summary>
-    /// True for a JPEG whose decode needs whole-image coefficient buffers
-    /// (progressive, or non-interleaved sequential); null when the header
-    /// cannot be read as a JPEG. Reads the header only.
-    /// </summary>
-    internal static bool? HasMultipleScans(byte[] bytes)
-    {
-        var decompressor = new jpeg_decompress_struct();
-        try
-        {
-            using var input = new MemoryStream(bytes, writable: false);
-            decompressor.jpeg_stdio_src(input);
-            decompressor.jpeg_read_header(true);
-            return decompressor.jpeg_has_multiple_scans();
-        }
-        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
-        {
-            return null;
-        }
-        finally
-        {
-            try
-            {
-                decompressor.jpeg_destroy();
-            }
-            catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
-            {
-                // Malformed JPEG data can also make native cleanup fail.
-            }
-        }
     }
 
     private static SKBitmap? DecodeRgb(

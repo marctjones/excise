@@ -56,6 +56,27 @@ public class ImageStampDecoderTests : IDisposable
     }
 
     [Fact]
+    public void AJpegFromAPhone_IsTurnedUpright()
+    {
+        using var stored = new SKBitmap(64, 32);
+        stored.Erase(SKColors.Black);
+        using (var canvas = new SKCanvas(stored))
+            canvas.DrawRect(0, 0, 32, 32, new SKPaint { Color = SKColors.White });
+        using var encoded = stored.Encode(SKEncodedImageFormat.Jpeg, 95);
+        // EXIF orientation 6: the stored left side is shown at the top.
+        byte[] exif = [0xFF, 0xE1, 0, 34, .. "Exif\0\0MM\0*\0\0\0\b\0\u0001"u8, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
+        var path = Path.Combine(Path.GetTempPath(), $"excise-decoder-{Guid.NewGuid():N}.jpg");
+        _temp.Add(path);
+        File.WriteAllBytes(path, [0xFF, 0xD8, .. exif, .. encoded.ToArray().AsSpan(2)]);
+
+        ImageStampDecoder.TryDecode(path, out var image).Should().BeTrue();
+
+        (image.Width, image.Height, image.HasTransparency).Should().Be((32, 64, false));
+        ((int)image.Rgb[0]).Should().BeGreaterThan(250, "the light half is on top");
+        ((int)image.Rgb[^1]).Should().BeLessThan(5);
+    }
+
+    [Fact]
     public void ANonImage_IsRefused()
     {
         var path = Path.Combine(Path.GetTempPath(), $"excise-decoder-{Guid.NewGuid():N}.png");

@@ -2209,6 +2209,25 @@ namespace BitMiracle.LibJpeg.Classic
         }
 
         /// <summary>
+        /// The standard Huffman tables where a JPEG to decode defines none, as in the frames of a Motion JPEG.
+        /// </summary>
+        internal static void add_missing_std_tables(JHUFF_TBL[] dc, JHUFF_TBL[] ac)
+        {
+            dc[0] ??= std_table(bits_dc_luminance, val_dc_luminance);
+            ac[0] ??= std_table(bits_ac_luminance, val_ac_luminance);
+            dc[1] ??= std_table(bits_dc_chrominance, val_dc_chrominance);
+            ac[1] ??= std_table(bits_ac_chrominance, val_ac_chrominance);
+        }
+
+        private static JHUFF_TBL std_table(byte[] bits, byte[] val)
+        {
+            JHUFF_TBL table = new JHUFF_TBL();
+            Buffer.BlockCopy(bits, 0, table.Bits, 0, table.Bits.Length);
+            Buffer.BlockCopy(val, 0, table.Huffval, 0, val.Length);
+            return table;
+        }
+
+        /// <summary>
         /// Define a Huffman table
         /// </summary>
         private void add_huff_table(ref JHUFF_TBL htblptr, byte[] bits, byte[] val)
