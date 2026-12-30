@@ -2,6 +2,70 @@
 
 Numbers from one machine compare only with each other. The Mac's own records are listed at the end.
 
+## 3.56.0, cloud Linux, 30 December 2026
+
+3.36.0 (the published version), 3.52.0 (`f8c75091`) and 3.56.0 (`846c4372`) in turns on one machine: 4 virtual cores, 15 GB
+of memory, no graphics card, .NET SDK 10.0.400. The machine was faster than the day before, so compare only within this
+section. The documents and the method are those of the section below.
+
+### The app
+
+Medians of 7 or 8 launches and 5 runs of the rest. Processor time includes opening the document.
+
+| What | Document | 3.36.0 | 3.52.0 | 3.56.0 |
+|---|---|---|---|---|
+| Launch until page 1 is drawn | court ruling | 1.21 s | 1.24 s | 1.24 s |
+| | book, 232 pages | 1.18 s | 1.13 s | 1.14 s |
+| | signed contract | 1.36 s | 1.36 s | 1.40 s |
+| First search, waiting time | book | 2.6 s | 1.7 s | 1.6 s |
+| 30 page turns, processor time | book | 1.8 s | 1.8 s | 1.9 s |
+| 18 page turns, processor time | signed contract | 5.8 s | 5.8 s | 5.8 s |
+| Scroll end to end, processor time | signed contract | 10.3 s | 10.7 s | 11.2 s |
+| Three zoom steps, single page, processor time | budget with charts | 2.7 s | 1.3 s | 1.2 s |
+| Redact a word everywhere and save, waiting time | book | 5.0 s | 4.8 s | 5.3 s |
+
+| Most memory in use (resident) | 3.36.0 | 3.52.0 | 3.56.0 |
+|---|---|---|---|
+| No document | 221 MB | 232 MB | 235 MB |
+| Report with maps, 4 pages | 414 MB | 415 MB | 427 MB |
+| Book, 30 page turns | 338 MB | 310 MB | 317 MB |
+| Book, three searches | 539 MB | 377 MB | 416 MB |
+| Book, redact and save | 567 MB | 595 MB | 606 MB |
+| Budget, three zoom steps, single page | 479 MB | 332 MB | 342 MB |
+| Signed contract, 18 page turns | 657 MB | 611 MB | 615 MB |
+| Signed contract, scrolled end to end | 1412 MB | 1121 MB | 1174 MB |
+
+The app on disk takes 87.5 MB in 3.56.0 and 86.9 MB in 3.52.0, both built with the scenario runner. Splitting
+`Excise.Core` into libraries and all else since 3.52.0 add 0.6 MB together.
+
+- **The check for harmful content (3.53.0)** runs once after a document opens. For the book it takes about 25 ms of
+  processor time and leaves 16 MB more in use: 273 MB right after opening, against 257 MB in 3.52.0. A build of 3.56.0
+  without the check takes 258 MB, so the check is the cause. The budget is ready in 128 ms instead of 100 ms, and in 98 ms
+  without the check. These are medians of 8 runs.
+- **Three searches in the book:** the 39 MB between 3.52.0 and 3.56.0 did not repeat. In a second set of 5 runs both peaked
+  at about 423 MB, and 3.52.0 varies between 363 and 427 MB.
+- Scrolling and redacting differ by less than the runs of one version do.
+
+### The engine
+
+Each number adds up the fastest of three rounds for every document.
+
+| What | Documents | 3.36.0 | 3.52.0 | 3.56.0 |
+|---|---|---|---|---|
+| Open | 13 | 20 ms | 21 ms | 23 ms |
+| Open and draw page 1 at 120 dpi | 13 | 1.24 s | 1.11 s | 1.11 s |
+| Draw the first 8 pages | 13 | 4.4 s | 4.5 s | 4.5 s |
+| Read the text of the first 8 pages | 13 | 0.76 s | 0.77 s | 0.77 s |
+| Copy the first 8 pages with formatting | 7 | 4.2 s | 3.0 s | 3.0 s |
+| Search every page for "the" | 7 | 3.6 s | 2.6 s | 2.6 s |
+| Save | 13 | 0.64 s | 0.66 s | 0.64 s |
+| Redact "the" everywhere and save | 7 | 25.4 s | 22.8 s | 22.8 s |
+| Redact "agreement" everywhere and save | 7 | 14.3 s | 17.6 s | 16.3 s |
+
+**Damaged files:** nine copies of three documents, each with its end cut off, a wrong start address or 4,000 empty bytes in
+the middle. 3.56.0 opens all nine, each in 1 to 43 ms. 3.36.0 and 3.52.0 could not open one of them. The book with
+empty bytes takes 14 ms instead of 9; the others take as long as before.
+
 ## 3.20.0 to 3.52.0, cloud Linux, 29 December 2026
 
 Seven versions in turns on one machine: 4 virtual cores, 15 GB of memory, no graphics card, .NET SDK 10.0.400. 3.20.0 to
