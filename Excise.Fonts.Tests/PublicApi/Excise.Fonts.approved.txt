@@ -1,1 +1,50 @@
-
+namespace Excise.Fonts
+{
+    public class PdfFont
+    {
+        public PdfFont(string name, string baseFont, double size) { }
+        public virtual double Ascender { get; }
+        public string BaseFont { get; }
+        public virtual double Descender { get; }
+        public bool IsStandard14 { get; }
+        public virtual double LineHeight { get; }
+        public string Name { get; }
+        public double Size { get; }
+        public virtual bool CanEncodeFully(string text) { }
+        public Excise.Objects.Primitives.PdfDictionary CreateFontDictionary() { }
+        public virtual string EncodeString(string text) { }
+        public virtual double MeasureWidth(string text) { }
+        public override string ToString() { }
+        public Excise.Fonts.PdfFont WithName(string name) { }
+        public virtual Excise.Fonts.PdfFont WithSize(double size) { }
+        public static Excise.Fonts.PdfFont Courier(double size) { }
+        public static Excise.Fonts.PdfFont CourierBold(double size) { }
+        public static Excise.Fonts.PdfFont CourierOblique(double size) { }
+        public static Excise.Fonts.PdfFont FromFile(string path, double size) { }
+        public static Excise.Fonts.PdfFont FromTrueType(System.IO.Stream fontStream, double size) { }
+        public static Excise.Fonts.PdfFont FromTrueType(byte[] fontData, double size) { }
+        public static Excise.Fonts.PdfFont Helvetica(double size) { }
+        public static Excise.Fonts.PdfFont HelveticaBold(double size) { }
+        public static Excise.Fonts.PdfFont HelveticaOblique(double size) { }
+        public static Excise.Fonts.PdfFont TimesBold(double size) { }
+        public static Excise.Fonts.PdfFont TimesItalic(double size) { }
+        public static Excise.Fonts.PdfFont TimesRoman(double size) { }
+        public static class StandardFonts
+        {
+            public const string Courier = "Courier";
+            public const string CourierBold = "Courier-Bold";
+            public const string CourierBoldOblique = "Courier-BoldOblique";
+            public const string CourierOblique = "Courier-Oblique";
+            public const string Helvetica = "Helvetica";
+            public const string HelveticaBold = "Helvetica-Bold";
+            public const string HelveticaBoldOblique = "Helvetica-BoldOblique";
+            public const string HelveticaOblique = "Helvetica-Oblique";
+            public const string Symbol = "Symbol";
+            public const string TimesBold = "Times-Bold";
+            public const string TimesBoldItalic = "Times-BoldItalic";
+            public const string TimesItalic = "Times-Italic";
+            public const string TimesRoman = "Times-Roman";
+            public const string ZapfDingbats = "ZapfDingbats";
+        }
+    }
+}

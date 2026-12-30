@@ -1,7 +1,7 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Content;
-using Excise.Core.Graphics;
+using Excise.Fonts;
 
 namespace Excise.Xfa.Tests;
 

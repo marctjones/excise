@@ -1,3 +1,5 @@
+using Excise.Annotations;
+using Excise.Content.Layers;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;

@@ -10,8 +10,10 @@ using AwesomeAssertions;
 using Excise.App.Localization;
 using Excise.App.Tests.Utilities;
 using Excise.Assembly.Localization;
+using Excise.Attachments.Localization;
 using Excise.Commands.Localization;
 using Excise.Core.Localization;
+using Excise.Forms.Localization;
 using Excise.HiddenContent.Localization;
 using Excise.Interchange.Localization;
 using Excise.Objects.Localization;
@@ -118,6 +120,7 @@ public partial class InterfaceLanguageTests
     private static ResourceManager[] AllTexts() =>
     [
         Strings.ResourceManager, Messages.ResourceManager, CommandsMessages.ResourceManager, ObjectsMessages.ResourceManager, XfaMessages.ResourceManager,
+        FormsMessages.ResourceManager, AttachmentsMessages.ResourceManager,
         HiddenContentMessages.ResourceManager, InterchangeMessages.ResourceManager, RedactionMessages.ResourceManager,
         SafetyMessages.ResourceManager, SignaturesMessages.ResourceManager, AssemblyMessages.ResourceManager,
     ];

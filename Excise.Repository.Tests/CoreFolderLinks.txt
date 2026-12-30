@@ -1,10 +1,4 @@
-Document -> Forms
-Document -> Graphics
 Document -> Localization
 Document -> Writing
-Forms -> Document
-Forms -> Graphics
-Forms -> Localization
-Graphics -> Document
 Writing -> Document
 Writing -> Localization

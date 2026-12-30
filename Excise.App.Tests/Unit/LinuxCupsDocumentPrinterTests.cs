@@ -12,7 +12,8 @@ using Excise.App.ViewModels;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 

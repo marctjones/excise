@@ -5,6 +5,7 @@ using System.Linq;
 using Excise.Core.Document;
 using Excise.Core.Document.Signing;
 using Excise.Core.Writing;
+using Excise.Forms;
 using Excise.Objects.IO;
 using Excise.Objects.Primitives;
 

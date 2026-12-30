@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.TestSupport;
 using Excise.App.ViewModels;
 

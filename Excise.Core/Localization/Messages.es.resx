@@ -12,44 +12,14 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="A5DigitZIPCode" xml:space="preserve">
-    <value>un código postal de EE. UU. de 5 dígitos</value>
-  </data>
-  <data name="A9DigitSocialSecurityNumber" xml:space="preserve">
-    <value>un número de la Seguridad Social de EE. UU. de 9 dígitos</value>
-  </data>
-  <data name="A9DigitZIPCodeSuch" xml:space="preserve">
-    <value>un código postal de EE. UU. de 9 dígitos, como 12345-6789</value>
-  </data>
-  <data name="ADateOrTimeAsSuch" xml:space="preserve">
-    <value>una fecha u hora con el formato {0}, como {1}</value>
-  </data>
-  <data name="AFieldNamedAlreadyExistsChoose" xml:space="preserve">
-    <value>Ya existe un campo llamado «{0}». Elija otro nombre.</value>
-  </data>
   <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
     <value>{0} no permitió nuevos campos de firma. Firme uno de los vacíos.</value>
-  </data>
-  <data name="ANumberSuchAs" xml:space="preserve">
-    <value>un número, como {0}</value>
-  </data>
-  <data name="APercentageSuchAs5" xml:space="preserve">
-    <value>un porcentaje, como 5 %</value>
-  </data>
-  <data name="APhoneNumberOf7Or" xml:space="preserve">
-    <value>un número de teléfono de 7 o 10 dígitos</value>
-  </data>
-  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
-    <value>No se pudo censurar el adjunto «{0}»: {1}. Excise se detuvo y no guardó nada. Quite los adjuntos (lo predeterminado) o quite antes este archivo.</value>
   </data>
   <data name="BlockedLink" xml:space="preserve">
     <value>Enlace bloqueado ({0})</value>
   </data>
   <data name="BlockedLink2" xml:space="preserve">
     <value>Enlace bloqueado</value>
-  </data>
-  <data name="Bytes" xml:space="preserve">
-    <value>, {0:N0} bytes</value>
   </data>
   <data name="CannotSavePageOfTheDamaged" xml:space="preserve">
     <value>No se puede guardar: la página {0} del árbol de páginas dañado es un flujo de referencias cruzadas, no una página. Al guardar se perdería esa página.</value>
@@ -84,9 +54,6 @@
   <data name="DeleteTypewriterText" xml:space="preserve">
     <value>Eliminar texto mecanografiado</value>
   </data>
-  <data name="Enter" xml:space="preserve">
-    <value>Escriba {0}.</value>
-  </data>
   <data name="ExternalLink" xml:space="preserve">
     <value>Enlace externo</value>
   </data>
@@ -95,21 +62,6 @@
   </data>
   <data name="FailedToUpdateTheView" xml:space="preserve">
     <value>No se pudo actualizar la vista: {0}</value>
-  </data>
-  <data name="FieldNameContainsInvalidControlCharacters" xml:space="preserve">
-    <value>El nombre del campo contiene caracteres de control no válidos.</value>
-  </data>
-  <data name="FieldNameMustNotBeEmpty" xml:space="preserve">
-    <value>El nombre del campo no puede estar vacío.</value>
-  </data>
-  <data name="FieldsWontUpdate" xml:space="preserve">
-    <value>Estos campos no se actualizarán solos: {0}. Compruébelos antes de fiarse del formulario.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_One" xml:space="preserve">
-    <value>Estos campos no se actualizarán solos: {1} y {0} más. Compruébelos antes de fiarse del formulario.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_Other" xml:space="preserve">
-    <value>Estos campos no se actualizarán solos: {1} y {0} más. Compruébelos antes de fiarse del formulario.</value>
   </data>
   <data name="FigureDescription" xml:space="preserve">
     <value>descripción de figura</value>
@@ -128,18 +80,6 @@
   </data>
   <data name="IsTooLargeXPixels" xml:space="preserve">
     <value>{0} es demasiado grande: {1} x {2} píxeles.</value>
-  </data>
-  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
-    <value>conservado; NO comprobado: puede contener el término</value>
-  </data>
-  <data name="KeptNOTClean" xml:space="preserve">
-    <value>conservado; NO limpio</value>
-  </data>
-  <data name="KeptTermNotFound" xml:space="preserve">
-    <value>conservado; no se encontró el término</value>
-  </data>
-  <data name="KeptTermRemoved" xml:space="preserve">
-    <value>conservado; término eliminado</value>
   </data>
   <data name="Kind_Note" xml:space="preserve">
     <value>Nota</value>
@@ -216,9 +156,6 @@
   <data name="SinglePageView" xml:space="preserve">
     <value>vista de una página</value>
   </data>
-  <data name="SomeFieldsFormatOrCheckWhat" xml:space="preserve">
-    <value>Algunos campos dan formato a lo que escribe o lo comprueban con scripts propios. Su texto se conserva exactamente como lo escribe.</value>
-  </data>
   <data name="Someone" xml:space="preserve">
     <value>Alguien</value>
   </data>
@@ -233,9 +170,6 @@
   </data>
   <data name="TableRow" xml:space="preserve">
     <value>fila de tabla</value>
-  </data>
-  <data name="TextThatFits" xml:space="preserve">
-    <value>un texto que corresponda a {0}</value>
   </data>
   <data name="TheFileHasNoFreeObject" xml:space="preserve">
     <value>El archivo no tiene números de objeto libres.</value>
@@ -255,20 +189,8 @@
   <data name="TheSigner" xml:space="preserve">
     <value>el firmante</value>
   </data>
-  <data name="TheValueMustBeBetweenAnd" xml:space="preserve">
-    <value>El valor debe estar entre {0} y {1}.</value>
-  </data>
-  <data name="TheValueMustBeOrLess" xml:space="preserve">
-    <value>El valor debe ser {0} o menos.</value>
-  </data>
-  <data name="TheValueMustBeOrMore" xml:space="preserve">
-    <value>El valor debe ser {0} o más.</value>
-  </data>
   <data name="ThisFileHasNoEmptySignature" xml:space="preserve">
     <value>Este archivo no tiene ningún campo de firma vacío, y {0} no permitió nuevos.</value>
-  </data>
-  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
-    <value>Este PDF es una cartera: sus páginas visibles son una portada y los documentos que contiene son archivos incrustados. La censura elimina los adjuntos de forma predeterminada, y eso borraría esos documentos, así que Excise se detuvo y no cambió nada. Conserve los adjuntos (--keep-attachments, o Preferencias &gt; Censura) para censurar cada PDF incluido, o extraiga los documentos y censúrelos por separado.</value>
   </data>
   <data name="UnlockAnnotation2" xml:space="preserve">
     <value>Desbloquear anotación</value>

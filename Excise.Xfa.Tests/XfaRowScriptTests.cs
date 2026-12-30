@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Forms;
 using static Excise.Xfa.Tests.XfaButtonTests;
 using static Excise.Xfa.Tests.XfaJavaScriptTests;
 

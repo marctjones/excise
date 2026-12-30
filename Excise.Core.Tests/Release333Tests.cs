@@ -1,8 +1,11 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Annotations;
 using Excise.Assembly;
+using Excise.Attachments;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
 using Excise.Redaction;

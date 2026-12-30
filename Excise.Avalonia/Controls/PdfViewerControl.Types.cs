@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 
 namespace Excise.Avalonia.Controls;

@@ -22,6 +22,7 @@ public class OutsideReachTests
         "Excise.Commands", "Excise.Signatures", "Excise.Interchange", "Excise.Validation", "Excise.Authoring",
         "Excise.Assembly", "Excise.HiddenContent", "Excise.Unredact", "Excise.Safety",
         "Excise.Objects", "Excise.Fonts", "Excise.Content", "Excise.Xfa",
+        "Excise.Drawing", "Excise.Annotations", "Excise.Forms", "Excise.Attachments",
     ];
 
     /// <summary>Tests, samples and development tools, which users do not get.</summary>

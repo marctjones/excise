@@ -52,7 +52,7 @@ A record, not a baseline: nothing reads this list, and line numbers are left out
 | Index | Name | File |
 |---|---|---|
 | 12 | `ScrubStructureTree` | `Excise.Core/Document/RemovedPageReferenceScrubber.cs` |
-| 18 | `TryRegenerate` | `Excise.Core/Document/FieldAppearanceRegenerator.cs` |
+| 18 | `TryRegenerate` | `Excise.Forms/FieldAppearanceRegenerator.cs` |
 
 ### Complex methods (CA1502, 110)
 
@@ -61,15 +61,15 @@ A record, not a baseline: nothing reads this list, and line numbers are left out
 | 97 | `ScrubStructureTree` | `Excise.Core/Document/RemovedPageReferenceScrubber.cs` |
 | 78 | `Blocks` | `Excise.Content/Text/CopiedFormatting.cs` |
 | 72 | `Execute` | `Excise.Objects/ColorSpaces/PdfCalculatorFunction.cs` |
-| 68 | `TryRegenerate` | `Excise.Core/Document/FieldAppearanceRegenerator.cs` |
+| 68 | `TryRegenerate` | `Excise.Forms/FieldAppearanceRegenerator.cs` |
 | 67 | `PruneUndrawnXObjects` | `Excise.Redaction/UndrawnXObjectPruner.cs` |
 | 67 | `StartsBlock` | `Excise.Content/Text/CopiedFormatting.Paragraphs.cs` |
 | 56 | `TryFormat` | `Excise.Xfa/XfaNumberPicture.cs` |
-| 54 | `Parse` | `Excise.Core/Forms/FormDates.cs` |
+| 54 | `Parse` | `Excise.Forms/Calculation/FormDates.cs` |
 | 53 | `RemoveNamedCore` | `Excise.Fonts/CffGlyphEditor.cs` |
 | 51 | `Run` | `Excise.Fonts/Type1GlyphEditor.cs` |
 | 48 | `TryLoadEmbeddedTypeface` | `Excise.Rendering/SkiaRenderer.Text.cs` |
-| 47 | `TryCreate` | `Excise.Core/Document/FieldAppearanceRegenerator.cs` |
+| 47 | `TryCreate` | `Excise.Forms/FieldAppearanceRegenerator.cs` |
 | 46 | `Parse` | `Excise.Fonts/Type1GlyphEditor.cs` |
 | 45 | `ParseInlineImage` | `Excise.Content/ContentStreamWalker.Parse.cs` |
 | 45 | `From` | `Excise.Xfa/XfaLeaf.cs` |
@@ -122,7 +122,7 @@ A record, not a baseline: nothing reads this list, and line numbers are left out
 | 31 | `DecodeTwoDimensionalRow` | `Excise.Objects/Filters/Ccitt/CcittFaxFilterDecoder.cs` |
 | 31 | `DeleteCore` | `Excise.Fonts/CffGlyphEditor.cs` |
 | 31 | `ReadAlternative` | `Excise.Xfa/XfaPicture.cs` |
-| 30 | `Operand` | `Excise.Core/Forms/FieldFormula.cs` |
+| 30 | `Operand` | `Excise.Forms/Calculation/FieldFormula.cs` |
 | 30 | `TrySplit` | `Excise.Content/OperandGlyphSplitter.cs` |
 | 30 | `TrySort` | `Excise.Content/Text/MarginNotes.cs` |
 | 29 | `Create` | `Excise.Avalonia/Controls/Viewer/FormTextFieldInput.cs` |
@@ -133,7 +133,7 @@ A record, not a baseline: nothing reads this list, and line numbers are left out
 | 29 | `ScanPage` | `Excise.Unredact/CoveredContentRecovery.cs` |
 | 29 | `Relayout` | `Excise.Xfa/PdfXfaLayout.cs` |
 | 28 | `Fill` | `Excise.Cli/Commands/FormMutationHandler.cs` |
-| 28 | `Enumerate` | `Excise.Core/Document/PdfAttachmentGraph.cs` |
+| 28 | `Enumerate` | `Excise.Attachments/PdfAttachmentGraph.cs` |
 | 28 | `AddFont` | `Excise.Core/Document/PdfPage.cs` |
 | 28 | `Tokenize` | `Excise.Fonts/CMapTokenizer.cs` |
 | 28 | `SubsetCore` | `Excise.Fonts/TrueTypeSubsetter.cs` |

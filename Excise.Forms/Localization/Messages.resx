@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="A5DigitZIPCode" xml:space="preserve">
+    <value>a 5-digit ZIP code</value>
+  </data>
+  <data name="A9DigitSocialSecurityNumber" xml:space="preserve">
+    <value>a 9-digit Social Security number</value>
+  </data>
+  <data name="A9DigitZIPCodeSuch" xml:space="preserve">
+    <value>a 9-digit ZIP code, such as 12345-6789</value>
+  </data>
+  <data name="ADateOrTimeAsSuch" xml:space="preserve">
+    <value>a date or time as {0}, such as {1}</value>
+  </data>
+  <data name="AFieldNamedAlreadyExistsChoose" xml:space="preserve">
+    <value>A field named '{0}' already exists. Choose another name.</value>
+  </data>
+  <data name="ANumberSuchAs" xml:space="preserve">
+    <value>a number, such as {0}</value>
+  </data>
+  <data name="APercentageSuchAs5" xml:space="preserve">
+    <value>a percentage, such as 5%</value>
+  </data>
+  <data name="APhoneNumberOf7Or" xml:space="preserve">
+    <value>a phone number of 7 or 10 digits</value>
+  </data>
+  <data name="Enter" xml:space="preserve">
+    <value>Enter {0}.</value>
+  </data>
+  <data name="FieldNameContainsInvalidControlCharacters" xml:space="preserve">
+    <value>Field name contains invalid control characters.</value>
+  </data>
+  <data name="FieldNameMustNotBeEmpty" xml:space="preserve">
+    <value>Field name must not be empty.</value>
+  </data>
+  <data name="FieldsWontUpdate" xml:space="preserve">
+    <value>These fields won't update by themselves: {0}. Check them before you rely on the form.</value>
+  </data>
+  <data name="FieldsWontUpdateAndMore_One" xml:space="preserve">
+    <value>These fields won't update by themselves: {1} and {0} more. Check them before you rely on the form.</value>
+  </data>
+  <data name="FieldsWontUpdateAndMore_Other" xml:space="preserve">
+    <value>These fields won't update by themselves: {1} and {0} more. Check them before you rely on the form.</value>
+  </data>
+  <data name="SomeFieldsFormatOrCheckWhat" xml:space="preserve">
+    <value>Some fields format or check what you type with custom scripts. Your text is kept exactly as you type it.</value>
+  </data>
+  <data name="TextThatFits" xml:space="preserve">
+    <value>text that fits {0}</value>
+  </data>
+  <data name="TheValueMustBeBetweenAnd" xml:space="preserve">
+    <value>The value must be between {0} and {1}.</value>
+  </data>
+  <data name="TheValueMustBeOrLess" xml:space="preserve">
+    <value>The value must be {0} or less.</value>
+  </data>
+  <data name="TheValueMustBeOrMore" xml:space="preserve">
+    <value>The value must be {0} or more.</value>
+  </data>
+</root>

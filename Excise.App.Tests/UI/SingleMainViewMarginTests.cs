@@ -14,7 +14,8 @@ using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
 using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Xunit;
 

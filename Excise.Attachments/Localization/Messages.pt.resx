@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
+    <value>Não foi possível tarjar o anexo “{0}”: {1}. O Excise recusou e não salvou nada. Remova os anexos (o padrão) ou remova este arquivo primeiro.</value>
+  </data>
+  <data name="Bytes" xml:space="preserve">
+    <value>, {0:N0} bytes</value>
+  </data>
+  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
+    <value>mantido; NÃO verificado: pode conter o termo</value>
+  </data>
+  <data name="KeptNOTClean" xml:space="preserve">
+    <value>mantido; NÃO limpo</value>
+  </data>
+  <data name="KeptTermNotFound" xml:space="preserve">
+    <value>mantido; termo não encontrado</value>
+  </data>
+  <data name="KeptTermRemoved" xml:space="preserve">
+    <value>mantido; termo removido</value>
+  </data>
+  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
+    <value>Este PDF é um portfólio: as páginas visíveis são uma folha de rosto, e os documentos nele são arquivos incorporados. A tarja remove os anexos por padrão, o que excluiria esses documentos, então o Excise recusou e não alterou nada. Mantenha os anexos (--keep-attachments, ou Preferências &gt; Tarja) para tarjar cada PDF contido, ou extraia os documentos e tarje-os separadamente.</value>
+  </data>
+</root>

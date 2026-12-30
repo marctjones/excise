@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Excise.Redaction;

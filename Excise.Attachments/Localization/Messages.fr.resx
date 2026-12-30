@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
+    <value>La pièce jointe « {0} » n'a pas pu être caviardée : {1}. Excise a refusé et n'a rien enregistré. Supprimez les pièces jointes (par défaut) ou retirez d'abord ce fichier.</value>
+  </data>
+  <data name="Bytes" xml:space="preserve">
+    <value>, {0:N0} octets</value>
+  </data>
+  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
+    <value>conservé ; NON vérifié, le terme peut s'y trouver</value>
+  </data>
+  <data name="KeptNOTClean" xml:space="preserve">
+    <value>conservé ; NON nettoyé</value>
+  </data>
+  <data name="KeptTermNotFound" xml:space="preserve">
+    <value>conservé ; terme introuvable</value>
+  </data>
+  <data name="KeptTermRemoved" xml:space="preserve">
+    <value>conservé ; terme supprimé</value>
+  </data>
+  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
+    <value>Ce PDF est un porte-documents : ses pages visibles sont une page de garde et ses documents sont des fichiers incorporés. Le caviardage supprime les pièces jointes par défaut, ce qui effacerait ces documents ; Excise a donc refusé et n'a rien modifié. Conservez les pièces jointes (--keep-attachments, ou Préférences &gt; Caviardage) pour caviarder chaque PDF contenu, ou extrayez les documents et caviardez-les séparément.</value>
+  </data>
+</root>

@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Excise.ReferenceTools;
@@ -146,7 +147,7 @@ public class FormOutputFidelityTests : IDisposable
 
         var box = new PdfRectangle(100, 300, 400, 420);
         var doc = NewBlankDoc();
-        Excise.Core.Document.AcroFormAuthoring.AddTextField(doc, 1, box, "notes", multiline: true);
+        Excise.Forms.AcroFormAuthoring.AddTextField(doc, 1, box, "notes", multiline: true);
         doc.GetAcroForm()!.FindField("notes")!.SetValue(
             "LINEONE OF THE NOTE\nLINETWO OF THE NOTE\nLINETHREE OF THE NOTE");
         doc.FlattenAcroForm();
@@ -178,8 +179,8 @@ public class FormOutputFidelityTests : IDisposable
     private static PdfDocument AuthorForm()
     {
         var doc = NewBlankDoc();
-        Excise.Core.Document.AcroFormAuthoring.AddTextField(doc, 1, NameBox, "applicant.name");
-        Excise.Core.Document.AcroFormAuthoring.AddCheckBox(doc, 1, CheckBox, "agree");
+        Excise.Forms.AcroFormAuthoring.AddTextField(doc, 1, NameBox, "applicant.name");
+        Excise.Forms.AcroFormAuthoring.AddCheckBox(doc, 1, CheckBox, "agree");
         return doc;
     }
 

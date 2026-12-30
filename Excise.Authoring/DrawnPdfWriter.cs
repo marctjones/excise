@@ -6,7 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
 

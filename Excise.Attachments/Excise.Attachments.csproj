@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\Packaging.props" />
+  <Import Project="..\Messages.props" />
+
+  <PropertyGroup>
+    <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>Excise.Attachments</PackageId>
+    <Authors>Marc Jones</Authors>
+    <Description>Listing, adding and removing the files that are attached to a PDF. Part of Excise, a pure-managed PDF library for .NET.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/marctjones/excise</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/marctjones/excise</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+  </ItemGroup>
+
+  <!-- The projects that use this library's internals. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.App.Shared" />
+    <InternalsVisibleTo Include="Excise.App.Tests" />
+    <InternalsVisibleTo Include="Excise.Assembly" />
+    <InternalsVisibleTo Include="Excise.Attachments.Tests" />
+    <InternalsVisibleTo Include="Excise.HiddenContent" />
+    <InternalsVisibleTo Include="Excise.Redaction" />
+    <InternalsVisibleTo Include="Excise.Redaction.Tests" />
+    <InternalsVisibleTo Include="Excise.Safety" />
+    <InternalsVisibleTo Include="Excise.Unredact" />
+  </ItemGroup>
+
+</Project>

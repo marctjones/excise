@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Objects.Filters;
 using Excise.Objects.Filters.Ccitt;
 using Excise.Objects.Parsing;

@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Excise.Content.Layers;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Xunit;

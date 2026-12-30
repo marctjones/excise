@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\Packaging.props" />
+  <Import Project="..\Messages.props" />
+
+  <PropertyGroup>
+    <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>Excise.Forms</PackageId>
+    <Authors>Marc Jones</Authors>
+    <Description>PDF forms: adding fields, filling them in, their formats and calculations, and turning them into page content. Part of Excise, a pure-managed PDF library for .NET.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/marctjones/excise</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/marctjones/excise</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Drawing\Excise.Drawing.csproj" />
+    <ProjectReference Include="..\Excise.Annotations\Excise.Annotations.csproj" />
+  </ItemGroup>
+
+  <!-- The projects that use this library's internals. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.App.Shared" />
+    <InternalsVisibleTo Include="Excise.App.Tests" />
+    <InternalsVisibleTo Include="Excise.Authoring" />
+    <InternalsVisibleTo Include="Excise.Avalonia" />
+    <InternalsVisibleTo Include="Excise.Core.Tests" />
+    <InternalsVisibleTo Include="Excise.Forms.Tests" />
+    <InternalsVisibleTo Include="Excise.HiddenContent" />
+    <InternalsVisibleTo Include="Excise.Interchange" />
+    <InternalsVisibleTo Include="Excise.Redaction" />
+    <InternalsVisibleTo Include="Excise.Rendering.Tests" />
+    <InternalsVisibleTo Include="Excise.Signatures" />
+    <InternalsVisibleTo Include="Excise.Xfa" />
+    <InternalsVisibleTo Include="excise" />
+  </ItemGroup>
+
+</Project>

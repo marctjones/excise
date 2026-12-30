@@ -1,4 +1,5 @@
 using Excise.Content;
+using Excise.Content.Layers;
 using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;
 
@@ -12,7 +13,7 @@ namespace Excise.Core.Document;
 /// PDF/A and attachments have their own owners; this type keeps the public
 /// names callers already use.
 /// </summary>
-public partial class PdfDocument : IPdfObjectSource, IDisposable, Excise.Core.Graphics.IPdfFontTarget
+public partial class PdfDocument : IPdfObjectSource, IDisposable, Excise.Fonts.IPdfFontTarget
 {
     private readonly PdfDocumentObjectStore _objectStore;
     private readonly PdfDocumentMetadata _metadata;
@@ -100,11 +101,11 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable, Excise.Core.Gr
     internal void RememberEmbeddedFontObject(object fontProgramIdentity, PdfReference reference)
         => _authoring.RememberEmbeddedFontObject(fontProgramIdentity, reference);
 
-    PdfReference Excise.Core.Graphics.IPdfFontTarget.AddIndirectObject(PdfObject obj) => AddIndirectObject(obj);
+    PdfReference Excise.Fonts.IPdfFontTarget.AddIndirectObject(PdfObject obj) => AddIndirectObject(obj);
 
-    void Excise.Core.Graphics.IPdfFontTarget.RegisterPreSaveAction(Action action) => RegisterPreSaveAction(action);
+    void Excise.Fonts.IPdfFontTarget.RegisterPreSaveAction(Action action) => RegisterPreSaveAction(action);
 
-    void Excise.Core.Graphics.IPdfFontTarget.UpdateEmbeddedFontObject(object fontProgramIdentity, Action update) =>
+    void Excise.Fonts.IPdfFontTarget.UpdateEmbeddedFontObject(object fontProgramIdentity, Action update) =>
         UpdateEmbeddedFontObject(fontProgramIdentity, update);
 
     internal void UpdateEmbeddedFontObject(object fontProgramIdentity, Action update)

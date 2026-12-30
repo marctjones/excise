@@ -6,7 +6,7 @@ namespace Excise.Core.Document;
 /// Authoring API for the document's /Outlines (bookmark) tree. §12.3.3.
 /// <see cref="PdfOutlineParser"/> in <c>PdfOutline.cs</c> is the read side;
 /// this is the write side, added for #1412. Mirrors
-/// <see cref="AcroFormAuthoring"/>'s get-or-create-root, append-as-last-child
+/// <c>AcroFormAuthoring</c>'s get-or-create-root, append-as-last-child
 /// shape, and reuses the linked-list wiring already proven in
 /// <c>PdfDocumentMerger.MergeOutline</c>/<c>GetOrCreateOutlineRoot</c>.
 /// </summary>

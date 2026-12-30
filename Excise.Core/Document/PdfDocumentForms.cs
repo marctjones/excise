@@ -4,7 +4,7 @@ namespace Excise.Core.Document;
 
 /// <summary>
 /// AcroForm lookup, NeedAppearances, and flatten. The form tree itself is
-/// <see cref="PdfAcroForm"/>; flattening is <see cref="AcroFormFlattener"/>.
+/// <see cref="PdfAcroForm"/>; flattening is <c>AcroFormFlattener</c>.
 /// <see cref="PdfDocument"/> keeps the public names callers already use.
 /// </summary>
 internal static class PdfDocumentForms

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Excise.Attachments;
 using Excise.Core.Document;
 
 namespace Excise.Redaction;
@@ -28,7 +29,7 @@ internal sealed class RedactedCopySafetyWork
     internal string[] AllTerms { get; set; } = [];
     internal (string[] Terms, Excise.Content.Text.MatchRules Rules)[] TermGroups { get; set; } = [];
 
-    internal List<(Excise.Core.Document.PdfAttachmentGraph.Found File, AttachmentRedactionResult Result)>? KeptAttachments { get; set; }
+    internal List<(Excise.Attachments.PdfAttachmentGraph.Found File, AttachmentRedactionResult Result)>? KeptAttachments { get; set; }
     internal List<RedactedFeatureRemoval> ProfileRemovals { get; set; } = [];
     internal int InfoFieldsBefore { get; set; }
     internal bool HadXmpMetadata { get; set; }

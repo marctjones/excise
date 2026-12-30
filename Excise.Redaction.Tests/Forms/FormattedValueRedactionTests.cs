@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.TestSupport;
 using Xunit;
 using F = Excise.TestSupport.FormScriptFixtures;

@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
+using Excise.Annotations;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 

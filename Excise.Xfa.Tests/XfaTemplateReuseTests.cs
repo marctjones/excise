@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;

@@ -1,5 +1,6 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Xunit;

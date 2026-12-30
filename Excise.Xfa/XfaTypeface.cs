@@ -1,4 +1,4 @@
-using Excise.Core.Graphics;
+using Excise.Fonts;
 using static Excise.Fonts.StandardFontFaces;
 
 namespace Excise.Xfa;

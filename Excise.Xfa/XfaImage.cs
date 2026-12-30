@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Xml.Linq;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Objects.Pictures;
 using Excise.Objects.Primitives;
 

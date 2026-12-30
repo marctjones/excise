@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Encryption;
 using Excise.TestSupport;
 using Excise.ReferenceTools;

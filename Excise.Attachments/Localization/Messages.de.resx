@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
+    <value>Anhang „{0}“ konnte nicht geschwärzt werden: {1}. Excise hat abgelehnt und nichts gespeichert. Entfernen Sie die Anhänge (Standard) oder zuerst diese Datei.</value>
+  </data>
+  <data name="Bytes" xml:space="preserve">
+    <value>, {0:N0} Byte</value>
+  </data>
+  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
+    <value>behalten; NICHT geprüft – kann den Begriff enthalten</value>
+  </data>
+  <data name="KeptNOTClean" xml:space="preserve">
+    <value>behalten; NICHT bereinigt</value>
+  </data>
+  <data name="KeptTermNotFound" xml:space="preserve">
+    <value>behalten; Begriff nicht gefunden</value>
+  </data>
+  <data name="KeptTermRemoved" xml:space="preserve">
+    <value>behalten; Begriff entfernt</value>
+  </data>
+  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
+    <value>Dieses PDF ist ein Portfolio: Seine sichtbaren Seiten sind ein Deckblatt, und die Dokumente darin sind eingebettete Dateien. Beim Schwärzen werden Anhänge standardmäßig entfernt, was diese Dokumente löschen würde; Excise hat daher abgelehnt und nichts geändert. Behalten Sie die Anhänge (--keep-attachments oder Einstellungen &gt; Schwärzung), um stattdessen jedes enthaltene PDF zu schwärzen, oder extrahieren Sie die Dokumente und schwärzen Sie sie einzeln.</value>
+  </data>
+</root>

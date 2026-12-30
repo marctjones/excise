@@ -3,9 +3,9 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Excise.Attachments;
 using Excise.Cli.Commands;
 using Excise.Commands;
-using Excise.Core.Document;
 using Excise.Objects.Parsing;
 using Excise.Redaction;
 

@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.TestSupport;
 
 namespace Excise.Xfa.Tests;

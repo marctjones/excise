@@ -125,8 +125,8 @@ namespace Excise.Redaction
     public sealed class RedactedCopySafetyReport : System.IEquatable<Excise.Redaction.RedactedCopySafetyReport>
     {
         public bool AccessibilityAndInteractivityRemoved { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> AttachmentResults { get; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult>? Attachments { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Attachments.AttachmentRedactionResult> AttachmentResults { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Attachments.AttachmentRedactionResult>? Attachments { get; init; }
         public required bool AttachmentsScrubbed { get; init; }
         public required int CheckedTermCount { get; init; }
         public required Excise.Redaction.RedactedContentVerificationStatus ContentVerificationStatus { get; init; }
@@ -251,7 +251,7 @@ namespace Excise.Redaction
     {
         public RedactionReport() { }
         public bool AccessibilityAndInteractivityRemoved { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> Attachments { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Attachments.AttachmentRedactionResult> Attachments { get; init; }
         public required System.Collections.Generic.IReadOnlyList<Excise.Redaction.CarrierResult> Carriers { get; init; }
         public System.Collections.Generic.IReadOnlyList<Excise.Content.Text.Search.HyphenatedTermCandidate> HyphenatedCandidates { get; init; }
         public int ImageRegionsRedacted { get; init; }
@@ -284,10 +284,10 @@ namespace Excise.Redaction
     }
     public sealed class TermRedactionResult : System.IEquatable<Excise.Redaction.TermRedactionResult>
     {
-        public TermRedactionResult(string InputPath, string OutputPath, string Text, int Count, System.Collections.Generic.IReadOnlyList<string> CarrierNotes, System.Collections.Generic.IReadOnlyList<string> Diagnostics, bool WholeWord = false, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult>? AttachmentResults = null, System.Collections.Generic.IReadOnlyList<Excise.Redaction.RedactedFeatureRemoval>? ProfileRemovals = null, bool AccessibilityRemoved = false, bool HasUnremovedWrappedOccurrence = false, Excise.Redaction.WidthPolicy? Width = default) { }
+        public TermRedactionResult(string InputPath, string OutputPath, string Text, int Count, System.Collections.Generic.IReadOnlyList<string> CarrierNotes, System.Collections.Generic.IReadOnlyList<string> Diagnostics, bool WholeWord = false, System.Collections.Generic.IReadOnlyList<Excise.Attachments.AttachmentRedactionResult>? AttachmentResults = null, System.Collections.Generic.IReadOnlyList<Excise.Redaction.RedactedFeatureRemoval>? ProfileRemovals = null, bool AccessibilityRemoved = false, bool HasUnremovedWrappedOccurrence = false, Excise.Redaction.WidthPolicy? Width = default) { }
         public bool AccessibilityRemoved { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult>? AttachmentResults { get; init; }
-        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> Attachments { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Attachments.AttachmentRedactionResult>? AttachmentResults { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Attachments.AttachmentRedactionResult> Attachments { get; }
         public System.Collections.Generic.IReadOnlyList<string> CarrierNotes { get; init; }
         public int Count { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> Diagnostics { get; init; }

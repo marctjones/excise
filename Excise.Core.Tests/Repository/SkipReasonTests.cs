@@ -20,6 +20,7 @@ public class SkipReasonTests
         "Excise.Commands.Tests", "Excise.Signatures.Tests", "Excise.Interchange.Tests", "Excise.Validation.Tests",
         "Excise.Authoring.Tests", "Excise.Assembly.Tests", "Excise.HiddenContent.Tests", "Excise.Unredact.Tests", "Excise.Safety.Tests",
         "Excise.Objects.Tests", "Excise.Fonts.Tests", "Excise.Content.Tests", "Excise.Xfa.Tests",
+        "Excise.Drawing.Tests", "Excise.Annotations.Tests", "Excise.Forms.Tests", "Excise.Attachments.Tests",
         "Excise.TestSupport",
     ];
 

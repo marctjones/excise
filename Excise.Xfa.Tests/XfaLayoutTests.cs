@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;
 
@@ -403,7 +404,7 @@ public class XfaLayoutTests
         var document = PdfDocument.CreateNew();
         var page = document.Pages.AddBlank();
         using (var graphics = page.GetGraphics())
-            graphics.DrawString("Plain", Excise.Core.Graphics.PdfFont.Helvetica(12), Excise.Core.Graphics.PdfBrush.Black, 72, 700);
+            graphics.DrawString("Plain", Excise.Fonts.PdfFont.Helvetica(12), Excise.Drawing.PdfBrush.Black, 72, 700);
         return document.SaveToBytes();
     }
 }

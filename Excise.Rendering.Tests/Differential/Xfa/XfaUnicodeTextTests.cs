@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Fonts;
 using Excise.Redaction;
 using Excise.TestSupport;
 using Excise.Xfa;

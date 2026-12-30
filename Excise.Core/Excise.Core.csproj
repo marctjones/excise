@@ -11,7 +11,7 @@
   <PropertyGroup>
     <PackageId>Excise.Core</PackageId>
     <Authors>Marc Jones</Authors>
-    <Description>Pure-managed PDF parser, document model, and writer for .NET. Open/edit/save PDFs and extract text/links/annotations/forms. Redaction, signatures, authoring and more are packages of their own on top of it. No native dependencies; cross-platform and trim/AOT-friendlier.</Description>
+    <Description>Pure-managed PDF parser, document model, and writer for .NET. Open/save PDFs and extract text/links/annotations/forms. Filling in forms, comments, redaction, signatures, authoring and more are packages of their own on top of it. No native dependencies; cross-platform and trim/AOT-friendlier.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/marctjones/excise</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -54,7 +54,7 @@
       Excise.TestSupport  the shared test fixtures (see the grant below)
       Excise.Fuzz        the fuzz targets reach XRefParser, the object store's object numbers and the
                          content-stream walker's sinks directly (#2117), below what PdfDocument.Open shows
-      Excise.Pages       AnnotationLook, PdfAnnotationParser.ParseOne, PdfAnnotationParser.IsReviewSubtype, SigningRules and
+      Excise.Pages       PdfAnnotationParser.ParseOne and IsReviewSubtype, SigningRules and
                          PdfIncrementalUpdate, to
                          change and list comments for another program as the app does (assembly excise-pages)
     Types that are real extension points are public instead (PdfCommandMetadata, IXfaImageDecoder,
@@ -119,6 +119,14 @@
     <InternalsVisibleTo Include="Excise.Xfa" />
     <InternalsVisibleTo Include="Excise.Xfa.Tests" />
     <InternalsVisibleTo Include="Excise.XfaJavaScript.Tests" />
+    <InternalsVisibleTo Include="Excise.Drawing" />
+    <InternalsVisibleTo Include="Excise.Drawing.Tests" />
+    <InternalsVisibleTo Include="Excise.Annotations" />
+    <InternalsVisibleTo Include="Excise.Annotations.Tests" />
+    <InternalsVisibleTo Include="Excise.Forms" />
+    <InternalsVisibleTo Include="Excise.Forms.Tests" />
+    <InternalsVisibleTo Include="Excise.Attachments" />
+    <InternalsVisibleTo Include="Excise.Attachments.Tests" />
   </ItemGroup>
 
 </Project>

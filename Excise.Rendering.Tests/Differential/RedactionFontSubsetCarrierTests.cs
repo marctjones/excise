@@ -1,7 +1,8 @@
 using Excise.Content.Text;
 using Excise.Content.Text.Search;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Excise.Redaction;
 using Excise.TestSupport;
 using System;

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using Excise.Annotations;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.Core.Document;

@@ -5,7 +5,8 @@ using Excise.Cli;
 using Excise.Cli.Commands;
 using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Excise.Objects.Primitives;
 using Excise.Redaction;
 using Excise.TestSupport;
@@ -1193,7 +1194,7 @@ public class RedactCommandTests : IDisposable
         var page = doc.Pages.AddBlank(612, 792);
         using (var g = page.GetGraphics())
         {
-            var font = Excise.Core.Graphics.PdfFont.Helvetica(12);
+            var font = Excise.Fonts.PdfFont.Helvetica(12);
             var y = 700.0;
             foreach (var line in new[]
                      {
@@ -1201,7 +1202,7 @@ public class RedactCommandTests : IDisposable
                          "Line D resource stays", "Line E opensource stays",
                      })
             {
-                g.DrawString(line, font, Excise.Core.Graphics.PdfBrush.Black, 72, y);
+                g.DrawString(line, font, Excise.Drawing.PdfBrush.Black, 72, y);
                 y -= 30;
             }
             g.Flush();
@@ -1271,11 +1272,11 @@ public class RedactCommandTests : IDisposable
         var page = doc.Pages.AddBlank(612, 792);
         using (var g = page.GetGraphics())
         {
-            var font = Excise.Core.Graphics.PdfFont.Helvetica(12);
+            var font = Excise.Fonts.PdfFont.Helvetica(12);
             var y = 700.0;
             foreach (var line in new[] { "Line A café here", "Line B CAFÉ here", "Line C cafe here", "Line D cafeteria stays" })
             {
-                g.DrawString(line, font, Excise.Core.Graphics.PdfBrush.Black, 72, y);
+                g.DrawString(line, font, Excise.Drawing.PdfBrush.Black, 72, y);
                 y -= 30;
             }
             g.Flush();
@@ -1325,11 +1326,11 @@ public class RedactCommandTests : IDisposable
         var page = doc.Pages.AddBlank(612, 792);
         using (var g = page.GetGraphics())
         {
-            var font = Excise.Core.Graphics.PdfFont.Helvetica(12);
+            var font = Excise.Fonts.PdfFont.Helvetica(12);
             var y = 700.0;
             foreach (var line in new[] { "Line A Geese here", "Line B the goose's egg", "Line C GOOSE here", "Line D moose stays" })
             {
-                g.DrawString(line, font, Excise.Core.Graphics.PdfBrush.Black, 72, y);
+                g.DrawString(line, font, Excise.Drawing.PdfBrush.Black, 72, y);
                 y -= 30;
             }
             g.Flush();

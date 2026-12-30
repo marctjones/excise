@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
+    <value>No se pudo censurar el adjunto «{0}»: {1}. Excise se detuvo y no guardó nada. Quite los adjuntos (lo predeterminado) o quite antes este archivo.</value>
+  </data>
+  <data name="Bytes" xml:space="preserve">
+    <value>, {0:N0} bytes</value>
+  </data>
+  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
+    <value>conservado; NO comprobado: puede contener el término</value>
+  </data>
+  <data name="KeptNOTClean" xml:space="preserve">
+    <value>conservado; NO limpio</value>
+  </data>
+  <data name="KeptTermNotFound" xml:space="preserve">
+    <value>conservado; no se encontró el término</value>
+  </data>
+  <data name="KeptTermRemoved" xml:space="preserve">
+    <value>conservado; término eliminado</value>
+  </data>
+  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
+    <value>Este PDF es una cartera: sus páginas visibles son una portada y los documentos que contiene son archivos incrustados. La censura elimina los adjuntos de forma predeterminada, y eso borraría esos documentos, así que Excise se detuvo y no cambió nada. Conserve los adjuntos (--keep-attachments, o Preferencias &gt; Censura) para censurar cada PDF incluido, o extraiga los documentos y censúrelos por separado.</value>
+  </data>
+</root>

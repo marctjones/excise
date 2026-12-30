@@ -10,7 +10,8 @@ using Excise.Avalonia.Automation;
 using Excise.Avalonia.Controls;
 using Excise.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Excise.TestSupport;
 using Xunit;
 

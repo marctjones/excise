@@ -1,7 +1,8 @@
 using Microsoft.Extensions.Logging;
+using Excise.Annotations;
 using Excise.App.Services;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Fonts;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
 using ReactiveUI;
@@ -128,11 +129,11 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
         const double widest = 400, padding = 2; // the padding AddFreeTextAnnotation has
         text = text.Trim();
         var size = _placedTextSize;
-        var font = Excise.Core.Graphics.PdfFont.Helvetica(size);
+        var font = Excise.Fonts.PdfFont.Helvetica(size);
         var longest = text.ReplaceLineEndings("\n").Split('\n').Max(font.MeasureWidth);
         // A little to spare, or a rounding after resizing could wrap the longest line.
         var width = Math.Min(widest, (longest * 1.01) + (2 * padding) + 1);
-        var height = Excise.Core.Document.PdfAnnotationAuthoring.FreeTextHeightToFit(text, width, size);
+        var height = Excise.Annotations.PdfAnnotationAuthoring.FreeTextHeightToFit(text, width, size);
 
         using var sample = PdfDocument.CreateNew();
         sample.Pages.AddBlank(width, height);
@@ -155,7 +156,7 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
     internal static PdfRectangle FitFreeTextRect(PdfRectangle rect, string text)
     {
         var box = rect.Normalize();
-        var needed = Excise.Core.Document.PdfAnnotationAuthoring.FreeTextHeightToFit(
+        var needed = Excise.Annotations.PdfAnnotationAuthoring.FreeTextHeightToFit(
             text, box.Width, DefaultFreeTextFontSize);
         return needed <= box.Height ? box : box with { Bottom = box.Top - needed };
     }

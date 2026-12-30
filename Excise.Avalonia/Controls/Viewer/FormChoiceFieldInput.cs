@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Excise.Core.Document;
+using Excise.Forms;
 
 namespace Excise.Avalonia.Controls;
 

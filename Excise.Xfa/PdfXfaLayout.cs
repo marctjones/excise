@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using Excise.Core.Document;
 using Excise.Core.Document.Signing;
+using Excise.Forms;
 using Excise.Objects;
 using Excise.Objects.Primitives;
 

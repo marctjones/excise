@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Excise.Annotations;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 

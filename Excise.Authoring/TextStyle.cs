@@ -1,5 +1,5 @@
 using Excise.Content;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Fonts;
 
 namespace Excise.Authoring;

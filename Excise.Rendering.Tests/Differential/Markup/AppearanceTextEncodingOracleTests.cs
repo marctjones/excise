@@ -1,9 +1,12 @@
 using System.Text;
 using AwesomeAssertions;
+using Excise.Annotations;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
+using Excise.Signatures;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Markup;

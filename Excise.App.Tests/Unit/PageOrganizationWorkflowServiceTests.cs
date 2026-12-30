@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Content.Text;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.App.Services;

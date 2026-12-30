@@ -2,7 +2,7 @@ using Excise.App.Models;
 using Excise.Authoring.Editing;
 using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Objects.Primitives;
 using Excise.Redaction;
 using System;

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\Packaging.props" />
+
+  <PropertyGroup>
+    <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>Excise.Drawing</PackageId>
+    <Authors>Marc Jones</Authors>
+    <Description>Drawing on the pages of a PDF: text, lines, shapes and pictures. Part of Excise, a pure-managed PDF library for .NET.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/marctjones/excise</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/marctjones/excise</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+  </ItemGroup>
+
+  <!-- The projects that use this library's internals. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.Annotations" />
+    <InternalsVisibleTo Include="Excise.App.Shared" />
+    <InternalsVisibleTo Include="Excise.Authoring" />
+    <InternalsVisibleTo Include="Excise.Drawing.Tests" />
+    <InternalsVisibleTo Include="Excise.Formats" />
+    <InternalsVisibleTo Include="Excise.Formats.Tests" />
+    <InternalsVisibleTo Include="Excise.Xfa" />
+  </ItemGroup>
+
+</Project>

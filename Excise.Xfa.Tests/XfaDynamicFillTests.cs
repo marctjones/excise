@@ -1,5 +1,7 @@
 using AwesomeAssertions;
+using Excise.Annotations;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Excise.Redaction;
 using Excise.TestSupport;

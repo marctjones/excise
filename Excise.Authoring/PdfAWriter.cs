@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects;
 using Excise.Objects.Primitives;
 

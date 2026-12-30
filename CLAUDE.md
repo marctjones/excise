@@ -16,8 +16,12 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 |---|---|
 | `Excise.Objects` | What a PDF file is made of: objects, parser, filters, encryption, color spaces. Refers to no other library |
 | `Excise.Fonts` | Reading and changing fonts, and the bundled standard fonts |
-| `Excise.Content` | Reading page content: operators, text, reading order, search in text, copying with formatting |
-| `Excise.Core` | The document: opening, saving, pages, forms and comments. Pure managed code |
+| `Excise.Content` | Reading page content: operators, text, reading order, search in text, copying with formatting, layers |
+| `Excise.Core` | The document: opening, saving, pages, and reading its form fields and comments. Pure managed code |
+| `Excise.Drawing` | Drawing on a page: text, lines, shapes, pictures |
+| `Excise.Annotations` | Adding, changing and removing comments, links, stamps and highlights |
+| `Excise.Forms` | Adding form fields, filling them in, formats, calculations, flattening |
+| `Excise.Attachments` | Listing, adding and removing attached files |
 | `Excise.Xfa` | XFA forms: layout, filling in and scripts. A program switches it on with `XfaForms.Enable()` |
 | `Excise.Authoring` | Making new PDFs, typewriter text, Bates numbers, tags |
 | `Excise.Assembly` | Merging, splitting and Reduce File Size |

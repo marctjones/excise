@@ -67,6 +67,6 @@ internal partial class SignSheet : UserControl
     private void OnMarkClicked(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string mark })
-            _choose(() => _viewModel.QuickMarks.PlaceAsync(Enum.Parse<Excise.Core.Document.PdfQuickMark>(mark)));
+            _choose(() => _viewModel.QuickMarks.PlaceAsync(Enum.Parse<Excise.Annotations.PdfQuickMark>(mark)));
     }
 }

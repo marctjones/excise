@@ -1,6 +1,6 @@
 using System.Globalization;
 using Excise.Core.Document;
-using Excise.Core.Forms;
+using Excise.Forms;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
 using Excise.Xfa;
@@ -82,8 +82,8 @@ internal static class FormMutationHandler
         }
 
         // #2369: totals and formats only a script would work out; excise runs none.
-        var (calculated, otherScripts) = Excise.Core.Forms.FormFieldScripts.FindNotRun(document);
-        if (Excise.Core.Forms.FormFieldScripts.DescribeNotRun(calculated, otherScripts) is { } notRun)
+        var (calculated, otherScripts) = Excise.Forms.Calculation.FormFieldScripts.FindNotRun(document);
+        if (Excise.Forms.Calculation.FormFieldScripts.DescribeNotRun(calculated, otherScripts) is { } notRun)
             formNotes.Add($"This form uses scripts excise doesn't run. {notRun}");
 
         if (request.Flatten)

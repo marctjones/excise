@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text;
+using Excise.Annotations;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Fonts;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 
 namespace Excise.Xfa;

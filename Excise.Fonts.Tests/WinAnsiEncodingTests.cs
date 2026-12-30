@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Excise.Core.Graphics;
 using Xunit;
 
 namespace Excise.Fonts.Tests;

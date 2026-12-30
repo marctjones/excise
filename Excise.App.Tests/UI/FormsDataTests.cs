@@ -1,12 +1,14 @@
 using Avalonia.Threading;
 using System.Reactive.Linq;
 using AwesomeAssertions;
+using Excise.Annotations;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Workspace;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Xunit;
 

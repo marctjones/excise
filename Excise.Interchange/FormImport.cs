@@ -1,5 +1,6 @@
 using Excise.Core.Document;
-using Excise.Core.Forms;
+using Excise.Forms;
+using Excise.Forms.Calculation;
 using Excise.Objects.Localization;
 using Excise.Objects.Primitives;
 

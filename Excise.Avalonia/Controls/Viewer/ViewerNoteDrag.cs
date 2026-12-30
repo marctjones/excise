@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Excise.Annotations;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 

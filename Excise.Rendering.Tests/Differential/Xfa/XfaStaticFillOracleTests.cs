@@ -5,6 +5,7 @@ using System.Text;
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Excise.Redaction;
 using Excise.TestSupport;

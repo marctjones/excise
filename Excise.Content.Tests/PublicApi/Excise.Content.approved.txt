@@ -171,6 +171,25 @@ namespace Excise.Content
         public override string ToString() { }
     }
 }
+namespace Excise.Content.Layers
+{
+    public sealed class PdfOcg : System.IEquatable<Excise.Content.Layers.PdfOcg>
+    {
+        public PdfOcg(string Name, bool IsVisibleByDefault, Excise.Objects.Primitives.PdfDictionary RawDictionary) { }
+        public bool IsVisibleByDefault { get; init; }
+        public string Name { get; init; }
+        public Excise.Objects.Primitives.PdfDictionary RawDictionary { get; init; }
+    }
+    public sealed class PdfOcgConfig
+    {
+        public System.Collections.Generic.IReadOnlyList<Excise.Content.Layers.PdfOcg> AllOcgs { get; }
+        public string BaseState { get; }
+        public string Intent { get; }
+        public Excise.Objects.Primitives.PdfObject? LayerOrder { get; }
+        public System.Collections.Generic.IReadOnlySet<string> OffByDefault { get; }
+        public bool IsVisibleByDefault(string ocgName) { }
+    }
+}
 namespace Excise.Content.Text
 {
     public enum GlyphRemovalStrategy

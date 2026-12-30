@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Excise.Annotations;
 using Excise.App.Services;
 using Excise.App.ViewModels;
 using Excise.App.Services.Host;

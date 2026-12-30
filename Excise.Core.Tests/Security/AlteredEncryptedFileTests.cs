@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Assembly;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;

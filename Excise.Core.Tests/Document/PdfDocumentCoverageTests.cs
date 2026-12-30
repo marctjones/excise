@@ -1,6 +1,9 @@
 using AwesomeAssertions;
+using Excise.Attachments;
 using Excise.Content;
+using Excise.Content.Layers;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;

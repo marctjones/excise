@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
+using Excise.Annotations;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;

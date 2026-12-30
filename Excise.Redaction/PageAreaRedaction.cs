@@ -1,3 +1,4 @@
+using Excise.Attachments;
 using Excise.Content;
 using Excise.Content.Text;
 using Excise.Core.Document;

@@ -62,7 +62,7 @@ public class AnnotationSynthesisPolicyGateTests
     /// <summary>The files that draw annotations without an appearance: links and form fields, the text they ask the renderer for, and comments.</summary>
     private const string PaintersRelativePath = "Excise.Rendering/Annotations";
     private const string RendererRelativePath = "Excise.Rendering/SkiaRenderer.Annotations.cs";
-    private const string LookRelativePath = "Excise.Core/Document/AnnotationLook.cs";
+    private const string LookRelativePath = "Excise.Annotations/AnnotationLook.cs";
 
     // ── 1. the table is internally consistent ───────────────────────────────
 

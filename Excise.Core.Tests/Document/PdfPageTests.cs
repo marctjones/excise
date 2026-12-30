@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using System.Collections.Generic;
@@ -1072,7 +1072,7 @@ public class PdfPageTests
         var fonts = new Excise.Objects.Primitives.PdfDictionary { ["F1"] = own };
         page.Dictionary["Resources"] = new Excise.Objects.Primitives.PdfDictionary { ["Font"] = document.AddIndirectObject(fonts) };
 
-        var name = page.AddFont(Excise.Core.Graphics.PdfFont.Helvetica(10));
+        var name = page.AddFont(Excise.Fonts.PdfFont.Helvetica(10));
 
         name.Should().NotBe("F1");
         page.GetFonts().Select(f => f.Item2.GetDirectNameOrNull("BaseFont")).Should().BeEquivalentTo("Own", "Helvetica");

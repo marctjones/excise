@@ -105,8 +105,8 @@ namespace Excise.Authoring.Editing
     }
     public sealed class PdfTypewriterTextStyle : System.IEquatable<Excise.Authoring.Editing.PdfTypewriterTextStyle>
     {
-        public PdfTypewriterTextStyle(string fontName = "Helvetica", double fontSize = 12, Excise.Content.PdfColor? color = default, Excise.Core.Graphics.TextAlignment alignment = 0, double lineSpacing = 1.2) { }
-        public Excise.Core.Graphics.TextAlignment Alignment { get; }
+        public PdfTypewriterTextStyle(string fontName = "Helvetica", double fontSize = 12, Excise.Content.PdfColor? color = default, Excise.Drawing.TextAlignment alignment = 0, double lineSpacing = 1.2) { }
+        public Excise.Drawing.TextAlignment Alignment { get; }
         public Excise.Content.PdfColor Color { get; }
         public string FontName { get; }
         public double FontSize { get; }
@@ -161,9 +161,9 @@ namespace Excise.Authoring
         public Excise.Core.Document.PdfDocument Build() { }
         public Excise.Authoring.PdfDocumentBuilder BulletList(System.Collections.Generic.IEnumerable<string> items, string bullet = "•", Excise.Authoring.TextStyle? style = null) { }
         public Excise.Authoring.PdfDocumentBuilder CheckBox(string label, string? fieldName = null, bool checkedByDefault = false, string? tooltip = null) { }
-        public Excise.Authoring.PdfDocumentBuilder Custom(System.Action<Excise.Core.Graphics.PdfGraphics, Excise.Authoring.LayoutContext> draw) { }
+        public Excise.Authoring.PdfDocumentBuilder Custom(System.Action<Excise.Drawing.PdfGraphics, Excise.Authoring.LayoutContext> draw) { }
         public Excise.Authoring.PdfDocumentBuilder DateField(string label, string? fieldName = null, string format = "yyyy-mm-dd", bool required = false, string? tooltip = null) { }
-        public Excise.Authoring.PdfDocumentBuilder DefaultFont(Excise.Core.Graphics.PdfFont font) { }
+        public Excise.Authoring.PdfDocumentBuilder DefaultFont(Excise.Fonts.PdfFont font) { }
         public Excise.Authoring.PdfDocumentBuilder Dropdown(string label, System.Collections.Generic.IEnumerable<string> options, string? fieldName = null, string? defaultValue = null, string? tooltip = null) { }
         public Excise.Authoring.PdfDocumentBuilder FillableTable(System.Collections.Generic.IReadOnlyList<string> columnHeaders, System.Collections.Generic.IReadOnlyList<Excise.Authoring.FillableTableRow> rows, double[]? columnWeights = null, double labelColumnWeight = 1) { }
         public Excise.Authoring.PdfDocumentBuilder Heading(string text, int level = 1, Excise.Authoring.TextStyle? style = null) { }
@@ -189,11 +189,11 @@ namespace Excise.Authoring
     public sealed class TextStyle : System.IEquatable<Excise.Authoring.TextStyle>
     {
         public TextStyle() { }
-        public Excise.Core.Graphics.TextAlignment Alignment { get; init; }
+        public Excise.Drawing.TextAlignment Alignment { get; init; }
         public bool Bold { get; init; }
         public Excise.Content.PdfColor Color { get; init; }
         public Excise.Authoring.FontFamily Family { get; init; }
-        public Excise.Core.Graphics.PdfFont? Font { get; init; }
+        public Excise.Fonts.PdfFont? Font { get; init; }
         public bool Italic { get; init; }
         public double LineHeight { get; }
         public double LineSpacing { get; init; }
@@ -202,11 +202,11 @@ namespace Excise.Authoring
         public static Excise.Authoring.TextStyle Body { get; }
         public Excise.Authoring.TextStyle AsBold() { }
         public Excise.Authoring.TextStyle AsItalic() { }
-        public Excise.Core.Graphics.PdfBrush ResolveBrush() { }
-        public Excise.Core.Graphics.PdfFont ResolveFont() { }
-        public Excise.Authoring.TextStyle WithAlignment(Excise.Core.Graphics.TextAlignment alignment) { }
+        public Excise.Drawing.PdfBrush ResolveBrush() { }
+        public Excise.Fonts.PdfFont ResolveFont() { }
+        public Excise.Authoring.TextStyle WithAlignment(Excise.Drawing.TextAlignment alignment) { }
         public Excise.Authoring.TextStyle WithColor(Excise.Content.PdfColor color) { }
-        public Excise.Authoring.TextStyle WithFont(Excise.Core.Graphics.PdfFont font) { }
+        public Excise.Authoring.TextStyle WithFont(Excise.Fonts.PdfFont font) { }
         public Excise.Authoring.TextStyle WithSize(double size) { }
         public Excise.Authoring.TextStyle WithSpaceAfter(double points) { }
     }

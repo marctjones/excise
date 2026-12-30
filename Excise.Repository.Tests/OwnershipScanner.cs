@@ -18,6 +18,7 @@ internal static class OwnershipScanner
         "Excise.Commands", "Excise.Signatures", "Excise.Interchange", "Excise.Validation", "Excise.Authoring",
         "Excise.Assembly", "Excise.HiddenContent", "Excise.Unredact", "Excise.Safety",
         "Excise.Objects", "Excise.Fonts", "Excise.Content", "Excise.Xfa",
+        "Excise.Drawing", "Excise.Annotations", "Excise.Forms", "Excise.Attachments",
     ];
 
     public static List<(string Path, string Text)> ReadShippingSources(string root)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Excise.Annotations;
 using Excise.Core.Document;
 using Excise.Core.Document.Signing;
 using Excise.Objects.Primitives;

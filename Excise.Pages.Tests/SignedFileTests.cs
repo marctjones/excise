@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography.X509Certificates;
 using AwesomeAssertions;
+using Excise.Annotations;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Excise.Signatures;

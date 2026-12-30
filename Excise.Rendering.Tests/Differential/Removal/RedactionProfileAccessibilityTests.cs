@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Fonts;
 using Excise.Redaction;
 using Excise.TestSupport;
 using Excise.ReferenceTools;
@@ -56,7 +56,7 @@ public class RedactionProfileAccessibilityTests
     /// </summary>
     private static byte[] TaggedFixture(string fontPath)
     {
-        var font = Excise.Core.Graphics.PdfFont.FromTrueType(File.ReadAllBytes(fontPath), 11);
+        var font = Excise.Fonts.PdfFont.FromTrueType(File.ReadAllBytes(fontPath), 11);
         return Excise.Authoring.PdfDocumentBuilder.Create()
             .Tagged().DefaultFont(font).Language("en-US").Title("Accessible Sample")
             .Heading("Overview", 1)

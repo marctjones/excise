@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Excise.Attachments;
 using Excise.Core.Document;
 
 namespace Excise.TestSupport;

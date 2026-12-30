@@ -322,11 +322,11 @@ public sealed record RedactionOptions
     /// <para>With this set, kept attachments are still examined:
     /// text files (txt, csv, xml, html, json, md, or a <c>text/*</c> type) have
     /// the term cut out; nested PDFs are redacted with these same options, or
-    /// the redaction is refused (<see cref="Excise.Core.Document.AttachmentRedactionRefusedException"/>);
+    /// the redaction is refused (<see cref="Excise.Attachments.AttachmentRedactionRefusedException"/>);
     /// anything else is reported as not checked, and
     /// <see cref="RedactionReport.IsCleanSuccess"/> is false.</para>
     /// <para>A PDF portfolio (<c>/Collection</c>) is refused when this is
-    /// false (<see cref="Excise.Core.Document.PdfPortfolioRedactionException"/>): its
+    /// false (<see cref="Excise.Attachments.PdfPortfolioRedactionException"/>): its
     /// attachments are the documents.</para>
     /// </remarks>
     public bool KeepAttachments { get; init; }

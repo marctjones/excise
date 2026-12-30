@@ -1,5 +1,5 @@
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Fonts;
 using Excise.Objects.Primitives;
 
 namespace Excise.Xfa;

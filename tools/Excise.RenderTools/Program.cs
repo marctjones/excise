@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.ImageInspection;
 using Excise.Rendering;
 using Excise.ReferenceTools;

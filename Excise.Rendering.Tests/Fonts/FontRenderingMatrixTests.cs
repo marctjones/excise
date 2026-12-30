@@ -1,5 +1,6 @@
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Excise.TestSupport;
 using System;
 using System.Collections.Generic;

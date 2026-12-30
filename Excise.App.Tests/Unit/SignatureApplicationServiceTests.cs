@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
 using Excise.Core.Document.Signing;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Excise.Signatures;
 using Excise.ReferenceTools;

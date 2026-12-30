@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using AwesomeAssertions.Execution;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.TestSupport;
 using Excise.ReferenceTools;
