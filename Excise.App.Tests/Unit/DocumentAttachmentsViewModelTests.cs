@@ -53,6 +53,8 @@ public sealed class DocumentAttachmentsViewModelTests : IDisposable
             return Task.FromResult<string?>(null); // the user cancels
         }
 
+        public void ReportAttachmentsChanged() { }
+
         public void RaiseDirtyStateChanged() => DirtyRaises++;
 
         public bool IsAttachmentsPaneShown { get; set; } = true;

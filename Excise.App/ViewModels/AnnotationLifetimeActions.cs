@@ -31,11 +31,11 @@ internal sealed class AnnotationLifetimeActions
         var locator = PdfAnnotationLocator.For(document, pageNumber, annotation);
         var before = annotation.SetAnnotationLocked(locking);
         var after = annotation.RawDictionary.ResolveInt(document, "F", 0);
-        _support.Host.AdjustAnnotationBookkeeping(+1);
+        _support.Host.AdjustAnnotationBookkeeping(+1, pageNumber);
         _support.History.Push(locking ? Strings.LockAnnotation : Strings.UnlockAnnotation,
             () => SetAnnotationFlagsAsync(locator, before, dirtyDelta: -1),
             () => SetAnnotationFlagsAsync(locator, after, dirtyDelta: +1));
-        await _support.Host.RefreshAfterDocumentMutationAsync();
+        await _support.Host.RefreshViewerAsync();
     }
 
     private async Task SetAnnotationFlagsAsync(PdfAnnotationLocator locator, int flags, int dirtyDelta)
@@ -43,8 +43,8 @@ internal sealed class AnnotationLifetimeActions
         if (_support.Documents.GetCurrentDocument() is not { } document || locator.Find(document) is not { } target)
             throw new InvalidOperationException(Strings.TheAnnotationIsNoLongerIn);
         target.RawDictionary.SetInt("F", flags);
-        _support.Host.AdjustAnnotationBookkeeping(dirtyDelta);
-        await _support.Host.RefreshAfterDocumentMutationAsync();
+        _support.Host.AdjustAnnotationBookkeeping(dirtyDelta, locator.PageNumber);
+        await _support.Host.RefreshViewerAsync();
     }
 
     /// <summary>
@@ -83,12 +83,11 @@ internal sealed class AnnotationLifetimeActions
             if (!document.RemoveAnnotationThread(pageNumber, annotation))
                 return;
 
-            _support.Host.AdjustAnnotationBookkeeping(+1);
+            _support.Host.AdjustAnnotationBookkeeping(+1, pageNumber);
             _support.History.Push(undoName ?? Strings.DeleteAnnotation,
                 () => RestorePageAnnotationsAsync(snapshot, dirtyDelta: -1),
                 () => RemoveAnnotationByDictionaryAsync(pageNumber, dictionary));
-            await _support.Host.RefreshAfterDocumentMutationAsync();
-            _support.Host.RefreshAnnotationInventory();
+            await _support.Host.RefreshViewerAsync();
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -104,8 +103,8 @@ internal sealed class AnnotationLifetimeActions
     {
         snapshot.Restore(_support.Documents.GetCurrentDocument());
 
-        _support.Host.AdjustAnnotationBookkeeping(dirtyDelta);
-        await _support.Host.RefreshAfterDocumentMutationAsync();
+        _support.Host.AdjustAnnotationBookkeeping(dirtyDelta, snapshot.PageNumber);
+        await _support.Host.RefreshViewerAsync();
     }
 
     /// <summary>Redo of a delete: find the annotation again by its dictionary and remove it.</summary>
@@ -118,7 +117,7 @@ internal sealed class AnnotationLifetimeActions
             throw new InvalidOperationException(Strings.TheAnnotationIsNoLongerIn);
         document!.RemoveAnnotationThread(pageNumber, annotation);
 
-        _support.Host.AdjustAnnotationBookkeeping(+1);
-        await _support.Host.RefreshAfterDocumentMutationAsync();
+        _support.Host.AdjustAnnotationBookkeeping(+1, pageNumber);
+        await _support.Host.RefreshViewerAsync();
     }
 }

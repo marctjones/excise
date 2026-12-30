@@ -35,22 +35,23 @@ internal interface IAnnotationHost
     bool EnsureDocumentPermission(DocumentAction action, string actionDescription);
 
     /// <summary>
-    /// One more annotation edit: count it, raise SaveButtonText and StatusBarText, raise
-    /// <see cref="AnnotationEdits.Changed"/> and ask the viewer to redraw.
+    /// One more annotation edit on a page: count it, raise SaveButtonText and StatusBarText, raise
+    /// <see cref="AnnotationEdits.Changed"/>, ask the viewer to redraw, and report the change
+    /// (<see cref="OpenDocument.ReportChange"/>).
     /// </summary>
-    void MarkAnnotationEdited();
+    void MarkAnnotationEdited(int pageNumber);
 
     /// <summary>Record an added annotation on the undo stack; redo re-adds it through <paramref name="reAdd"/>.</summary>
     void RecordAnnotationAdd(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd);
 
-    /// <summary>Undo or redo moved the edit count by <paramref name="delta"/>: tell the Save button, status bar and listeners.</summary>
-    void AdjustAnnotationBookkeeping(int delta);
+    /// <summary>
+    /// An edit, or its undo or redo, moved the edit count by <paramref name="delta"/>: tell the Save button, status bar
+    /// and listeners, and report the change of the page, or of any page when <paramref name="pageNumber"/> is null.
+    /// </summary>
+    void AdjustAnnotationBookkeeping(int delta, int? pageNumber);
 
-    /// <summary>Rebuild the viewer after the document changed.</summary>
-    Task RefreshAfterDocumentMutationAsync();
-
-    /// <summary>An annotation was deleted: read the /Redact marks and the comments again.</summary>
-    void RefreshAnnotationInventory();
+    /// <summary>Have the viewer show the document again. It reports no change: the two above do.</summary>
+    Task RefreshViewerAsync();
 
     /// <summary>Leave the sticky-note tool: a click places one note, then the tool disarms.</summary>
     void DisarmStickyNoteTool();

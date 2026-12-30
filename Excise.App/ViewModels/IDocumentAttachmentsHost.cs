@@ -25,6 +25,9 @@ internal interface IDocumentAttachmentsHost
     /// <summary>Open the sidebar on the Attachments pane.</summary>
     void ShowAttachmentsPane();
 
+    /// <summary>Attachments left the document or came back, the ones on pages among them: report it (<see cref="OpenDocument.ReportChange"/>).</summary>
+    void ReportAttachmentsChanged();
+
     /// <summary>Raise SaveButtonText and StatusBarText after the edit count changed.</summary>
     void RaiseDirtyStateChanged();
 }

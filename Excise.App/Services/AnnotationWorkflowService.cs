@@ -104,7 +104,7 @@ internal sealed class AnnotationWorkflowService
     /// state (#1788 — the click-to-place / click-to-reopen interactive
     /// popup). Unlike <see cref="AddRect"/>, there is no separate viewer
     /// mirror write here: the caller resyncs the viewer document from the
-    /// save document afterward (<c>RefreshAfterDocumentMutationAsync</c>,
+    /// save document afterward (<c>IAnnotationHost.RefreshViewerAsync</c>,
     /// the same path <c>Undo</c> already uses), which sidesteps needing a
     /// stable identity for the SAME annotation across two independently
     /// mutated <c>PdfDocument</c> instances.

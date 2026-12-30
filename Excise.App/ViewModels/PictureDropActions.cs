@@ -125,7 +125,7 @@ internal sealed class PictureDropActions
         try
         {
             var annotation = AddTo();
-            _annotationHost.MarkAnnotationEdited();
+            _annotationHost.MarkAnnotationEdited(pageNumber);
             _annotationHost.RecordAnnotationAdd(Strings.AddPicture, pageNumber, annotation, AddTo);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)

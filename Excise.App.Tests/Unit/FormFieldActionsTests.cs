@@ -70,6 +70,16 @@ public sealed class FormFieldActionsTests : IDisposable
             return Task.CompletedTask;
         }
 
+        public Task RedrawPagesAsync()
+        {
+            Refreshes++;
+            return Task.CompletedTask;
+        }
+
+        public void ReportFieldsChanged(IReadOnlyCollection<int>? pages) => ReportedPages.Add(pages);
+
+        public List<IReadOnlyCollection<int>?> ReportedPages { get; } = new();
+
         public void RefreshXfaWarnings() { }
 
         public bool CanSaveFlattenedCopy { get; set; }

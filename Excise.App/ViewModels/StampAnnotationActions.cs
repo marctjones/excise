@@ -163,7 +163,7 @@ internal sealed class StampAnnotationActions
                 w,
                 h,
                 alphaPixels: alpha);
-            await _support.MarkAnnotationChangedAsync(Strings.ImageStampAdded);
+            await _support.MarkAnnotationChangedAsync(pageNumber, Strings.ImageStampAdded);
             _support.Host.RecordAnnotationAdd(Strings.AddImageStamp2, pageNumber, annotation,
                 () => _support.Workflow.AddImageStamp(pageNumber, placed, rgb, w, h, alphaPixels: alpha));
         }

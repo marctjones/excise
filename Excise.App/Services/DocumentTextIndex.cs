@@ -28,8 +28,9 @@ namespace Excise.App.Services;
 /// many times the memory. Anything that needs letters — selection, the
 /// accessibility MCID bridge, and redaction above all — reads
 /// <see cref="PdfPage.Letters"/>, which walks the page's current bytes.</para>
-/// <para>The index is a snapshot of the document when it was built. Every GUI
-/// mutation restarts it through <c>DocumentTextIndexSession.Start</c>.</para>
+/// <para>The index is a snapshot of the document when it was built. Every edit replaces it
+/// (<c>DocumentTextIndexSession.Follow</c>): a page that is being read while an edit changes it goes
+/// into the old index, which nothing asks any more.</para>
 /// </remarks>
 internal sealed class DocumentTextIndex
 {
@@ -56,6 +57,29 @@ internal sealed class DocumentTextIndex
             _pageLocks[i] = new object();
         _ready = doc.PageCount == 0;
     }
+
+    /// <summary>
+    /// The index after an edit of <paramref name="changedPages"/> (numbers from 1) of the same document, with the pages in
+    /// the same places. What <paramref name="before"/> has of the other pages is kept, so only the changed ones are read.
+    /// </summary>
+    public DocumentTextIndex(DocumentTextIndex before, IReadOnlyCollection<int> changedPages, ILogger logger)
+        : this(before._doc, logger)
+    {
+        for (var i = 0; i < Math.Min(_pages.Length, before._pages.Length); i++)
+        {
+            // The page last: the other two are complete once it is there.
+            if (changedPages.Contains(i + 1) || Volatile.Read(ref before._pages[i]) is not { } text)
+                continue;
+            _pageAnnotations[i] = before._pageAnnotations[i];
+            _pageUnreadable[i] = before._pageUnreadable[i];
+            _pages[i] = text;
+            _pagesIndexed++;
+        }
+        _ready = _pagesIndexed == _pages.Length;
+    }
+
+    /// <summary>The index is of <paramref name="document"/> with the pages it has now.</summary>
+    public bool IsOf(PdfDocument document) => ReferenceEquals(_doc, document) && _pages.Length == document.PageCount;
 
     public int PageCount => _doc.PageCount;
 

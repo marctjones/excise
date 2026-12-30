@@ -54,7 +54,7 @@ internal sealed class PathAnnotationActions
                 return;
             }
 
-            await _support.MarkAnnotationChangedAsync(result.SuccessMessage);
+            await _support.MarkAnnotationChangedAsync(pageNumber, result.SuccessMessage);
             _support.Host.RecordAnnotationAdd(
                 result.HistoryDescription,
                 result.Request.PageNumber,

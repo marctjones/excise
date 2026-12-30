@@ -134,6 +134,27 @@ internal sealed class OpenDocument : ViewModelBase
 
     public void RaiseEditsChanged() => EditsChanged?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>
+    /// An edit changed the document. What is made from it (Find's index and results, the thumbnails, the comment
+    /// list) follows this, so an edit reports itself here and refreshes none of them.
+    /// </summary>
+    public event EventHandler<DocumentChange>? Edited;
+
+    /// <summary>Tell everything made from the document that an edit changed it. Called once the edit is done.</summary>
+    /// <param name="pages">The numbers (from 1) of the pages it changed, or null when that is not known.</param>
+    public void ReportChange(DocumentChangeKinds kinds, IReadOnlyCollection<int>? pages = null)
+    {
+        if (Pdf is not { } pdf)
+            return;
+        // An annotation can be changed through its own dictionary, which knows no page to tell.
+        foreach (var number in pages ?? [])
+        {
+            if (number >= 1 && number <= pdf.PageCount)
+                pdf.GetPage(number).InvalidateTextExtractionCache();
+        }
+        Edited?.Invoke(this, new DocumentChange(kinds, pages));
+    }
+
     /// <summary>Draw the pages again: an edit changed what they show.</summary>
     public void RequestRender() => RenderVersion++;
 

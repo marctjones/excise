@@ -42,7 +42,8 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
 
     System.IDisposable IPageOrganizationHost.KeepNavigationHistory(System.Func<int, int> map) => KeepNavigationHistory(map);
 
-    Task IPageOrganizationHost.RefreshAfterDocumentMutationAsync() => RefreshAfterDocumentMutationAsync();
+    Task IPageOrganizationHost.RefreshAfterDocumentMutationAsync() =>
+        DocumentReload.RefreshAfterDocumentMutationAsync(DocumentChangeKinds.Everything);
 
     void IPageOrganizationHost.MarkPageOrganizationChanged(bool removedPage, int removedPageCount, int direction) =>
         MarkPageOrganizationChanged(removedPage, removedPageCount, direction);
@@ -50,7 +51,6 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
     void IPageOrganizationHost.FreezePendingMarksOnPage(int pageIndex) =>
         FreezePendingMarksOnPage(pageIndex);
 
-    void IPageOrganizationHost.RefreshAnnotationInventory() => RefreshAnnotationInventory();
 
     void IPageOrganizationHost.RaiseTotalPagesChanged() => this.RaisePropertyChanged(nameof(TotalPages));
 

@@ -97,15 +97,25 @@ internal partial class MainWindowViewModel : IFormFieldHost
     Task IFormFieldHost.RefreshKeepingReadingPositionAsync()
     {
         RequestPreserveReadingPosition();
-        return RefreshAfterDocumentMutationAsync();
+        return DocumentReload.RefreshAfterDocumentMutationAsync(DocumentChangeKinds.FieldValues);
     }
 
     async Task IFormFieldHost.RefreshAfterContentChangeAsync()
     {
         RequestPreserveReadingPosition();
-        await RefreshAfterDocumentMutationAsync();
+        await DocumentReload.RefreshAfterDocumentMutationAsync(DocumentChangeKinds.FieldValues | DocumentChangeKinds.PageContent);
         RequestViewerRenderRefresh();
     }
+
+    async Task IFormFieldHost.RedrawPagesAsync()
+    {
+        RequestPreserveReadingPosition();
+        await DocumentReload.RefreshAfterDocumentMutationAsync(DocumentChangeKinds.None);
+        RequestViewerRenderRefresh();
+    }
+
+    void IFormFieldHost.ReportFieldsChanged(IReadOnlyCollection<int>? pages) =>
+        Document.ReportChange(DocumentChangeKinds.FieldValues, pages);
 
     void IFormFieldHost.RefreshXfaWarnings() => XfaNotice.RefreshWarnings();
 

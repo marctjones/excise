@@ -55,7 +55,7 @@ internal sealed class UndoPastSaveActions
 
         var save = new SavePoint(
             exchange: () => ExchangeDocument(previous, typedText),
-            show: _reload.RefreshAfterDocumentMutationAsync,
+            show: () => _reload.RefreshAfterDocumentMutationAsync(DocumentChangeKinds.Everything),
             release: previous.Dispose);
         if (_history.DocumentSaved(save))
             typedText.RestorePages(previous.Document);

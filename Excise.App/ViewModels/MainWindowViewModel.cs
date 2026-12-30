@@ -361,10 +361,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         Thumbnails = new DocumentThumbnails(_thumbnailSession, PageSelection, Navigation);
         DocumentReload = new DocumentReloadActions(
-            Document, _documentService, Navigation, Thumbnails, _textIndexSession, AnnotationInventory,
-            RedactionWorkflow, SignatureNotice, this);
+            Document, _documentService, Navigation, RedactionWorkflow, SignatureNotice, this);
         AnnotationEdits = new AnnotationEdits(
-            Document, _documentService, _history, TextSelection, AnnotationInventory, DocumentReload,
+            Document, _documentService, _history, TextSelection, DocumentReload,
             Permissions, Navigation, AnnotationTools);
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, AnnotationEdits);
@@ -484,6 +483,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             RepairNotice.Clear();
             FormScriptsNotice.Clear();
         };
+        Document.Edited += (_, change) => FollowDocumentChange(change);
         // An edit makes the lists out of date.
         FileState.PropertyChanged += (_, _) => TellTheChecks();
         _history.Changed += (_, _) => TellTheChecks();
@@ -500,6 +500,19 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PropertyChanged += RaiseWindowTitleWithDocumentState;
         PropertyChanged += RaiseEditingStateWithDocumentState; // #1989
         RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
+    }
+
+    /// <summary>
+    /// Bring everything made from the document up to date with an edit. Find comes after its index, which it reads.
+    /// </summary>
+    private void FollowDocumentChange(DocumentChange change)
+    {
+        if (Document.Pdf is not { } pdf)
+            return;
+        _textIndexSession.Follow(pdf, change);
+        Thumbnails.Follow(Document.WorkingPath, pdf, change);
+        AnnotationInventory.Follow(change);
+        Search.DocumentChanged();
     }
 
     /// <summary>What each feature reads from a document just opened, in the order the window shows it.</summary>
@@ -707,8 +720,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <inheritdoc cref="AnnotationInventory.RedactMarkNotice"/>
     public string? RedactAnnotationNotice => AnnotationInventory.RedactMarkNotice;
-
-    internal void RefreshAnnotationInventory() => AnnotationInventory.Refresh();
 
 
     public int DisplayPageNumber => Navigation.DisplayPageNumber;
@@ -1239,8 +1250,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));
     }
-
-    internal Task RefreshAfterDocumentMutationAsync() => DocumentReload.RefreshAfterDocumentMutationAsync();
 
     /// <summary>
     /// Re-point the viewer at the current document and invalidate everything

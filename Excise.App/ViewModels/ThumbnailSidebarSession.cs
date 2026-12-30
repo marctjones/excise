@@ -53,6 +53,8 @@ internal sealed class ThumbnailSidebarSession : IDisposable
     private ThumbnailCacheService? _cache;
     private long _generation;
     private bool _windowPassScheduled;
+    private CancellationTokenSource? _redrawCancellation;
+    private readonly HashSet<int> _pagesToRedraw = [];
     private CancellationTokenSource? _prefetchCancellation;
     private CancellationTokenSource? _prewarmCancellation;
     private bool _disposed;
@@ -100,6 +102,7 @@ internal sealed class ThumbnailSidebarSession : IDisposable
     internal ObservableCollection<PageThumbnail> Items { get; } = new();
     internal Task? PrefetchTask { get; private set; }
     internal Task? PrewarmTask { get; private set; }
+    internal Task? RedrawTask { get; private set; }
 
     // #1565: matches the shipped preference default (PerformanceSettings.Balanced),
     // so a session nobody has applied preferences to behaves like the product.
@@ -257,8 +260,11 @@ internal sealed class ThumbnailSidebarSession : IDisposable
 
         CancelAndDispose(ref _prefetchCancellation);
         CancelAndDispose(ref _prewarmCancellation);
+        CancelAndDispose(ref _redrawCancellation);
+        _pagesToRedraw.Clear();
         PrefetchTask = null;
         PrewarmTask = null;
+        RedrawTask = null;
 
         lock (_viewportLock)
         {
@@ -272,6 +278,62 @@ internal sealed class ThumbnailSidebarSession : IDisposable
         _cache = null;
         _document = null;
         ClearItems();
+    }
+
+    /// <summary>The thumbnails are of <paramref name="document"/> with the pages it has now.</summary>
+    internal bool Shows(PdfDocument document) => ReferenceEquals(_document, document) && Items.Count == document.PageCount;
+
+    /// <summary>How long after an edit its page is drawn again: typing from field to field does not draw it each time.</summary>
+    internal static readonly TimeSpan RedrawDelay = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>
+    /// An edit changed <paramref name="pageNumbers"/> (from 1; null for any page). Their thumbnails keep the old picture
+    /// until the new one is there; pages without a picture are drawn when they come into view, as always.
+    /// </summary>
+    internal void PagesChanged(IReadOnlyCollection<int>? pageNumbers)
+    {
+        if (_cache is not { } cache)
+            return;
+        NotifyActivity();
+        foreach (var number in pageNumbers ?? Enumerable.Range(1, Items.Count))
+        {
+            if (number < 1 || number > Items.Count)
+                continue;
+            cache.PageChanged(number - 1);
+            if (Items[number - 1].ThumbnailImage is not null)
+                _pagesToRedraw.Add(number - 1);
+        }
+        if (_pagesToRedraw.Count == 0)
+            return;
+
+        CancelAndDispose(ref _redrawCancellation);
+        _redrawCancellation = new CancellationTokenSource();
+        RedrawTask = RedrawAsync(cache, _redrawCancellation.Token);
+    }
+
+    private async Task RedrawAsync(ThumbnailCacheService cache, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(RedrawDelay, cancellationToken);
+            while (!cancellationToken.IsCancellationRequested && _pagesToRedraw.Count > 0)
+            {
+                int from, to;
+                lock (_viewportLock)
+                {
+                    from = _visibleIndices.Count == 0 ? 0 : _visibleIndices.Min();
+                    to = _visibleIndices.Count == 0 ? 0 : _visibleIndices.Max();
+                }
+                var next = _pagesToRedraw.MinBy(index => Math.Abs(index - ((from + to) / 2)));
+                await LoadCoreAsync(next, Volatile.Read(ref _generation), cache, _document, cancellationToken, replace: true);
+                if (!cancellationToken.IsCancellationRequested)
+                    _pagesToRedraw.Remove(next);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Another edit, which draws what is left as well, or the document changed or closed.
+        }
     }
 
     internal void NotifyViewport(int pageIndex, bool isVisible)
@@ -543,7 +605,8 @@ internal sealed class ThumbnailSidebarSession : IDisposable
         long generation,
         ThumbnailCacheService cache,
         PdfDocument? document,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool replace = false)
     {
         // #2384: the load keeps the document reachable until it ends.
         using var work = BeginWork(document);
@@ -552,27 +615,42 @@ internal sealed class ThumbnailSidebarSession : IDisposable
             if (pageIndex < 0 || pageIndex >= Items.Count)
                 return;
             var item = Items[pageIndex];
-            if (item.ThumbnailImage is not null)
+            // A redraw takes the place of a picture; one that scrolled out of reach meanwhile is not brought back.
+            if (item.ThumbnailImage is null == replace)
                 return;
 
-            using var skBitmap = await cache.GetThumbnailAsync(pageIndex, cancellationToken);
-            if (skBitmap is null)
-                return;
-
-            await _uiThread.InvokeBackgroundAsync(() =>
+            var isOld = true;
+            while (isOld)
             {
-                if (cancellationToken.IsCancellationRequested
-                    || generation != Volatile.Read(ref _generation)
-                    || pageIndex < 0
-                    || pageIndex >= Items.Count
-                    || !ReferenceEquals(item, Items[pageIndex])
-                    || item.ThumbnailImage is not null)
-                {
+                var changes = cache.ChangesOf(pageIndex);
+                using var skBitmap = await cache.GetThumbnailAsync(pageIndex, cancellationToken);
+                if (skBitmap is null)
                     return;
-                }
 
-                item.ThumbnailImage = _images.Create(skBitmap);
-            }, cancellationToken);
+                await _uiThread.InvokeBackgroundAsync(() =>
+                {
+                    isOld = false;
+                    if (cancellationToken.IsCancellationRequested
+                        || generation != Volatile.Read(ref _generation)
+                        || pageIndex < 0
+                        || pageIndex >= Items.Count
+                        || !ReferenceEquals(item, Items[pageIndex])
+                        || item.ThumbnailImage is null == replace)
+                    {
+                        return;
+                    }
+
+                    // An edit changed the page while it was drawn.
+                    isOld = changes != cache.ChangesOf(pageIndex);
+                    if (isOld)
+                        return;
+
+                    var old = item.ThumbnailImage;
+                    item.ThumbnailImage = _images.Create(skBitmap);
+                    if (old is not null)
+                        _uiThread.PostBackground(() => DisposeBitmaps([old]));
+                }, cancellationToken);
+            }
         }
         catch (OperationCanceledException)
         {

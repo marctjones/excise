@@ -44,7 +44,7 @@ internal interface IPageOrganizationHost
     /// <summary>Snapshot the reading position before the page count or order changes (#846).</summary>
     void RequestPreserveReadingPosition();
 
-    /// <summary>Rebuild the viewer document and thumbnails after the document changed.</summary>
+    /// <summary>Have the viewer show the document again after the pages changed, and report that change.</summary>
     Task RefreshAfterDocumentMutationAsync();
 
     /// <summary>
@@ -56,8 +56,6 @@ internal interface IPageOrganizationHost
 
     /// <summary>Fix pending redaction marks on a page to its current geometry before it rotates or is cropped.</summary>
     void FreezePendingMarksOnPage(int pageIndex);
-
-    void RefreshAnnotationInventory();
 
     void RaiseTotalPagesChanged();
 

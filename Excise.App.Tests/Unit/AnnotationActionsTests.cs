@@ -49,7 +49,7 @@ public sealed class AnnotationActionsTests : IDisposable
         public List<string> RecordedAdds { get; } = new();
         public List<int> Adjustments { get; } = new();
         public int Refreshes { get; private set; }
-        public int RedactRecounts { get; private set; }
+        public List<int?> ChangedPages { get; } = new();
 
         public bool EnsureDocumentPermission(DocumentAction action, string actionDescription)
         {
@@ -57,20 +57,22 @@ public sealed class AnnotationActionsTests : IDisposable
             return Permit;
         }
 
-        public void MarkAnnotationEdited() => Edits++;
+        public void MarkAnnotationEdited(int pageNumber) => Edits++;
 
         public void RecordAnnotationAdd(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd) =>
             RecordedAdds.Add(description);
 
-        public void AdjustAnnotationBookkeeping(int delta) => Adjustments.Add(delta);
+        public void AdjustAnnotationBookkeeping(int delta, int? pageNumber)
+        {
+            Adjustments.Add(delta);
+            ChangedPages.Add(pageNumber);
+        }
 
-        public Task RefreshAfterDocumentMutationAsync()
+        public Task RefreshViewerAsync()
         {
             Refreshes++;
             return Task.CompletedTask;
         }
-
-        public void RefreshAnnotationInventory() => RedactRecounts++;
 
         public void DisarmStickyNoteTool() { }
     }
@@ -189,7 +191,7 @@ public sealed class AnnotationActionsTests : IDisposable
     }
 
     [FixedAvaloniaFact]
-    public async Task ADelete_IsCountedAndUndoable_AndRecountsRedactMarks()
+    public async Task ADelete_IsCountedAndUndoable_AndSaysWhichPageChanged()
     {
         var s = CreateWithDocument();
         await s.Annotations.OnShapeAnnotationRectDrawnAsync(Box, 1, ShapeAnnotationKind.Square, stagedStampName: null);
@@ -199,7 +201,7 @@ public sealed class AnnotationActionsTests : IDisposable
 
         Annots(s.Document).Should().BeEmpty();
         s.Host.Adjustments.Should().Equal(1);
-        s.Host.RedactRecounts.Should().Be(1);
+        s.Host.ChangedPages.Should().Equal(1);
         s.History.UndoDescription.Should().Be("Delete annotation");
 
         await s.History.UndoAsync();

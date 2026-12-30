@@ -36,7 +36,16 @@ internal interface IFormFieldHost : IOperationStatus
     /// <summary>Raise SaveButtonText and StatusBarText after the edit count changed.</summary>
     void RaiseDirtyStateChanged();
 
-    /// <summary>Rebuild the viewer after the document changed, keeping the reading position.</summary>
+    /// <summary>
+    /// Fields changed and the viewer shows it already: tell what is made from the document
+    /// (<see cref="OpenDocument.ReportChange"/>). <paramref name="pages"/> are the page numbers, or null when not known.
+    /// </summary>
+    void ReportFieldsChanged(IReadOnlyCollection<int>? pages);
+
+    /// <summary>Draw every page again, keeping the reading position, after a change that was reported.</summary>
+    Task RedrawPagesAsync();
+
+    /// <summary>Rebuild the viewer after fields were added or removed, keeping the reading position, and report that.</summary>
     Task RefreshKeepingReadingPositionAsync();
 
     /// <summary>
