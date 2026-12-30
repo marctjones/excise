@@ -5231,6 +5231,9 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="RedactionAudit_DarkBox" xml:space="preserve">
     <value>Dunkler Balken</value>
   </data>
+  <data name="RedactionAudit_WhiteBox" xml:space="preserve">
+    <value>Weißer Balken</value>
+  </data>
   <data name="RedactionAudit_DarkBoxInAScan" xml:space="preserve">
     <value>Dunkler Balken im gescannten Bild</value>
   </data>

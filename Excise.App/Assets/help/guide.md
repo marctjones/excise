@@ -277,7 +277,8 @@ A form can stop calculating without its hidden fields or scripts, and the copy h
 
 **Tools > Audit > Review Redactions** checks the whole document and opens a list in the sidebar. It works on any PDF, also one that another program redacted.
 
-- **Boxes and marks** lists every dark box and redaction mark in page order, with the text that can still be read there.
+- **Boxes and marks** lists every dark box, white box over text and redaction mark in page order, with the text that can still be read there.
+- A **white box** can't be seen on the page, so its edges are drawn while the list is open.
 - Text in italics with a question mark is only a guess: a word that fits the gap, or how many characters would. Nothing was read there.
 - **Show recovered text in its boxes** puts the text that was read into its box on the page, on solid green. On a green page it is blue.
 - **Mark boxes that have guesses** puts a tag such as "3 words fit" beside a box. The box stays black. Choose the tag, or the line in the list, to see the words and what speaks for each.

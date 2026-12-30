@@ -13,6 +13,9 @@ public enum PageMarkNoteKind
 
     /// <summary>A guess tried out in the place: slanted, in a dashed amber frame, never to be taken for text that was read.</summary>
     Trial,
+
+    /// <summary>Only the edges of the place, which can't be told from the page around it, such as a white box. The text is not drawn.</summary>
+    Outline,
 }
 
 /// <summary>Something a host shows at a box or gap of the page, such as what a redaction left readable.</summary>

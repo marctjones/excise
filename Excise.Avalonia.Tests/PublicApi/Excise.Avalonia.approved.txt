@@ -138,6 +138,7 @@ namespace Excise.Avalonia.Controls
         Read = 0,
         Tag = 1,
         Trial = 2,
+        Outline = 3,
     }
     public enum PathCaptureKind
     {

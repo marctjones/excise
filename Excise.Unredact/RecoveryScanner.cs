@@ -267,7 +267,8 @@ public static class RecoveryScanner
             builder.AddFinding(
                 RecoveredFinding.Certain(
                     Channels.HiddenText, hit.HiddenBy, hit.Text,
-                    new RecoveryLocation(hit.PageNumber, hit.BoundingBox, "glyph boxes")) with { IsScanText = hit.IsScanText, Words = hit.Words },
+                    new RecoveryLocation(hit.PageNumber, hit.BoundingBox, "glyph boxes")) with 
+                { IsScanText = hit.IsScanText, Words = hit.Words, IsUnderWhite = hit.IsUnderWhite },
                 // The detector knows exactly which fill covered this run; the
                 // hint keeps the link exact instead of re-deriving it.
                 hit.ObstructionBox);

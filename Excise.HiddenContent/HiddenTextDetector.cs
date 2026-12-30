@@ -40,6 +40,9 @@ public sealed record HiddenTextRecord(
     public bool IsScanText { get; init; }
 
     internal IReadOnlyList<Excise.HiddenContent.HiddenWord> Words { get; init; } = [];
+
+    /// <summary>What covers it is white or nearly white, so nothing shows where it is (#3010).</summary>
+    internal bool IsUnderWhite { get; init; }
 }
 
 /// <summary>
@@ -146,7 +149,7 @@ public static class HiddenTextDetector
         {
             if (string.IsNullOrWhiteSpace(hit.Text))
                 continue;
-            records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox) { IsScanText = hit.IsScanText, Words = hit.Words });
+            records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox) { IsScanText = hit.IsScanText, Words = hit.Words, IsUnderWhite = hit.IsUnderWhite });
         }
 
         if (includeVisibleFailedRedactions)

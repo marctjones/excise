@@ -5231,6 +5231,9 @@ Al dividir se reemplaza.</value>
   <data name="RedactionAudit_DarkBox" xml:space="preserve">
     <value>Recuadro oscuro</value>
   </data>
+  <data name="RedactionAudit_WhiteBox" xml:space="preserve">
+    <value>Recuadro blanco</value>
+  </data>
   <data name="RedactionAudit_DarkBoxInAScan" xml:space="preserve">
     <value>Recuadro oscuro en la imagen escaneada</value>
   </data>

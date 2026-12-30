@@ -5231,6 +5231,9 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_DarkBox" xml:space="preserve">
     <value>Dark box</value>
   </data>
+  <data name="RedactionAudit_WhiteBox" xml:space="preserve">
+    <value>White box</value>
+  </data>
   <data name="RedactionAudit_DarkBoxInAScan" xml:space="preserve">
     <value>Dark box in the scanned picture</value>
   </data>
