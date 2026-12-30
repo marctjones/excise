@@ -192,7 +192,7 @@ internal sealed class ViewerSelectionPointer
     internal bool IsOverText(int pageNumber, double pdfX, double pdfY, bool cachedLettersOnly)
     {
         var page = _viewer.Document!.GetPage(pageNumber);
-        var letters = cachedLettersOnly ? page.CachedLettersOrNull : page.Letters;
+        var letters = cachedLettersOnly ? page.CachedLettersOrNull : page.GetReadableLetters();
         if (letters == null || letters.Count == 0)
             return false;
         var nearest = TextSelectionEngine.HitTest(letters, pdfX, pdfY);

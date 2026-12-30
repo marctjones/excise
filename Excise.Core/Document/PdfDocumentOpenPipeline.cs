@@ -41,49 +41,284 @@ internal static class PdfDocumentOpenPipeline
         string? userPassword,
         DocumentChanges? changes = null)
     {
-        PdfDocumentObjectStore? objectStore = null;
+        PdfDocument? document = null;
         try
         {
-            var version = ReadVersion(stream);
-            var warnings = new List<string>();
-            var (trailer, xref, recoveredObjectStreams, offsetsRepaired) = AssembleCrossReferences(stream, warnings);
-#pragma warning disable CA2000 // #2363: owned by the returned document; the catch below disposes it on failure
-            objectStore = new PdfDocumentObjectStore(stream, ownsStream, xref);
-#pragma warning restore CA2000
-            var permissions = NegotiateEncryption(
-                objectStore, trailer, allowEncrypted, userPassword);
-            if (!trailer.ContainsKey("Encrypt"))
-                objectStore.ReadLineEndsAsLineFeeds();
-            if (recoveredObjectStreams != null)
-                warnings.AddRange(objectStore.AdoptRecoveredObjectStreams(recoveredObjectStreams));
-            // Before the catalog and /Info are looked up: they may be among the changed objects.
-            changes?.RestoreObjects(objectStore, trailer);
-            var result = CompleteResult(objectStore, trailer, version, permissions) with
-            {
-                LoadWarnings = warnings,
-                OffsetsRepaired = offsetsRepaired,
-            };
-#pragma warning disable CA2000 // #2363: returned; on failure the catch below disposes the store it owns
-            var document = new PdfDocument(result);
-#pragma warning restore CA2000
+            var opening = new Opening(stream, ReadVersion(stream), allowEncrypted, userPassword, changes);
+            document = OpenWithItsOwnTable(opening);
             changes?.RestoreSaveActions(document);
+            document.OwnsSource = ownsStream;
             return document;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            // Before store construction the pipeline still owns the raw
-            // stream. Afterwards disposal flows through the one store owner.
-            if (objectStore != null)
-                objectStore.Dispose();
-            else if (ownsStream)
+            document?.Dispose();
+            if (ownsStream)
                 stream.Dispose();
             throw;
         }
     }
 
-    private static (PdfDictionary Trailer, Dictionary<int, XRefEntry> XRef, IReadOnlyList<int>? RecoveredObjectStreams, bool OffsetsRepaired)
-        AssembleCrossReferences(Stream stream, List<string> warnings)
+    /// <summary>What every attempt at one file starts from.</summary>
+    private sealed record Opening(
+        Stream Stream, string Version, bool AllowEncrypted, string? UserPassword, DocumentChanges? Changes);
+
+    private sealed record FileTable(
+        PdfDictionary Trailer,
+        Dictionary<int, XRefEntry> XRef,
+        IReadOnlyList<int>? RecoveredObjectStreams,
+        bool OffsetsRepaired,
+        List<string> Warnings);
+
+    /// <summary>
+    /// Opens the file by its own cross-reference table. When that leads to no page, the table is made again by
+    /// scanning the file, and used if it leads to one. Last, the pages the scan finds are shown without a
+    /// page tree.
+    /// </summary>
+    private static PdfDocument OpenWithItsOwnTable(Opening opening)
     {
+        PdfDocument? asStated = null;
+        PdfParseException? failure = null;
+        FileTable? table = null;
+        try
+        {
+            table = AssembleCrossReferences(opening.Stream);
+            asStated = OpenWith(opening, table);
+            if (LeadsToAPage(asStated))
+                return asStated;
+        }
+        catch (PdfParseException ex) when (!ex.IsResourceGuard)
+        {
+            failure = ex;
+        }
+
+        PdfDocument? repaired = null;
+        try
+        {
+            if (asStated == null && table != null)
+            {
+                // Its table may be right, and only the way to the catalog wrong.
+                repaired = OpenRepaired(opening, table, findsLostCatalog: true);
+                if (repaired != null && LeadsToAPage(repaired))
+                    return repaired;
+                repaired?.Dispose();
+                repaired = null;
+            }
+            if (table?.RecoveredObjectStreams == null)
+            {
+                table = ScanForTable(opening.Stream);
+                if (table != null)
+                    repaired = OpenRepaired(opening, table);
+            }
+            if (repaired != null && LeadsToAPage(repaired))
+            {
+                asStated?.Dispose();
+                return repaired;
+            }
+            // By the file's own table first: a scan also finds pages that an update deleted.
+            if (asStated != null && PageCountOf(asStated) > 0)
+            {
+                repaired?.Dispose();
+                return asStated;
+            }
+            if (table != null)
+            {
+                repaired?.Dispose();
+                repaired = OpenWithoutPageTree(opening, table);
+            }
+        }
+        catch (PdfParseException) when (failure != null || asStated != null)
+        {
+            // Told below as the file's own table has it.
+        }
+
+        if (repaired is { LoadedPages.Count: > 0 })
+        {
+            asStated?.Dispose();
+            return repaired;
+        }
+        repaired?.Dispose();
+        if (asStated != null && PageCountOf(asStated) == 0)
+        {
+            // Not shown as an empty document: a redaction would call it done.
+            asStated.Dispose();
+            throw new PdfParseException("None of the document's pages can be read.");
+        }
+        return asStated ?? throw failure!;
+    }
+
+    /// <summary>Null when the catalog isn't where the trailer says it is, or not found.</summary>
+    private static PdfDocument? OpenRepaired(Opening opening, FileTable table, bool findsLostCatalog = false)
+    {
+        try
+        {
+            return OpenWith(opening, table, findsLostCatalog);
+        }
+        catch (PdfParseException ex) when (!ex.IsResourceGuard)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Null when the document leads to no page tree, which its reader is told when it asks for a page.</summary>
+    private static int? PageCountOf(PdfDocument document)
+    {
+        try
+        {
+            return document.PageCount;
+        }
+        catch (PdfParseException)
+        {
+            return null;
+        }
+    }
+
+    private static PdfDocument OpenWith(Opening opening, FileTable table, bool findsLostCatalog = false)
+    {
+        var trailer = table.Trailer;
+        var warnings = new List<string>(table.Warnings);
+#pragma warning disable CA2000 // #2363: owned by the returned document; the catch below disposes it on failure
+        var objectStore = new PdfDocumentObjectStore(opening.Stream, ownsStream: false, new Dictionary<int, XRefEntry>(table.XRef));
+#pragma warning restore CA2000
+        try
+        {
+            if (table.RecoveredObjectStreams == null)
+                objectStore.FindObjectByScan = ObjectFinder(opening.Stream);
+            var permissions = NegotiateEncryption(
+                objectStore, trailer, opening.AllowEncrypted, opening.UserPassword);
+            if (!trailer.ContainsKey("Encrypt"))
+                objectStore.ReadLineEndsAsLineFeeds();
+            if (table.RecoveredObjectStreams != null)
+                warnings.AddRange(objectStore.AdoptRecoveredObjectStreams(table.RecoveredObjectStreams));
+            // Before the catalog and /Info are looked up: they may be among the changed objects.
+            opening.Changes?.RestoreObjects(objectStore, trailer);
+            if (findsLostCatalog)
+                FindLostCatalog(objectStore, trailer, warnings);
+            var result = CompleteResult(objectStore, trailer, opening.Version, permissions) with
+            {
+                LoadWarnings = warnings,
+                OffsetsRepaired = table.OffsetsRepaired,
+            };
+            return new PdfDocument(result);
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            objectStore.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Whether the first branch of the page tree ends in something, without reading the rest of the tree. A
+    /// document that says it has no pages is as it should be.
+    /// </summary>
+    private static bool LeadsToAPage(PdfDocument document)
+    {
+        var node = document.Catalog.GetOptional("Pages") is { } pages ? document.Resolve(pages) : null;
+        for (var depth = 0; depth < MaxFirstBranchDepth; depth++)
+        {
+            if (node is not PdfDictionary dictionary || node is PdfStream)
+                return false;
+            if (document.Resolve(dictionary.GetOptional("Kids") ?? PdfNull.Instance) is not PdfArray kids)
+                return depth > 0;
+            if (kids.Count == 0)
+                return true;
+            node = kids.Select(document.Resolve).FirstOrDefault(kid => kid is PdfDictionary and not PdfStream);
+        }
+        return true;
+    }
+
+    private const int MaxFirstBranchDepth = 64;
+
+    private static FileTable? ScanForTable(Stream stream)
+    {
+        using var xrefParser = new XRefParser(stream);
+        if (!xrefParser.TryReconstructXRef(out var trailer, out var xref, out var objectStreams))
+            return null;
+        return new FileTable(trailer, xref, objectStreams, OffsetsRepaired: true,
+            ["The cross-reference data is damaged: it leads to no page. Rebuilt it by scanning the file for objects; " +
+             "content that was cut off or overwritten may be missing."]);
+    }
+
+    /// <summary>Where the file has an object that its table has wrong. The file is scanned once, when first asked.</summary>
+    private static Func<int, XRefEntry?> ObjectFinder(Stream stream)
+    {
+        Dictionary<int, XRefEntry>? found = null;
+        return number =>
+        {
+            if (found == null)
+            {
+                using var xrefParser = new XRefParser(stream);
+                found = xrefParser.FindObjects();
+            }
+            return found.GetValueOrDefault(number);
+        };
+    }
+
+    /// <summary>
+    /// A document whose catalog or page tree is lost, with what the scan found: the root of the page tree if it
+    /// is there, and otherwise the pages alone, which <see cref="PageCollection"/> then looks for.
+    /// </summary>
+    private static PdfDocument OpenWithoutPageTree(Opening opening, FileTable table)
+    {
+        var document = OpenWith(opening, table, findsLostCatalog: true);
+        try
+        {
+            _ = document.Pages;
+            return document;
+        }
+        catch (PdfParseException)
+        {
+            document.Dispose();
+            throw;
+        }
+    }
+
+    private static void FindLostCatalog(PdfDocumentObjectStore objectStore, PdfDictionary trailer, List<string> warnings)
+    {
+        if (trailer.GetReferenceOrNull("Root") is { } root && objectStore.GetObject(root) is PdfDictionary stated and not PdfStream
+            && (stated.ContainsKey("Pages") || stated.GetDirectNameOrNull("Type") == "Catalog"))
+        {
+            return;
+        }
+
+        int? catalog = null, pageTree = null;
+        foreach (var number in objectStore.SnapshotInUseObjectNumbers())
+        {
+            if (objectStore.GetObject(number, decodeLater: true) is not PdfDictionary found || found is PdfStream)
+                continue;
+            switch (found.GetDirectNameOrNull("Type"))
+            {
+                case "Catalog" when found.ContainsKey("Pages"):
+                    catalog = number;
+                    break;
+                case "Pages" when found.ContainsKey("Kids") && !found.ContainsKey("Parent"):
+                    pageTree = number;
+                    break;
+                case null when !trailer.ContainsKey("Encrypt") && found.ContainsKey("Filter") && found.ContainsKey("O") && found.ContainsKey("U"):
+                    throw new PdfParseException(
+                        "The document is encrypted, and the part of the file that says how to read it is missing.");
+            }
+        }
+
+        if (catalog is { } number1)
+        {
+            trailer["Root"] = new PdfReference(number1, objectStore.GenerationOf(number1));
+            if (warnings.Count == 0)
+                warnings.Add("The file doesn't say where its document catalog is. Used the one found among its objects.");
+            return;
+        }
+
+        var made = new PdfDictionary { ["Type"] = new PdfName("Catalog") };
+        if (pageTree is { } number2)
+            made["Pages"] = new PdfReference(number2, objectStore.GenerationOf(number2));
+        trailer["Root"] = objectStore.AddIndirectObject(made);
+        warnings.Add("The document catalog is missing, so bookmarks, form fields and document settings are lost.");
+    }
+
+    private static FileTable AssembleCrossReferences(Stream stream)
+    {
+        var warnings = new List<string>();
         using var xrefParser = new XRefParser(stream);
         var root = xrefParser.ParseRootXRef();
         if (root.Warning != null)
@@ -93,7 +328,7 @@ internal static class PdfDocumentOpenPipeline
         // definition of every object it found. /Prev sections describe OLDER
         // revisions; filling gaps from them put a superseded page back (#2265).
         if (root.Reconstructed)
-            return (root.Trailer, new Dictionary<int, XRefEntry>(root.XRef), root.RecoveredObjectStreams, true);
+            return new FileTable(root.Trailer, new Dictionary<int, XRefEntry>(root.XRef), root.RecoveredObjectStreams, true, warnings);
 
         var trailer = root.Trailer;
         var fullXRef = new Dictionary<int, XRefEntry>(root.XRef);
@@ -156,7 +391,7 @@ internal static class PdfDocumentOpenPipeline
         }
 
         RecoverUnreachableRoot(xrefParser, trailer, fullXRef, warnings);
-        return (trailer, fullXRef, null, xrefParser.OffsetsRepaired);
+        return new FileTable(trailer, fullXRef, null, xrefParser.OffsetsRepaired, warnings);
     }
 
     private static string OlderRevisionsLost(string why)
@@ -232,7 +467,7 @@ internal static class PdfDocumentOpenPipeline
         // incremental section may legitimately omit a catalog stored in an
         // older section, so only the assembled table can prove it missing.
         if (RootIsReachable(trailer, fullXRef)
-            || !xrefParser.TryReconstructXRef(out var rebuiltTrailer, out var rebuiltXRef))
+            || !xrefParser.TryReconstructXRef(out var rebuiltTrailer, out var rebuiltXRef, out _))
         {
             return;
         }

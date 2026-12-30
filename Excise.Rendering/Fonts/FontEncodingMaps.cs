@@ -66,6 +66,29 @@ internal sealed record FontEncodingMaps(
         return new FontEncodingMaps(font.EncodingName);
     }
 
+    /// <summary>
+    /// For a substitute of an embedded font that can't be used: without an /Encoding only that font knew what
+    /// its codes stand for, often 1, 2, 3 for its first letters. /ToUnicode says it too.
+    /// </summary>
+    internal FontEncodingMaps ForLostProgram(ResolvedPdfFont font)
+    {
+        if (font.ToUnicodeMap is not { Count: > 0 } toUnicode || font.Dictionary?.ContainsKey("Encoding") != false
+            || font.FontDescriptor is not { } descriptor
+            || !(descriptor.ContainsKey("FontFile") || descriptor.ContainsKey("FontFile2") || descriptor.ContainsKey("FontFile3")))
+        {
+            return this;
+        }
+
+        var map = new char[256];
+        for (var code = 0; code < map.Length; code++)
+        {
+            map[code] = toUnicode.TryGetValue(code, out var text) && text.Length == 1
+                ? text[0]
+                : GetUnicodeForCode((byte)code, CodeToUnicode, EncodingName);
+        }
+        return this with { CodeToUnicode = map, UnicodeToCode = BuildUnicodeToCodeMap(map) };
+    }
+
     /// <summary>The glyph names, or those of the named base encoding when the font has no maps.</summary>
     internal string?[] GlyphNamesOrBaseEncoding()
         => CodeToGlyphName ?? BuildBaseEncodingGlyphNameTable(BuildBaseEncodingTable(EncodingName));

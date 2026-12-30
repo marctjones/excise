@@ -153,7 +153,29 @@ public class PdfStream : PdfDictionary
     /// where one unreadable resource must not cost the page. Text extraction and redaction read
     /// <see cref="DecodedData"/>, so content they cannot see is a failure, not an absence.
     /// </summary>
-    internal byte[] DecodedDataOrEmpty => IsFiltered && !TryEnsureDecoded() ? [] : DecodedData;
+    internal byte[] DecodedDataOrEmpty => IsFiltered && !TryEnsureDecoded() ? ReadableData ?? [] : DecodedData;
+
+    /// <summary>
+    /// What can still be read of a stream that <see cref="DecodedData"/> refuses because its bytes are damaged;
+    /// null when nothing can, or when it was refused for another reason (it is encrypted, or far too large).
+    /// Only for showing a page: what comes after the damage is missing.
+    /// </summary>
+    internal byte[]? ReadableData
+    {
+        get
+        {
+            if (!IsFiltered || DecodeFailureReason != null || TryEnsureDecoded())
+                return null;
+            var encoded = _encodedData;
+            if (_readable is not { } known || !ReferenceEquals(known.Encoded, encoded))
+                _readable = known = new Readable(encoded, new Filters.StreamDecompressor().DecodeUntilDamage(this));
+            return known.Data;
+        }
+    }
+
+    private sealed record Readable(byte[] Encoded, byte[]? Data);
+
+    private volatile Readable? _readable;
 
     /// <summary>
     /// Gets or sets the decoded (uncompressed) stream data.
@@ -187,7 +209,7 @@ public class PdfStream : PdfDictionary
             return DecodeOnDemand() ?? throw new InvalidOperationException(
                 DecodeFailureReason is { } why
                     ? $"Stream could not be decoded: {why}"
-                    : "Stream has not been decoded. Call Decode() first or use a PdfDocumentReader.");
+                    : "Stream could not be decoded: its data is damaged or its filter is unknown.");
         }
         set
         {

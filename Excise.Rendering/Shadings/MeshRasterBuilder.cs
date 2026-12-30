@@ -44,8 +44,13 @@ internal static class MeshRasterBuilder
 
         // #1386: span stores instead of a SetPixel P/Invoke per pixel.
         var target = new MeshRasterTarget(pixels, width, height);
+        var work = 0.0;
         foreach (var patch in patches)
         {
+            // Patches in heaps on top of each other: what is drawn by now stays.
+            work += Work(target, patch, minX, minY, maxX, maxY);
+            if (work > MaxWork)
+                break;
             if (patch.Points.Count >= (tensorPatch ? 16 : 12))
                 RasterizePatch(target, patch, minX, minY, maxX, maxY);
             else
@@ -94,6 +99,20 @@ internal static class MeshRasterBuilder
                     maxY);
             }
         }
+    }
+
+    /// <summary>
+    /// What one mesh may cost, in pixels looked at; a few seconds. A mesh that covers its whole raster once
+    /// costs 5 million, and 100,000 small patches a quarter of this.
+    /// </summary>
+    private const double MaxWork = 1e9;
+
+    private static double Work(MeshRasterTarget target, MeshPatch patch, double minX, double minY, double maxX, double maxY)
+    {
+        var steps = SubdivisionSteps(target, patch, minX, minY, maxX, maxY);
+        var width = (patch.MaxX - patch.MinX) / (maxX - minX) * target.Width;
+        var height = (patch.MaxY - patch.MinY) / (maxY - minY) * target.Height;
+        return 4.0 * steps * steps + 8 * width * height;
     }
 
     private static int SubdivisionSteps(

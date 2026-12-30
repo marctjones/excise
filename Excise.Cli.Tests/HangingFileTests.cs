@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using AwesomeAssertions;
 using Excise.TestSupport;
 using Xunit;
@@ -12,9 +11,6 @@ namespace Excise.Cli.Tests;
 /// </summary>
 public sealed class HangingFileTests : IDisposable
 {
-    private const string OneGigabyte = "40000000"; // hexadecimal, as the runtime reads it
-    private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(30);
-
     private readonly string _folder = Directory.CreateTempSubdirectory("excise-hanging-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
@@ -30,45 +26,19 @@ public sealed class HangingFileTests : IDisposable
         await File.WriteAllBytesAsync(pdf, build(), TestContext.Current.CancellationToken);
 
         var runs = await Task.WhenAll(
-            RunAsync("info", pdf),
-            RunAsync("text", pdf),
-            RunAsync("render", pdf, "--output", Path.Combine(_folder, "out.png")),
-            RunAsync("redact", pdf, Path.Combine(_folder, "out.pdf"), "Ordinary"));
+            CommandProcess.RunAsync("info", pdf),
+            CommandProcess.RunAsync("text", pdf),
+            CommandProcess.RunAsync("render", pdf, "--output", Path.Combine(_folder, "out.png")),
+            CommandProcess.RunAsync("redact", pdf, Path.Combine(_folder, "out.pdf"), "Ordinary"));
 
         foreach (var (command, exit, output) in runs)
         {
-            exit.Should().NotBeNull($"{command} must end within {TimeLimit.TotalSeconds} seconds");
+            exit.Should().NotBeNull($"{command} must end within {CommandProcess.TimeLimit.TotalSeconds} seconds");
             exit.Should().BeInRange(0, 9, $"{command} must not crash: {output}");
             if (exit != 0)
                 output.Should().ContainAny(["rror", "This redaction was NOT clean"], $"{command} must say why it didn't succeed");
         }
         if (textIsReadable)
             runs[1].Output.Should().Contain(HangingFileFixtures.PageText, "the page itself is an ordinary one");
-    }
-
-    private static async Task<(string Command, int? Exit, string Output)> RunAsync(params string[] arguments)
-    {
-        var here = Path.Combine(AppContext.BaseDirectory, typeof(HangingFileTests).Assembly.GetName().Name!);
-        var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in (string[])
-                 ["exec", "--runtimeconfig", here + ".runtimeconfig.json", "--depsfile", here + ".deps.json",
-                  typeof(Program).Assembly.Location, .. arguments])
-            start.ArgumentList.Add(argument);
-        start.Environment["DOTNET_GCHeapHardLimit"] = OneGigabyte;
-
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        using var limit = new CancellationTokenSource(TimeLimit);
-        try
-        {
-            await process.WaitForExitAsync(limit.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(entireProcessTree: true);
-            return (arguments[0], null, "");
-        }
-        return (arguments[0], process.ExitCode, await output + await error);
     }
 }

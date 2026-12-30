@@ -61,14 +61,14 @@ public class HostileFileTests
     }
 
     [Fact]
-    public void APageThatNeverClosesItsStates_Fails()
+    public void APageThatNeverClosesItsStates_ShowsWhatStandsBeforeThem()
     {
         var pdf = new RawPdf();
         pdf.SetStream(5, "", RawPdf.ShowText("Seen") + string.Concat(Enumerable.Repeat(" q", 200_000)));
         using var program = Conversation.About(pdf.Build());
 
-        program.Draw(0, 1, 0, 0, 10, 10).Error.Should().Be("failed");
-        program.Ask("""{"ask":"words","page":0}""").Error.Should().Be("failed");
+        program.Draw(0, 1, 0, 0, 10, 10).Error.Should().BeNull();
+        program.Ask("""{"ask":"words","page":0}""")["text"].GetString().Should().Be("Seen");
         program.Ask("""{"ask":"links","page":0}""").Error.Should().BeNull();
     }
 

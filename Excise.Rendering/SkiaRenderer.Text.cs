@@ -1001,6 +1001,12 @@ internal partial class RenderContext
             return;
         if (!_type3GlyphStack.Add(charProc))
             return;
+        // Only letters inside letters multiply; a page may show the same letter as often as it likes.
+        if (_type3GlyphStack.Count > 1 && !MayDrawAgain(charProc))
+        {
+            _type3GlyphStack.Remove(charProc);
+            return;
+        }
 
         // Clipping text render modes (Tr 4-7, #514): collect the DEVICE-space
         // coverage the CharProc paints, then fold it into the text object's

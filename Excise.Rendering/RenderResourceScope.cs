@@ -30,6 +30,14 @@ internal sealed class RenderResourceScope : IDisposable
     private readonly Dictionary<(PdfDictionary Shading, PdfObject? ColorSpaceSource), GradientColors>
         _gradientColors = new(GradientColorsKeyComparer.Instance);
 
+    /// <summary>Limits forms that draw each other many times, across every nested context of the page.</summary>
+    internal Excise.Core.Content.FormRunBudget FormRuns { get; } = new();
+
+    internal bool ToldOfFormRuns { get; set; }
+
+    /// <summary>How many soft masks are being drawn, each for the content of the one around it.</summary>
+    internal int SoftMaskDepth { get; set; }
+
     /// <summary>
     /// The forms and tiling patterns being drawn now, innermost included. One set
     /// for the whole render: a group, soft mask or pattern cell drawn in its own context must see

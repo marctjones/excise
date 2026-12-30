@@ -916,7 +916,9 @@ public static partial class PdfDocumentRedactionExtensions
                 $"form XObject {g.Key.ObjectNumber ?? 0} {g.Key.GenerationNumber ?? 0} R on page(s) " +
                 string.Join(", ", g.Distinct()),
                 false,
-                $"its /Filter {string.Join(" ", g.Key.Filters.Select(f => "/" + f))} could not be decoded" +
+                !g.Key.IsFiltered || g.Key.TryEnsureDecoded()
+                ? "the pages draw it too often to read every copy, so not all of the text it draws was examined"
+                : $"its /Filter {string.Join(" ", g.Key.Filters.Select(f => "/" + f))} could not be decoded" +
                 (g.Key.DecodeFailureReason is { } why ? $" ({why})" : "") +
                 ", so the text it draws was not examined and was left in place"));
 

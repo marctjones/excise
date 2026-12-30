@@ -1,3 +1,4 @@
+using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Filters;
@@ -36,6 +37,46 @@ internal class StreamDecompressor
 
         stream.SetDecodedData(data);
     }
+
+    /// <summary>
+    /// What a stream holds before the damage in its Flate data, or null when that isn't what is wrong with it
+    /// or nothing is left. For showing a damaged file and for finding its objects; the stream itself stays
+    /// undecoded, so redaction goes on seeing content that it can't read.
+    /// </summary>
+    internal byte[]? DecodeUntilDamage(PdfStream stream)
+    {
+        var data = stream.EncodedData;
+        var filters = stream.Filters;
+        var parms = stream.DecodeParams;
+        try
+        {
+            for (int i = 0; i < filters.Count; i++)
+            {
+                var filterParms = i < parms.Count ? parms[i] : null;
+                try
+                {
+                    data = _filters.Decode(filters[i], data, new PdfFilterDecodeContext(
+                        filterParms, stream, StreamDecodeLimits.MaxDecompressedBytes));
+                }
+                catch (Exception ex) when (ex is PdfParseException or NotSupportedException && CanBeFlate(filters[i], data) && !StreamDecodeLimits.IsResourceGuard(ex))
+                {
+                    data = PdfPredictor.ApplyIfNeeded(FlateFilterDecoder.DecodeUntilDamage(data, MaxReadableBytes), filterParms);
+                }
+            }
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            return null;
+        }
+        return data.Length == 0 ? null : data;
+    }
+
+    /// <summary>Whether data is Flate by its filter's name, or by its first bytes when no filter has that name.</summary>
+    private bool CanBeFlate(string filter, byte[] data)
+        => filter is "FlateDecode" or "Fl" || (!_filters.Knows(filter) && FlateFilterDecoder.LooksLikeZlibHeader(data));
+
+    /// <summary>The most that is read of a damaged stream, a byte at a time.</summary>
+    private const int MaxReadableBytes = 64 * 1024 * 1024;
 
     /// <summary>
     /// Apply a single filter to data.

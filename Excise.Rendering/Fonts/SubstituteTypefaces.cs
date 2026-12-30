@@ -82,7 +82,7 @@ internal static class SubstituteTypefaces
         foreach (var (prefix, family) in StandardFamilyPrefixes)
         {
             if (Starts(bareName, prefix))
-                return family;
+                return Starts(bareName, "LiberationSansNarrow") ? null : family;
         }
 
         return null;
@@ -93,11 +93,14 @@ internal static class SubstituteTypefaces
         ("Helvetica", BundledStandardFonts.Family.Helvetica),
         ("Arial", BundledStandardFonts.Family.Helvetica),
         ("NimbusSanL", BundledStandardFonts.Family.Helvetica),
+        ("LiberationSans", BundledStandardFonts.Family.Helvetica),
         ("Times", BundledStandardFonts.Family.Times),
         ("NimbusRomNo9L", BundledStandardFonts.Family.Times),
+        ("LiberationSerif", BundledStandardFonts.Family.Times),
         ("Bookman", BundledStandardFonts.Family.Times),
         ("Courier", BundledStandardFonts.Family.Courier),
         ("NimbusMonL", BundledStandardFonts.Family.Courier),
+        ("LiberationMono", BundledStandardFonts.Family.Courier),
         ("CMTT", BundledStandardFonts.Family.Courier),
     ];
 

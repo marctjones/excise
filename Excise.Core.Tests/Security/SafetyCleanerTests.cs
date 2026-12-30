@@ -270,6 +270,7 @@ public class SafetyCleanerTests
     {
         var pdf = new RawPdf();
         pdf.Set(2, "<< /Type /Pages /Kids [2 0 R] /Count 1 >>");
+        pdf.Set(3, "null");
 
         var clean = () => Clean(pdf.Build());
 

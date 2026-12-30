@@ -738,6 +738,9 @@
   <data name="ItsBookmarksLeadInACircle" xml:space="preserve">
     <value>Sus marcadores forman un círculo.</value>
   </data>
+  <data name="ItsPageListContainsItself" xml:space="preserve">
+    <value>Su lista de páginas se contiene a sí misma. Cada página se leyó una vez.</value>
+  </data>
   <data name="ItsContentCouldNotBeRead" xml:space="preserve">
     <value>su contenido no se pudo leer o volver a escribir, así que no se quitó nada de él</value>
   </data>

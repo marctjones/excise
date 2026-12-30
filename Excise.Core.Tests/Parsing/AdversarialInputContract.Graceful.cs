@@ -28,7 +28,7 @@ internal static partial class AdversarialInputContract
         || ex is System.IO.InvalidDataException
         // Likewise pinned, by PdfPageTests
         // (`strictRead.Should().Throw<InvalidOperationException>()
-        // .WithMessage("Stream has not been decoded*")`): a strict read of a
+        // .WithMessage("Stream could not be decoded*")`): a strict read of a
         // malformed FILTERED content stream refuses by design.
         //
         // Matched on the MESSAGE deliberately. InvalidOperationException is a
@@ -43,5 +43,5 @@ internal static partial class AdversarialInputContract
         // caller-visible change to a pinned contract, so it is recorded on
         // #974 rather than made silently here.)
         || (ex is InvalidOperationException
-            && ex.Message.StartsWith("Stream has not been decoded", StringComparison.Ordinal));
+            && ex.Message.StartsWith("Stream could not be decoded", StringComparison.Ordinal));
 }

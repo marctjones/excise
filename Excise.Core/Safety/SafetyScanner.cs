@@ -64,6 +64,11 @@ internal static class SafetyScanner
     {
         foreach (var warning in document.LoadWarnings)
             findings.Add(SafetyFindingKind.Repaired, warning);
+        Part(() =>
+        {
+            if (document.Pages.ListContainsItself)
+                findings.Add(SafetyFindingKind.Repaired, Messages.ItsPageListContainsItself);
+        });
         // Each part by itself: a damaged page tree must not hide an attached program.
         var attachments = new AttachmentCheck(document, findings);
         Part(attachments.OfDocument);

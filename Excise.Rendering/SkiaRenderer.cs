@@ -608,6 +608,22 @@ internal partial class RenderContext : IDisposable
     }
 
     /// <summary>
+    /// Whether a form, or a letter, pattern cell or soft mask inside another, may be drawn once more. Content that
+    /// draws other content ten times, over ten levels, would keep the page busy for years.
+    /// </summary>
+    private bool MayDrawAgain(PdfStream content, int pixels = 0)
+    {
+        if (_resourceScope.FormRuns.TryRun(content, content.DecodedDataOrEmpty.Length + pixels))
+            return true;
+        if (!_resourceScope.ToldOfFormRuns)
+        {
+            _resourceScope.ToldOfFormRuns = true;
+            AddDiagnostic("The page draws the same content too often; some copies are left out.");
+        }
+        return false;
+    }
+
+    /// <summary>
     /// Execute the page's content with the shared content-stream walker (#2386, #992).
     /// The walker owns graphics and text state, and the renderer draws text from it, so page
     /// text lands where text extraction and redaction put it. Forms, Type 3 glyphs, pattern cells and annotation
@@ -917,9 +933,15 @@ internal partial class RenderContext : IDisposable
             // BoundingBox/TextContent, so skip the parser's own state-tracking
             // pass (font resolution, ToUnicode CMaps, glyph-width advances,
             // bounds accumulation).
-            ContentStream Parse() => new ContentStreamParser(contentBytes, _page)
-            { ComputeOperatorMetadata = false }
-                .Parse(_cancellationToken);
+            ContentStream Parse()
+            {
+                var parser = new ContentStreamParser(contentBytes, _page)
+                { ComputeOperatorMetadata = false, StopsAtDamage = true };
+                var parsed = parser.Parse(_cancellationToken);
+                if (parser.Damage != null)
+                    AddDiagnostic($"Drawing stopped where the content can't be read on: {parser.Damage}");
+                return parsed;
+            }
             content = _readsLook ? Annotations.ParsedLooks.Get(_page.Document, contentBytes, Parse) : Parse();
             _resourceScope.CacheParsedContent(contentBytes, content);
         }

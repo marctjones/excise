@@ -105,7 +105,8 @@ public partial class PdfPage
                         out var streamData))
                 {
                     complete = false;
-                    continue;
+                    if (streamData.Length == 0)
+                        continue;
                 }
 
                 parts.Add(streamData);
@@ -169,6 +170,8 @@ public partial class PdfPage
                 stream.GenerationNumber ?? 0,
                 stream.Filters,
                 stream.DecodeFailureReason));
+            // What comes before the damage is shown; the caller is still told that not all of it is.
+            data = stream.ReadableData ?? [];
             return false;
         }
 

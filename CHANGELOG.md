@@ -17,6 +17,10 @@ semantic versioning.
 ### Fixed
 
 - **A redaction says what it couldn't check.** When a damaged file holds data that Excise can't read, such as a comment, a tag, a script or another program's data, the report now names each place, with its page where it has one. `excise unredact` and the Hidden Content panel also say when they couldn't read something. Healthy files get no new messages.
+- **Excise opens and shows many more damaged files.** It now finds the pages of files whose table of contents points to the wrong places, whose first or last part is lost, or that have damaged bytes in the middle. A page with damaged content shows what comes before the damage. Find also says when it could not read a page to its end. Redaction is as strict as before: it reports content that it can't read.
+- **Files built to hang a reader no longer do.** Drawings that repeat each other, very long pages and filters, and numbers beyond any limit now end quickly, in the app and on the command line.
+- **`excise text` keeps the pages it can read** when another page can't be read. It names that page as an error and exits with 1.
+- **Text whose embedded font is damaged is drawn with a similar font** and the right letters. Before, it could show wrong letters or none.
 - **Saving a protected PDF keeps its owner's password.** When you opened the file with the password to open it, or without one, the password to change permissions stopped working in the saved copy. It now stays, in the app, on the command line and for programs that use the library. Files with 128-bit RC4 encryption become AES-128 for this, and AES-256 when both passwords are known or the same. Files with 40-bit RC4 keep it when they open without a password; when they ask for one, they get AES-256 and still lose the owner's password. Merging files works as before (#2967).
 
 ## [3.52.0] - 2026-12-29

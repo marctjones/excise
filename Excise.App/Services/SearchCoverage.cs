@@ -8,7 +8,7 @@ internal sealed class SearchCoverage
 {
     private bool _foundText;
 
-    /// <summary>Pages the search could not read (#2385).</summary>
+    /// <summary>Pages the search could not read, or not to their end (#2385).</summary>
     public SortedSet<int> UnsearchedPages { get; } = [];
 
     /// <summary>
@@ -38,6 +38,8 @@ internal sealed class SearchCoverage
     internal void AddRead(int pageIndex, PageTextStore.PageText page, bool hasAnnotationText)
     {
         _foundText |= page.HasText || hasAnnotationText;
+        if (page.IsDamaged)
+            UnsearchedPages.Add(pageIndex);
         if (page.ShowsOnlyPictures)
             PagesWithoutText.Add(pageIndex);
     }

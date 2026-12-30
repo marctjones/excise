@@ -74,6 +74,17 @@ public class ContentStreamParser
     /// </summary>
     internal bool TrackSourceSpans { get; set; }
 
+    /// <summary>
+    /// For drawing only: content that can't be read on ends there, with <see cref="Damage"/> saying why, and
+    /// what came before it is kept.
+    /// </summary>
+    internal bool StopsAtDamage { get; init; }
+
+    internal string? Damage { get; private set; }
+
+    /// <summary>All of them are kept until the page is drawn. Three million take 1 GB.</summary>
+    private const int MostOperatorsDrawn = 3_000_000;
+
     // Accumulators. All of this is per-operator metadata derived from what the
     // walker reports; none of it is state that survives q/Q, which is why none
     // of it lives here twice.
@@ -132,7 +143,14 @@ public class ContentStreamParser
         _pendingUnexecuted = null;
 
         var sink = new OperatorSink(this);
-        _walker.Walk(ref sink, cancellationToken);
+        try
+        {
+            _walker.Walk(ref sink, cancellationToken);
+        }
+        catch (Parsing.PdfParseException ex) when (StopsAtDamage)
+        {
+            Damage = ex.Message;
+        }
 
         var tail = _pendingUnexecuted;
         _pendingUnexecuted = null;
@@ -212,7 +230,10 @@ public class ContentStreamParser
         else if (name == "Q" && _savedStates > 0)
             _savedStates--;
 
-        var op = new ContentOperator(name, operands.ToList());
+        if (StopsAtDamage && _operators.Count >= MostOperatorsDrawn)
+            throw new Parsing.PdfParseException($"the page has more than {MostOperatorsDrawn:N0} drawing commands") { IsResourceGuard = true };
+
+        var op = new ContentOperator(name, operands.Count == 0 ? [] : operands.ToList());
         _operators.Add(op);
         _current = op;
         TakeUnexecuted(op);

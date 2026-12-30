@@ -99,6 +99,8 @@ internal static class WordParts
         {
             var (box, baseline) = LetterGeometry.LineFrame(last);
             var reach = LetterGeometry.WordGapEmFraction * LetterGeometry.DrawnEm(last);
+            // Letters the size of a poster: their squares are too many to look through.
+            if (reach > 32 * Cell) return null;
             int? found = null;
             for (var x = CellOf(box.Right - reach); x <= CellOf(box.Right + reach); x++)
                 for (var y = CellOf(baseline - reach); y <= CellOf(baseline + reach); y++)

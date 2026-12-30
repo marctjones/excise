@@ -49,6 +49,8 @@ public class TextExtractor
     private readonly HashSet<PdfStream> _formXObjectStack = new();
     private int _formXObjectDepth;
     private const int MaxFormXObjectDepth = 64;
+
+    private FormRunBudget _formRuns = new();
     private readonly List<PdfStream> _undecodableForms = new();
 
     // Marked-content nesting depth of /OC spans that are hidden. Maintained in
@@ -101,8 +103,21 @@ public class TextExtractor
     internal static TextExtractor AsDrawn(PdfPage page)
     {
         page.TryGetContentStreamBytes(out var content, out _);
-        return new TextExtractor(page, content) { OnlyAsDrawn = true };
+        return new TextExtractor(page, content) { OnlyAsDrawn = true, StopsAtDamage = true };
     }
+
+    /// <summary>
+    /// For reading a damaged page to someone: content that can't be decoded is passed over, and the text ends
+    /// where the content can't be read on. Never for redaction.
+    /// </summary>
+    internal static TextExtractor OfWhatIsReadable(PdfPage page)
+    {
+        page.TryGetContentStreamBytes(out var content, out _);
+        return new TextExtractor(page, content) { StopsAtDamage = true };
+    }
+
+    /// <summary>Whether content that can't be read on ends the page instead of failing it.</summary>
+    private bool StopsAtDamage { get; init; }
 
     private TextExtractor(PdfPage page, byte[] content)
     {
@@ -163,6 +178,7 @@ public class TextExtractor
     {
         _letters.Clear();
         _undecodableForms.Clear();
+        _formRuns = new FormRunBudget();
         _nested.Reset();
         _reach.Reset();
         _reach.InPageSpace = true;
@@ -302,7 +318,14 @@ public class TextExtractor
         var walker = CreateWalker(_contentStream);
         _walker = walker;
         var sink = new LetterSink(this, walker);
-        walker.Walk(ref sink, cancellationToken);
+        try
+        {
+            walker.Walk(ref sink, cancellationToken);
+        }
+        catch (Parsing.PdfParseException) when (StopsAtDamage)
+        {
+            // The letters read so far are kept.
+        }
     }
 
     /// <summary>
@@ -500,6 +523,15 @@ public class TextExtractor
 
         if (!_formXObjectStack.Add(stream))
             return false;
+
+        if (!_formRuns.TryRun(stream, stream.DecodedData.Length))
+        {
+            // Told like a form that can't be decoded: not every copy of it was read.
+            _formXObjectStack.Remove(stream);
+            if (!_undecodableForms.Contains(stream))
+                _undecodableForms.Add(stream);
+            return false;
+        }
 
         _formXObjectDepth++;
         var invokerFloor = _markedContentFloor;

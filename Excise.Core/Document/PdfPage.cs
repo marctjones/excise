@@ -223,7 +223,9 @@ public partial class PdfPage
     /// renders all ten. #884 replaced the refusal with the default; this
     /// remark was left behind still recommending the refusal.
     /// </remarks>
-    public PdfRectangle MediaBox => GetInheritedRectangle("MediaBox") ?? DefaultMediaBox;
+    public PdfRectangle MediaBox =>
+        // One without an area is as good as none: every other reader shows such a page at this size.
+        GetInheritedRectangle("MediaBox") is { } box && HasPositiveArea(box.Normalize()) ? box : DefaultMediaBox;
 
     /// <summary>
     /// US Letter, used when a malformed page has no /MediaBox anywhere in its

@@ -141,6 +141,9 @@ internal partial class RenderContext
     private sealed record TilingCell(
         byte[] Content, SKRect BBox, PdfDictionary? Resources, ContentStreamWalker.TilingCells Walked);
 
+    /// <summary>What preparing a cell inside a cell costs besides its content, as <see cref="MayDrawAgain"/> counts.</summary>
+    private const int PixelsOfNestedCell = 2000;
+
     private bool RenderTilingPattern(SKPath clipPath, Excise.Core.Primitives.PdfDictionary pattern)
     {
         if (pattern is not Excise.Core.Primitives.PdfStream stream)
@@ -178,6 +181,8 @@ internal partial class RenderContext
 
         // A cell painted with its own pattern, directly or through a form, would never end.
         if (_tilingPatternDepth >= MaxTilingPatternDepth || _resourceScope.ActiveContent.Contains(stream))
+            return false;
+        if (_tilingPatternDepth > 0 && !MayDrawAgain(stream, PixelsOfNestedCell))
             return false;
 
         var paintsStroke = _paintsStrokePattern;

@@ -879,12 +879,12 @@ partial class ContentStreamWalker
 
                 if (charCode >= firstChar && charCode <= lastChar)
                 {
-                    var index = charCode - firstChar;
+                    var index = charCode - (long)firstChar;
                     // An entry may be an indirect reference (legal); one that is
                     // not a number after resolving falls through to /MissingWidth
                     // below, the width §9.2.4 gives a code /Widths does not
                     // describe, instead of a raw InvalidCastException (#2299).
-                    var entry = index < widths.Count ? widths[index] : null;
+                    var entry = index < widths.Count ? widths[(int)index] : null;
                     if (entry != null && _page != null)
                         entry = _page.Document.Resolve(entry);
                     if (entry.TryGetNumber(out var width))

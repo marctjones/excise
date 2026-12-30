@@ -29,6 +29,8 @@ internal sealed class PdfFilterRegistry
             new PassThroughFilterDecoder("Crypt")
         });
 
+    public bool Knows(string filterName) => _decoders.Any(decoder => decoder.CanDecode(filterName));
+
     public byte[] Decode(string filterName, byte[] data, PdfFilterDecodeContext context)
     {
         foreach (var decoder in _decoders)

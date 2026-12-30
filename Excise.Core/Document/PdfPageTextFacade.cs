@@ -119,6 +119,43 @@ public partial class PdfPage
     }
 
     /// <summary>
+    /// <see cref="Text"/>, or for a damaged page the text that can still be read of it, and why the rest can't.
+    /// For showing the text to someone. <see cref="Text"/> itself fails on such a page, because a check that
+    /// a word is gone must not take what it can't read for clean.
+    /// </summary>
+    internal (string Text, string? Missing) GetReadableText()
+    {
+        try
+        {
+            return (Text, null);
+        }
+        catch (Exception ex) when (IsDamagedContent(ex))
+        {
+            var text = BuildPageText(Excise.Core.Text.TextExtractor.OfWhatIsReadable(this).ExtractLetters());
+            if (string.IsNullOrWhiteSpace(text))
+                throw;
+            return (text, ex.Message);
+        }
+    }
+
+    /// <summary>The same for <see cref="Letters"/>: for selecting and copying what a damaged page shows.</summary>
+    internal IReadOnlyList<Excise.Core.Graphics.Letter> GetReadableLetters()
+    {
+        try
+        {
+            return Letters;
+        }
+        catch (Exception ex) when (IsDamagedContent(ex))
+        {
+            return Excise.Core.Text.TextExtractor.OfWhatIsReadable(this).ExtractLetters();
+        }
+    }
+
+    /// <summary>What reading a page's content throws when its bytes are damaged or refused.</summary>
+    private static bool IsDamagedContent(Exception ex) =>
+        ex is Excise.Core.Parsing.PdfParseException or InvalidOperationException and not ObjectDisposedException or NotSupportedException or InvalidDataException;
+
+    /// <summary>
     /// Get all letters extracted from the page with position information.
     /// Cached on first access; subsequent calls return the cached result
     /// while the page stays among the document's most recently used pages
@@ -224,7 +261,7 @@ public partial class PdfPage
     /// most-recently-used order, so a background build does not evict the pages a reader is working on. The text is
     /// cached (it is one string); the letters are not.
     /// </remarks>
-    internal (string Text, Excise.Core.Redaction.PageFind Find, int Generation) ReadForFind(
+    internal (string Text, Excise.Core.Redaction.PageFind Find, int Generation, bool IsDamaged) ReadForFind(
         CancellationToken cancellationToken = default)
     {
         // Read BEFORE the letters, and returned: a rewrite that lands during
@@ -235,7 +272,16 @@ public partial class PdfPage
         if (letters == null)
         {
             Interlocked.Increment(ref _textWalkCount);
-            letters = new Excise.Core.Text.TextExtractor(this).ExtractLetters(cancellationToken);
+            try
+            {
+                letters = new Excise.Core.Text.TextExtractor(this).ExtractLetters(cancellationToken);
+            }
+            catch (Exception ex) when (IsDamagedContent(ex))
+            {
+                // Find shows what is there and is told that more may be. A redaction reads the page itself, and refuses it.
+                letters = Excise.Core.Text.TextExtractor.OfWhatIsReadable(this).ExtractLetters(cancellationToken);
+                return (BuildPageText(letters), new Excise.Core.Redaction.PageFind(letters), generation, IsDamaged: true);
+            }
         }
 
         var text = _cachedText;
@@ -244,7 +290,7 @@ public partial class PdfPage
             text = BuildPageText(letters);
             StoreText(text, generation);
         }
-        return (text, new Excise.Core.Redaction.PageFind(letters), generation);
+        return (text, new Excise.Core.Redaction.PageFind(letters), generation, IsDamaged: false);
     }
 
     /// <summary>
