@@ -9,12 +9,15 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- One process, one input at a time: tiered compilation only adds noise to the timeouts. -->
     <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="SharpFuzz" />
+    <!-- The page renderer and the picture readers draw with it. The app brings it only through Excise.Desktop. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 
   <ItemGroup>

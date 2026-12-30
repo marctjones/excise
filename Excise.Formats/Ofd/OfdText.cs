@@ -26,6 +26,9 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
 
     private const int BoldWeight = 600;
 
+    /// <summary>How far letters may reach out of their box, in ems.</summary>
+    private const double BoxMargin = 0.25;
+
     private readonly Dictionary<XElement, PackageFont.Family?> _embedded = [];
     private readonly Dictionary<(XElement? Font, bool Bold, bool Italic), OfdSubstituteFont> _substitutes = [];
 
@@ -53,10 +56,11 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
     /// <param name="style">Its style.</param>
     /// <param name="canvas">Where to draw.</param>
     /// <param name="data">From the text's own coordinates to the stream's.</param>
+    /// <param name="box">The object's box in the stream, where the text ends; null for no end.</param>
     /// <param name="fill">What to fill the letters with; null for nothing.</param>
     /// <param name="stroke">What to draw their outlines with; null for nothing.</param>
     /// <param name="paint">Sets the paint and calls back, once or for each paint by itself.</param>
-    public void Draw(XElement element, OfdStyle style, ContentCanvas canvas, ContentTransform data, OfdPaint? fill, OfdPaint? stroke,
+    public void Draw(XElement element, OfdStyle style, ContentCanvas canvas, ContentTransform data, PageBounds? box, OfdPaint? fill, OfdPaint? stroke,
         Action<OfdPaint?, OfdPaint?, Action<bool, bool>> paint)
     {
         if (Read(element, style, data) is not var (run, clusters))
@@ -67,6 +71,10 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
             Show(run, clusters, canvas, Mode.Hidden);
             return;
         }
+        // Real files have boxes that cut a comma's tail or a p's stem, so the text ends a little outside its
+        // box, and only where a whole letter stands there.
+        if (box?.Grow(run.Size * BoxMargin) is { } room && clusters.Any(c => c.Glyphs.Any(g => !room.Contains(Point(data, g)))))
+            OfdPainter.Clip(canvas, room, ContentTransform.Identity);
         // Programs that outline letters to make them bold state no width, and the usual one would fill them in.
         var width = stroke == null ? run.Size * BoldStroke
             : style.Text("LineWidth") == null ? Math.Min(OfdPainter.DefaultLineWidth * Scale(data), run.Size * MaxOutline)
@@ -89,6 +97,12 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
             return false;
         Show(run, clusters, canvas, Mode.Clip);
         return true;
+    }
+
+    private static PageBounds Point(ContentTransform data, Placed glyph)
+    {
+        var (x, y) = data.TransformPoint(glyph.X, glyph.Y);
+        return new PageBounds(x, y, x, y);
     }
 
     private static double Scale(ContentTransform m) => Math.Sqrt(Math.Abs(m.A * m.D - m.B * m.C));
@@ -256,11 +270,16 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
             AddCharacter(characters[at++]);
         return parts;
 
-        int Known(int glyph) => glyph < font.Embedded?.File.Font.GlyphCount ? glyph : 0;
+        // Where a font numbers its characters itself, programs write those numbers. They differ from the
+        // glyphs' own in a font cut down to what the document uses.
+        int Known(int glyph) => font.Embedded?.File is not { } file ? 0
+            : file.CidToGlyph is { } cids ? cids.GetValueOrDefault(glyph)
+            : glyph < file.Font.GlyphCount ? glyph : 0;
 
         void AddGlyph(Rune character, int glyph)
         {
-            if (Known(glyph) == 0)
+            glyph = Known(glyph);
+            if (glyph == 0)
             {
                 AddCharacter(character);
                 return;

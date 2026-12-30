@@ -5231,6 +5231,9 @@ A divisão o substitui.</value>
   <data name="RedactionAudit_DarkBox" xml:space="preserve">
     <value>Caixa escura</value>
   </data>
+  <data name="RedactionAudit_WhiteBox" xml:space="preserve">
+    <value>Caixa branca</value>
+  </data>
   <data name="RedactionAudit_DarkBoxInAScan" xml:space="preserve">
     <value>Caixa escura na imagem digitalizada</value>
   </data>

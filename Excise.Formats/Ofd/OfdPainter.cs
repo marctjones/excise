@@ -187,7 +187,8 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, Drawi
         var area = item.Own ?? PageBounds.Empty;
         var fill = item.Element.Flag("Fill", true) ? ReadPaint(style.Color("FillColor"), item, style, canvas, frame, area) : null;
         var stroke = item.Element.Flag("Stroke", false) && style.Color("StrokeColor") is { } color ? ReadPaint(color, item, style, canvas, frame, area) : null;
-        _text.Draw(item.Element, style, canvas, item.Data, fill, stroke, (f, s, draw) => Paint(canvas, f, s, item.Blend, draw));
+        PageBounds? box = item.Own is { Width: > 0, Height: > 0 } own ? own.Through(item.ToStream) : null;
+        _text.Draw(item.Element, style, canvas, item.Data, box, fill, stroke, (f, s, draw) => Paint(canvas, f, s, item.Blend, draw));
     }
 
     private void DrawImage(Item item, OfdStyle style, ContentCanvas canvas)
@@ -272,8 +273,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, Drawi
     {
         if (item.Element.Child("Clips") is not { } clips)
             return true;
-        // The object's transform counts for a clip only where the file says so.
-        var around = clips.Flag("TransFlag", false) ? item.Data : item.ToStream;
+        var around = IsInObject(clips, item) ? item.Data : item.ToStream;
         // Some programs leave out the level between.
         foreach (var clip in clips.Children("Clip").DefaultIfEmpty(clips))
         {
@@ -307,7 +307,24 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, Drawi
         return true;
     }
 
-    private static void Clip(ContentCanvas canvas, PageBounds box, ContentTransform toStream)
+    /// <summary>
+    /// Whether the object's transform counts for its clips. It does only where the file says so, but Foxit's
+    /// programs clip pictures that way without saying it. There the path of the clip has a transform that
+    /// undoes the picture's.
+    /// </summary>
+    private static bool IsInObject(XElement clips, Item item)
+    {
+        if (clips.Text("TransFlag") != null || item.Element.Name.LocalName != "ImageObject" || item.Element.Text("CTM") == null)
+            return clips.Flag("TransFlag", false);
+        return clips.Children("Clip").DefaultIfEmpty(clips).SelectMany(c => c.Children("Area"))
+            .Select(area => area.Child("Path")?.Matrix("CTM")).Any(m => m is { } matrix && Undoes(matrix.Multiply(item.Transform)));
+
+        // The files round to five decimals.
+        static bool Undoes(ContentTransform m) =>
+            Math.Abs(m.A - 1) < 0.05 && Math.Abs(m.D - 1) < 0.05 && Math.Abs(m.B) < 0.05 && Math.Abs(m.C) < 0.05;
+    }
+
+    internal static void Clip(ContentCanvas canvas, PageBounds box, ContentTransform toStream)
     {
         WriteBox(canvas, box, toStream);
         canvas.Write("W");

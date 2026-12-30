@@ -62,6 +62,8 @@ internal sealed class RedactionAuditRow
     /// <summary>What to show in the box on the page: the text that was read, without where it was found.</summary>
     public string? ReadText { get; private init; }
 
+    /// <summary>The box has the color of the paper, so its edges are shown on the page (#3010).</summary>
+    public bool IsWhiteBox { get; private init; }
 
     /// <summary>Where the file holds it, in the words of the <c>unredact</c> command.</summary>
     public string? Source { get; init; }
@@ -91,7 +93,7 @@ internal sealed class RedactionAuditRow
     internal RedactionAuditRow Under(string? title) => new()
     {
         GroupTitle = title, Title = Title, PageNumber = PageNumber, Area = Area, Outcome = Outcome,
-        Text = Text, Guess = Guess, Source = Source, Guesses = Guesses, ReadText = ReadText,
+        Text = Text, Guess = Guess, Source = Source, Guesses = Guesses, ReadText = ReadText, IsWhiteBox = IsWhiteBox,
     };
 
     private static RedactionAuditRow Of(MarkSummary summary)
@@ -105,9 +107,11 @@ internal sealed class RedactionAuditRow
             })
             .OfType<string>().Distinct().ToList();
         var guesses = GuessesFor(summary);
+        var kind = summary.Mark.IsWhite ? Strings.RedactionAudit_WhiteBox : RedactionAuditWords.Kind(summary.Mark.Kind);
         return new RedactionAuditRow
         {
-            Title = summary.Label is { } label ? $"{RedactionAuditWords.Kind(summary.Mark.Kind)} {Clean(label)}" : RedactionAuditWords.Kind(summary.Mark.Kind),
+            Title = summary.Label is { } label ? $"{kind} {Clean(label)}" : kind,
+            IsWhiteBox = summary.Mark.IsWhite,
             PageNumber = summary.Mark.PageNumber,
             Area = PdfPageRect.FromContentPoints(summary.Mark.PageNumber, summary.Mark.Rect),
             Outcome = summary.Outcome,

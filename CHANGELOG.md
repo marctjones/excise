@@ -6,6 +6,28 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **`excise unredact` no longer counts ordinary text as recovered** (#2975). The searchable text of a scan and ordinary metadata stay listed, and the line with the counts names them apart. In the JSON, `recovered` and `fullyRecoverable` leave them out too.
+- **`excise unredact` ends with code 0 for an ordinary searchable scan** (#1669), instead of 3. It is still 3 when words lie under a dark box in the picture, or when the picture of a page couldn't be checked. Words covered in white or a light color in the picture are missed, and the report says so.
+- **The Redactions pane draws the edges of white boxes on the page** (#3010), because such a box can't be seen there, and calls them white boxes in its list.
+- **`excise unredact --compare` names more pages it couldn't compare** (#2978): also a page with other line breaks where the other release has a long passage more at the top or bottom.
+
+### Fixed
+
+- **A damaged DjVu page with a picture more than 65,500 pixels long is refused with a clear message** (#2766), instead of an internal error. Found by 15 minutes of fuzzing.
+- **OFD: pictures in documents that Foxit's programs wrote show again.** They were cut away.
+- **OFD: letters in fonts that hold only the characters of the document are the right ones.** Some were missing, wrong or drawn with another font.
+- **OFD: text that stands outside its box is cut off,** as the standard says.
+- **OFD: a document with ZIP records for very large files opens,** instead of being called damaged.
+- **An OpenType font in a PDF that numbers its characters itself shows the right letters** (ISO 32000-2, 9.7.4.2). Some programs embed fonts this way.
+
+### Tests
+
+- **`scripts/corpus.sh fetch xps-ofd` downloads real XPS and OFD files,** and the fuzzer has targets for both formats (#3020). Every page was compared with another reader where there is one.
+- **The benchmark of real failed redactions saves its verdicts** (#1602), with counts for each technique, so that two versions can be compared. A test with a made-up answer checks that nothing it prints or saves holds recovered text.
+- **The fuzzer starts again and has a target for DjVu files** (#2766). Since the libraries were split it stopped before the first file.
+
 ## [3.56.0] - 2026-12-30
 
 ### Changed

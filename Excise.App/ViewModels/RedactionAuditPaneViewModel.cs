@@ -419,8 +419,13 @@ internal sealed class RedactionAuditPaneViewModel : ViewModelBase
     {
         if (row is not { HasResult: true, Area: { } area })
             return null;
-        if (row.ReadText is { } text)
-            return ShowsReadText ? new PageMarkNote(area, PageMarkNoteKind.Read, text, row.Text, row) : null;
+        if (row.ReadText is { } text && ShowsReadText)
+            return new PageMarkNote(area, PageMarkNoteKind.Read, text, row.Text, row);
+        // Nobody sees a white box on the page, so its edges show while the pane is open.
+        if (row.IsWhiteBox)
+            return new PageMarkNote(area, PageMarkNoteKind.Outline, string.Empty, row.Title, row);
+        if (row.ReadText != null)
+            return null;
         if (row.Guesses is not { } guesses)
             return null;
         var isSelected = ReferenceEquals(row, _selected);

@@ -43,8 +43,12 @@ public sealed class OrdinaryPagesTests
     {
         var report = Scan(content);
         report.Marks.Should().ContainSingle().Which.Outcome.Should().Be(MarkRecoveryOutcome.Recovered);
+        report.Marks[0].Mark.IsWhite.Should().BeTrue("nobody sees it on the page");
         report.AllFindings.Should().ContainSingle().Which.Text.Should().Be("Margaret Holloway");
     }
+
+    [Fact]
+    public void ABlackBox_IsNotAWhiteOne() => Scan("0 g " + Text + BlackBox).Marks.Should().ContainSingle().Which.Mark.IsWhite.Should().BeFalse();
 
     [Theory]
     [InlineData(WhiteBox + "0 g " + Text)]                                                                  // a background, drawn first

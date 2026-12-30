@@ -70,6 +70,17 @@ public class DamagedFileTests
         read.Should().Throw<DjVuFormatException>();
     }
 
+    /// <summary>Found by fuzzing: the background is 111 pixels wide and 65,535 high, and a JPEG holds 65,500.</summary>
+    [Fact]
+    public void A_background_too_long_for_a_JPEG_is_refused()
+    {
+        var file = Convert.FromHexString(
+            "41542654464F524D000000C1444A5655494E464F0000000A00C90085180096001601424734340000006F0048010200FFFFFFFF0000000000000000EF" +
+            "000000000000000000000000000000000000000000007F4247343400000011020AEA82AB2B067985D1B098431C4B2EF3");
+        var read = () => DjVuPageLayers.Read(DjVuDocument.Open(file).Pages[0]);
+        read.Should().Throw<DjVuFormatException>().WithMessage("*too large*");
+    }
+
     [Theory]
     [InlineData("Sjbz")]
     [InlineData("TXTz")]

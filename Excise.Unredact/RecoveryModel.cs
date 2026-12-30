@@ -168,6 +168,9 @@ public sealed record RecoveredFinding
     /// <summary>The text that makes a scanned page searchable, with no dark box over it (#1669).</summary>
     public bool IsScanText { get; init; }
 
+    /// <summary>What covers it is white or nearly white (#3010).</summary>
+    internal bool IsUnderWhite { get; init; }
+
     internal RecoveredFinding() { }
 
     /// <summary>A certain reading: the bytes say this.</summary>
@@ -232,7 +235,11 @@ public sealed record RedactionMark(
     int PageNumber,
     PdfRectangle Rect,
     RedactionMarkKind Kind,
-    string Description);
+    string Description)
+{
+    /// <summary>A box in the color of the paper, which nobody sees on the page (#3010).</summary>
+    internal bool IsWhite { get; init; }
+}
 
 /// <summary>One mark and everything any channel found under it (#1587).</summary>
 /// <param name="Fit">

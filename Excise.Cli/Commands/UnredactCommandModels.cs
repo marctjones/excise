@@ -104,11 +104,22 @@ internal sealed record UnredactResidueFinding(
 
 internal sealed record UnredactQuantification(
     int Findings,
+    /// <summary>The same as <see cref="Recovered"/>.</summary>
     int FullyRecoverable,
     int WidthResidueGaps,
     double WidthResidueBitsTotal,
+    /// <summary>Text read back that a redaction left behind. Without ordinary metadata and the text of a scan (#2975).</summary>
     int Recovered,
-    string Corroboration);
+    string Corroboration)
+{
+    /// <summary>Findings that are only the text of a searchable scan. For the printed report.</summary>
+    [JsonIgnore]
+    public int ScanText { get; init; }
+
+    /// <summary>Findings that are only ordinary metadata. For the printed report.</summary>
+    [JsonIgnore]
+    public int Metadata { get; init; }
+}
 
 /// <summary>
 /// #1587 — one redaction mark and how much of it came back. The DENOMINATOR of
@@ -198,7 +209,12 @@ internal sealed record UnredactModelFinding(
     string? LocationProvenance,
     string? MarkId,
     /// <summary>#2982 — every mark a passage runs over, the first included; null for one mark or none.</summary>
-    IReadOnlyList<string>? MarkIds = null);
+    IReadOnlyList<string>? MarkIds = null)
+{
+    /// <summary>Ordinary metadata, or the text of a searchable scan: listed, but no redaction gave it away (#2975).</summary>
+    [JsonIgnore]
+    public RecoveryFindingClass Class { get; init; }
+}
 
 /// <summary>
 /// #1587 — the recovery model's view of the document: every mark with its

@@ -247,7 +247,11 @@ internal static class HiddenTextAudit
                     : "invisible text (render mode 3) — extractable, never painted; the shape of an OCR layer",
             };
             var obstruction = _last.Cover?.Path.Bounds.Normalize();
-            return new HiddenTextAuditHit(_text.ToString(), _area, why, obstruction, _isScanText) { Words = _words };
+            return new HiddenTextAuditHit(_text.ToString(), _area, why, obstruction, _isScanText)
+            {
+                Words = _words,
+                IsUnderWhite = _last.State == PageContentWalk.GlyphState.Covered && _last.Cover?.Color?.IsNearlyWhite == true,
+            };
         }
     }
 }

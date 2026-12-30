@@ -21,7 +21,7 @@ DRIVER="$HOME_DIR/libfuzzer-dotnet"
 DICT="$ROOT/Excise.Fuzz/pdf.dict"
 SHARPFUZZ_VERSION=2.3.0
 CLANG="${EXCISE_FUZZ_CLANG:-$(brew --prefix llvm 2>/dev/null || echo /usr/lib/llvm)/bin/clang++}"
-TARGETS=(parser xref content text filters ccitt jbig2 dct jpx tiff font encrypt interactive xfa render redact)
+TARGETS=(parser xref content text filters ccitt jbig2 dct jpx tiff djvu xps ofd font encrypt interactive xfa render redact)
 
 # Corpora live in the main checkout (a worktree holds only the tracked subset).
 MAIN_ROOT="$(cd "$(git -C "$ROOT" rev-parse --git-common-dir)/.." && pwd)"
@@ -49,7 +49,7 @@ build() {
     "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.$library.dll"
   done
   "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Rendering.dll"
-  "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Formats.dll" Excise.Formats.Pictures.TiffFile
+  "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Formats.dll" Excise.Formats.Pictures.TiffFile Excise.Formats.DjVu Excise.Formats.Xps Excise.Formats.Ofd Excise.Formats.Shared
   echo "== build the libFuzzer driver with $CLANG"
   [[ -x "$CLANG" ]] || die "no clang++ with libFuzzer at $CLANG (brew install llvm, or set EXCISE_FUZZ_CLANG)"
   "$CLANG" -O2 -fsanitize=fuzzer "$ROOT/Excise.Fuzz/native/libfuzzer-dotnet.cc" -o "$DRIVER"
@@ -127,6 +127,12 @@ seed() {
     [[ -d "$raw/payload/$t" ]] && src="$raw/payload/$t"
     [[ "$t" == encrypt ]] && src="$raw/encrypt"
     [[ "$t" == tiff ]] && src="$ROOT/Excise.Formats.Tests/Pictures/Tiff"
+    [[ "$t" == djvu ]] && src="$ROOT/Excise.Formats.Tests/DjVu/Samples"
+    if [[ "$t" == xps || "$t" == ofd ]]; then
+      src="$raw/packages/$t"
+      find "$ROOT/tests/file-types/files" "$TEST_PDFS/file-types" "$TEST_PDFS/xps-ofd" -name "*.$t" 2>/dev/null | tr '\n' '\0' \
+        | xargs -0 "$PLAIN" unpack "$src"
+    fi
     local corpus="$HOME_DIR/corpus/$t"
     rm -rf "$corpus"; mkdir -p "$corpus"
     apply_limits "$t"

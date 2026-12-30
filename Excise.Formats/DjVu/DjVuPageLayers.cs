@@ -281,7 +281,9 @@ internal sealed class DjVuPageLayers
         var info = new SKImageInfo(picture.Width, picture.Height,
             picture.Channels == 3 ? SKColorType.Rgba8888 : SKColorType.Gray8, SKAlphaType.Opaque);
         using var copy = SKImage.FromPixelCopy(info, pixels);
-        using var jpeg = copy.Encode(SKEncodedImageFormat.Jpeg, JpegQuality);
+        // Null for a side of more than 65,500 pixels, the most that a JPEG holds.
+        using var jpeg = copy?.Encode(SKEncodedImageFormat.Jpeg, JpegQuality)
+            ?? throw new DjVuFormatException("A picture in the DjVu file is too large.");
 
         var image = NewImage(picture.Width, picture.Height, 8);
         image.SetName("ColorSpace", picture.Channels == 3 ? "DeviceRGB" : "DeviceGray");

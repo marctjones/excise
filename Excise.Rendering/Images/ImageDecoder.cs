@@ -279,6 +279,7 @@ internal sealed class ImageDecoder
                 AddDiagnostic(
                     $"DCTDecode image {width}x{height} is past the decode ceiling and, being " +
                     $"{unreducible}, cannot be decoded at a reduced scale; drawn as a placeholder (#2225)");
+                _options.PictureMissing?.Invoke();
                 return CreateUndecodedImagePlaceholder();
             }
 
@@ -466,6 +467,7 @@ internal sealed class ImageDecoder
             samples.AsSpan(readable.Length).Fill(0xFF);
         AddDiagnostic(
             $"recovered malformation: the data of an image is damaged; {readable.LongLength / Math.Max(1, rowBytes)} of its {height} rows are drawn");
+        _options.PictureMissing?.Invoke();
         return samples;
     }
 

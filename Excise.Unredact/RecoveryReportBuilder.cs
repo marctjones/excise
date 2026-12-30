@@ -203,7 +203,7 @@ public sealed class RecoveryReportBuilder
                     RedactionMarkKind.EmptiedRegion => "emptied region (no mark drawn)",
                     RedactionMarkKind.PictureBox => "dark box in the picture of a scan",
                     _ => $"obstruction reported by the {finding.Channel} channel",
-                }));
+                }) { IsWhite = finding.IsUnderWhite });
         }
 
         marks.Sort((a, b) => a.PageNumber != b.PageNumber

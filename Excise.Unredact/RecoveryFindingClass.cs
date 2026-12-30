@@ -196,14 +196,25 @@ public static class RecoveryFindingClassifier
     /// Whether the report read back text that a redaction left behind, which is what exit code 3 of
     /// <c>excise unredact</c> says. Ordinary metadata doesn't count: almost every file has some (#1704).
     /// It counts where it is tied to a redaction: a link under a mark, or metadata that holds a word from the
-    /// caller's list that fits a mark. The text of a scan counts, because a word blacked out in the picture alone
-    /// can still be in it.
+    /// caller's list that fits a mark. The searchable text of a scan doesn't count either (#1669): words that are
+    /// blacked out in the picture are findings of the <c>scan-box</c> channel. Where that channel couldn't look at
+    /// every page, nobody knows, so the text counts.
     /// </summary>
-    internal static bool HasLeftBehindText(RecoveryReport report) =>
-        report.AllFindings.Any(f => f.Confidence == RecoveryConfidence.Certain
-            && (Classify(f) != RecoveryFindingClass.DocumentFurniture
-                || f.MarkId != null && f.Carrier.StartsWith("action /URI", StringComparison.Ordinal)))
-        || RedactedTermsInMetadata(report).Count > 0;
+    internal static bool HasLeftBehindText(RecoveryReport report)
+    {
+        var scansChecked = !HasUncheckedScan(report);
+        return report.AllFindings.Any(f => f.Confidence == RecoveryConfidence.Certain && Classify(f) switch
+            {
+                RecoveryFindingClass.DocumentFurniture => f.MarkId != null && f.Carrier.StartsWith("action /URI", StringComparison.Ordinal),
+                RecoveryFindingClass.ScanText => !scansChecked,
+                _ => true,
+            })
+            || RedactedTermsInMetadata(report).Count > 0;
+    }
+
+    /// <summary>Whether a scanned page was not looked at for words that are blacked out in its picture.</summary>
+    private static bool HasUncheckedScan(RecoveryReport report) =>
+        report.ChannelsSkipped.Keys.Any(channel => channel.StartsWith(RecoveryScanner.Channels.ScanBox, StringComparison.Ordinal));
 
     /// <summary>
     /// The words of the caller's own list that fit a mark and still stand in the metadata. Empty without a list. Words

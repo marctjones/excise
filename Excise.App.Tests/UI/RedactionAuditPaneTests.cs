@@ -290,6 +290,31 @@ public sealed class RedactionAuditPaneTests : IDisposable
         pane.ShowsReadText.Should().BeFalse("another document starts without it");
     }
 
+    /// <summary>#3010: a white box can't be seen on the page.</summary>
+    [FixedAvaloniaFact]
+    public async Task AWhiteBox_IsOutlined_AndItsTextOnlyShownWhenAsked()
+    {
+        var pdf = new RawPdf();
+        pdf.SetStream(5, "", "BT /F1 12 Tf 72 740 Td (Jane Doe) Tj ET 1 g 71 737 52 14 re f");
+        var vm = await OpenAsync(pdf.Build());
+        var window = new MainWindow { DataContext = vm, Width = 1300, Height = 900 };
+        window.Styles.Add(new Fluent2Theme());
+        _windows.Show(window);
+        await vm.ReviewRedactionsCommand.Execute();
+        await DoneAsync(vm);
+        var pane = vm.RedactionAudit;
+
+        Boxes(vm).Should().ContainSingle().Which.Title.Should().Be("White box");
+        pane.NotesOn(1).Should().ContainSingle().Which.Should().Match<PageMarkNote>(n =>
+            n.Kind == PageMarkNoteKind.Outline && n.Text == "" && n.ToolTip == "White box");
+        var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+        (await UiWait.UntilAsync(() => viewer.GetVisualDescendants().OfType<MarkNoteLayer>().Any(l => l.Notes.Count == 1), window))
+            .Should().BeTrue();
+
+        pane.ShowsReadText = true;
+        pane.NotesOn(1).Should().ContainSingle().Which.Kind.Should().Be(PageMarkNoteKind.Read);
+    }
+
     [FixedAvaloniaFact]
     public async Task AGuess_NeverStandsInItsBox_UnlessItIsTriedThere()
     {

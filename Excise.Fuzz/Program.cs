@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Excise.Core.Tests.Parsing;
@@ -25,7 +27,16 @@ internal static class Program
     /// </summary>
     private const int ProductStackBytes = 1536 * 1024;
 
-    private static int Main(string[] args)
+    private static unsafe int Main(string[] args)
+    {
+        // An instrumented library counts from the moment it is loaded, before the driver hands over its memory. .NET
+        // loads the ones that a method names before the method runs, so everything else is in Start.
+        SharpFuzz.Common.Trace.SharedMem = (byte*)NativeMemory.AllocZeroed(65536);
+        return Start(args);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int Start(string[] args)
     {
         Excise.Xfa.XfaForms.Enable();
         if (args.Length == 0) return Usage();
@@ -44,6 +55,8 @@ internal static class Program
                 return Repro(rt, args[2..]);
             case "extract" when args.Length >= 3:
                 return SeedExtractor.Run(args[1], args[2..]);
+            case "unpack" when args.Length >= 3:
+                return FuzzTargets.Unpack(args[1], args[2..]);
             default:
                 return Usage();
         }
@@ -51,7 +64,7 @@ internal static class Program
 
     private static int Usage()
     {
-        Console.Error.WriteLine("usage: Excise.Fuzz list | limits <target> | fuzz <target> | repro <target> <file>... | extract <outdir> <pdf>...");
+        Console.Error.WriteLine("usage: Excise.Fuzz list | limits <target> | fuzz <target> | repro <target> <file>... | extract <outdir> <pdf>... | unpack <outdir> <package>...");
         Console.Error.WriteLine("targets: " + string.Join(", ", FuzzTargets.All.Select(t => t.Name)));
         return 2;
     }

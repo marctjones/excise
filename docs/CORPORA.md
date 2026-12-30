@@ -46,6 +46,7 @@ have.
 | **federal** | 11M | everyday federal forms, AcroForm-heavy |
 | **local-real-world** | 9M | long real documents |
 | **xfa-forms** | 51M | real XFA forms from many authors; scripts, layout and filling |
+| **xps-ofd** | 145M | Real XPS and OFD files from public test collections, to try [the readers](../Excise.Formats/README.md) by hand. Many OFD files hold people's data |
 | **file-types** | 3M | XPS from Windows and Office, signed .p7m and DjVu books, for the bench that opens [every file type](../tests/file-types/README.md) |
 | **altona / ghent** | 576M | print/colour and PDF/X; rendering fidelity only |
 | **dlib-slovenia** | ~14M | dLib.si digitised scans with an invisible OCR text layer (render mode 3) — a redaction *leak carrier* for `HiddenTextDetector` / `audit`; Public Domain Mark only |
@@ -121,12 +122,18 @@ sets. They test things excise does not claim to do.
 
 ## Real failed redactions
 
+This benchmark compares what it recovers in memory and keeps only the verdict: found, guessed, missed or wrongly
+reported. No recovered text goes into its results, its logs or the message of a failing test, because the documents
+hold what a court or an agency withheld. **The rule is for the benchmark and its tests only, never for
+`excise unredact`**, which shows everything it reads.
+
 `scripts/download-unredaction-bench.sh` fetches public documents whose redaction failed, or that were released
 twice with different redactions, into `test-pdfs/unredaction-bench/`. `tests/unredaction-bench/manifest.tsv` says
 where each file comes from and why it may be used, and also lists the well-known cases that were left out, with the
 reason. `tests/unredaction-bench/answers.tsv` says what was hidden, as hashes and never as text. Then
-`scripts/download-unredaction-bench.sh --score` compares what `excise unredact` reads with those answers. Both run
-only when someone starts them.
+`scripts/download-unredaction-bench.sh --score` compares what `excise unredact` reads with those answers, and
+saves the verdicts and the counts for each technique in `logs/unredaction-bench/`. `diff` two of those files to compare
+two versions. Both commands run only when someone starts them.
 
 ## What does not exist
 

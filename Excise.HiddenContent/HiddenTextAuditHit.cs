@@ -8,6 +8,9 @@ internal sealed record HiddenTextAuditHit(string Text, PdfRectangle Area, string
 {
     /// <summary>The words one by one. Empty for the text of a scan.</summary>
     public IReadOnlyList<HiddenWord> Words { get; init; } = [];
+
+    /// <summary>What covers the text is white or nearly white, so nothing shows where it is.</summary>
+    public bool IsUnderWhite { get; init; }
 }
 
 /// <summary>A word of a hidden passage.</summary>

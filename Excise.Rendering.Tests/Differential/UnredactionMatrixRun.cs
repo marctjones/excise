@@ -140,7 +140,7 @@ internal static class UnredactionMatrixRun
     /// case — and every real-world negative — is scored at the product's
     /// default, because that is what the command a user runs actually does.
     /// </param>
-    private static ToolResult ScoreExcise(byte[] pdf, string caseId, bool includeDeferred)
+    internal static ToolResult ScoreExcise(byte[] pdf, string caseId, bool includeDeferred)
     {
         RecoveryReport report;
         try

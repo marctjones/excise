@@ -60,7 +60,7 @@ internal static partial class FailureModeFixtures
                 MissReason: "#1608: only an EXACTLY all-zero 8-bit grey mask is detected"),
             new Variant(nameof(ImageDrawnFullyTransparent), () => ImageDrawnFullyTransparent(),
                 ExpectedMiss: true,
-                MissReason: "#1608: /ca is not tracked; transparency by graphics state is invisible"),
+                MissReason: "#1608: the channel looks at the image objects, not at the /ca they are drawn with"),
         },
         ["image-original-object-retained"] = new[]
         {

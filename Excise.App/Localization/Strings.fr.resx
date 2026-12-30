@@ -5231,6 +5231,9 @@ La division le remplace.</value>
   <data name="RedactionAudit_DarkBox" xml:space="preserve">
     <value>Zone noire</value>
   </data>
+  <data name="RedactionAudit_WhiteBox" xml:space="preserve">
+    <value>Zone blanche</value>
+  </data>
   <data name="RedactionAudit_DarkBoxInAScan" xml:space="preserve">
     <value>Zone noire dans l'image numérisée</value>
   </data>

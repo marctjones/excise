@@ -152,6 +152,11 @@ internal sealed class MarkNoteLayer : Control
     {
         foreach (var (note, box, target, text) in _notes)
         {
+            if (note.Kind == PageMarkNoteKind.Outline)
+            {
+                context.DrawRectangle(null, new ImmutablePen(ColorsAt(box).Fill, 1.5), box.Inflate(1));
+                continue;
+            }
             if (note.Kind == PageMarkNoteKind.Read)
             {
                 var colors = ColorsAt(box);

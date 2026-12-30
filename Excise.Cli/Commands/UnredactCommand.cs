@@ -16,7 +16,7 @@ internal static class UnredactCommand
             "Recover or estimate TEXT a redaction leaked (audit; reports constraints, not asserted secrets). " +
             "Looks at text by default. Add --images to also look at pictures under a mark. " +
             "Exit codes: 0 nothing under a mark, 1 the run failed, 2 usage, " +
-            "3 text a redaction left behind was recovered (ordinary metadata is listed but doesn't count), 4 the value is constrained, 5 material survives undecoded.");
+            "3 text a redaction left behind was recovered (ordinary metadata and the searchable text of a scan are listed but don't count), 4 the value is constrained, 5 material survives undecoded.");
         options.Attach(command);
         command.SetAction((parseResult, cancellationToken) => Run(parseResult, options, cancellationToken));
         return command;

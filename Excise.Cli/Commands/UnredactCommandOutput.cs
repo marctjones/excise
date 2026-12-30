@@ -59,8 +59,9 @@ internal static class UnredactCommandOutput
         RecoveryFindingClass.ContentCarrier =>
             $"✗ RESTATED — a carrier still holds page content ({n}):",
         RecoveryFindingClass.ScanText =>
-            $"! TEXT OF SCANNED PAGES — every searchable scan has it; where the picture has something blacked out, " +
-            $"check that the words are not in this text ({n}, --json lists it in full):",
+            $"! TEXT OF SCANNED PAGES — every searchable scan has it. Words under a dark box in the picture are looked for; " +
+            $"words covered in white or a light color are missed, so check that they are not in this text " +
+            $"({n}, --json lists it in full):",
         _ =>
             $"· metadata and navigation — present in most documents, redacted or not ({n}):",
     };
@@ -182,7 +183,9 @@ internal static class UnredactCommandOutput
             output.WriteLine(
                 $"QUANTIFICATION — {quantification.Findings} finding(s), " +
                 $"{quantification.Recovered} RECOVERED (read from the file), " +
-                $"{quantification.WidthResidueGaps} gap(s) whose width only allows guesses.");
+                $"{quantification.WidthResidueGaps} gap(s) whose width only allows guesses." +
+                (quantification.ScanText > 0 ? $" {quantification.ScanText} are the searchable text of scanned pages." : "") +
+                (quantification.Metadata > 0 ? $" {quantification.Metadata} are ordinary document metadata." : ""));
         }
 
         // ⚠️ #1690 — ADJACENT TO THE SCORE, and to the ALL-CLEAR above it,
@@ -227,8 +230,8 @@ internal static class UnredactCommandOutput
         // and "31 findings" on the Manafort leak looked identical before
         // this, and only one of them is news.
         //
-        // The exit code leaves ordinary metadata out as well (#1704), but not
-        // the text of a scan.
+        // The exit code leaves ordinary metadata out as well (#1704), and the
+        // text of a scan whose pictures were all checked (#1669).
         var meaningful = findings.Count(
             f => RecoveryFindingClassifier.IndicatesAFailedRedaction(f.Class));
         var scanText = findings.Count(f => f.Class == RecoveryFindingClass.ScanText);
@@ -306,12 +309,19 @@ internal static class UnredactCommandOutput
             WriteMarks(recovery, guessesShown, output);
         }
 
-        if (recovery.Unlinked.Count > 0)
+        var scanText = recovery.Unlinked.Count(f => f.Class == RecoveryFindingClass.ScanText);
+        if (scanText > 0)
+            output.WriteLine($"  … plus {scanText} passage(s) of the searchable text of scanned pages, under no mark.");
+        var unlinked = recovery.Unlinked.Count(f => f.Class is not (RecoveryFindingClass.ScanText or RecoveryFindingClass.DocumentFurniture));
+        var metadata = recovery.Unlinked.Count - scanText - unlinked;
+        if (metadata > 0)
+            output.WriteLine($"  … plus {metadata} located finding(s) of ordinary metadata, such as links, under no mark.");
+        if (unlinked > 0)
         {
             // Not an error and not noise: a carrier the redactor never scrubbed,
             // on a page where no box was drawn, is the commonest real leak.
             output.WriteLine(
-                $"  … plus {recovery.Unlinked.Count} located finding(s) under NO mark " +
+                $"  … plus {unlinked} located finding(s) under NO mark " +
                 "(a leak where nothing was redacted on the page).");
         }
 

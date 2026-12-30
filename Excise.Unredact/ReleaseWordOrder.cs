@@ -40,6 +40,9 @@ internal sealed class ReleaseWordOrder
     private readonly List<Place> _words;
     private readonly List<Place> _other;
 
+    /// <summary>Every three words in a row on this page, and on the ones beside it.</summary>
+    private readonly HashSet<(string, string, string)> _phrasesHere;
+
     /// <summary>For each word of the page, the same word of the other release, or -1.</summary>
     private readonly int[] _same;
 
@@ -64,6 +67,10 @@ internal sealed class ReleaseWordOrder
             .Where(number => number >= 1 && number <= other.PageCount)
             .SelectMany(number => Read(other, number))
             .ToList();
+        _phrasesHere = Enumerable.Range(pageNumber - 1, 3)
+            .Where(number => number >= 1 && number <= document.PageCount)
+            .SelectMany(number => Phrases(number == pageNumber ? _words : Read(document, number).ToList()))
+            .ToHashSet();
         _same = new int[_words.Count];
         Array.Fill(_same, -1);
     }
@@ -103,6 +110,9 @@ internal sealed class ReleaseWordOrder
             for (var i = 0; i < 3; i++) _same[here + i] = other + i;
         }
     }
+
+    private static IEnumerable<(string, string, string)> Phrases(List<Place> words) =>
+        Enumerable.Range(0, Math.Max(0, words.Count - 2)).Select(i => (words[i].Word.Text, words[i + 1].Word.Text, words[i + 2].Word.Text));
 
     private static Dictionary<(string, string, string), int> PhrasesOnce(List<Place> words)
     {
@@ -178,6 +188,7 @@ internal sealed class ReleaseWordOrder
         var marks = RedactionMarkDetector.DetectPage(_page, _pageNumber);
         var labels = _page.GetWords().Where(word => RemovedTextLabel.Matches(word.Text)).ToList();
         var last = -1;
+        HasUnplacedPassage = IsMissingBeside(_same.First(index => index >= 0), -1) || IsMissingBeside(_same.Last(index => index >= 0), 1);
         for (var i = 0; i < _words.Count; i++)
         {
             if (_same[i] < 0) continue;
@@ -191,6 +202,21 @@ internal sealed class ReleaseWordOrder
             }
             last = i;
         }
+    }
+
+    /// <summary>
+    /// Whether the other release goes on, before the first matching word or after the last one, with a long passage that
+    /// neither this page nor the ones beside it have. It can't be said which of them hides it.
+    /// </summary>
+    private bool IsMissingBeside(int index, int step)
+    {
+        var passage = new List<Place>();
+        for (var i = index + step; i >= 0 && i < _other.Count && _other[i].Page == _other[index].Page && passage.Count < ReleaseScan.LongPassage; i += step)
+        {
+            if (!_other[i].InMargin) passage.Add(_other[i]);
+        }
+        if (step < 0) passage.Reverse();
+        return passage.Count == ReleaseScan.LongPassage && !Phrases(passage).Any(_phrasesHere.Contains);
     }
 
     private void Add(int before, int after, List<Place> hidden, IReadOnlyList<RedactionMark> marks, List<Word> labels)

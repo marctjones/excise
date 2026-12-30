@@ -5231,6 +5231,9 @@ La divisione lo sostituisce.</value>
   <data name="RedactionAudit_DarkBox" xml:space="preserve">
     <value>Riquadro scuro</value>
   </data>
+  <data name="RedactionAudit_WhiteBox" xml:space="preserve">
+    <value>Riquadro bianco</value>
+  </data>
   <data name="RedactionAudit_DarkBoxInAScan" xml:space="preserve">
     <value>Riquadro scuro nell'immagine scansionata</value>
   </data>
