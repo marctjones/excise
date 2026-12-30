@@ -97,6 +97,7 @@ their style sets them. A word that a line end divides is whole in the answer; sm
 | Run | Measures |
 |---|---|
 | `REDACTION_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*RedactionBenchmarkRunner'` | the redaction security grade, with the competitor redactors |
+| [`redaction-quality/`](redaction-quality/README.md) | Excise, iText pdfSweep and PyMuPDF on the same 45 tasks with planted secrets, scored for leaks, clues and damage by readers that are not Excise's; also scores files made by hand in Acrobat Pro or Foxit |
 | `bench-width-policy.py` | what a redaction's width policy does to the page and what it leaves behind |
 | `archive-bench-run.sh`, `show-bench-history.sh` | keep and show the history of redaction bench runs |
 

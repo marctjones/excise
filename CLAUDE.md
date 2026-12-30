@@ -47,6 +47,7 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 | `Excise.ReferenceTools` | Other PDF tools to compare against, for development only |
 | `Excise.Benchmarks` | Performance benchmarks. Not in `excise.sln`; run it from `bench/README.md` |
 | `tools/Excise.ImageTools` | Image inspection for development. Not in `excise.sln` |
+| `tools/Excise.RedactAreas` | Redacts rectangles from the command line, for `bench/redaction-quality`. Not in `excise.sln` |
 | `tools/Excise.PerfScenarios` | Drives the app for speed and memory measurements. In the app only when built with `-p:PerfScenarios=true` |
 
 ## Build and run
