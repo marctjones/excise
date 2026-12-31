@@ -201,7 +201,7 @@ def strip(pdf, holder, spots, matrix, depth):
     kept, path, boxes, plain, stack = [], [], [], True, []
     points = []
     for item in pikepdf.parse_content_stream(holder):
-        operator = str(item.operator)
+        operator = name_of(item)
         values = item.operands
         if operator == "q":
             stack.append(matrix)
@@ -423,7 +423,7 @@ class Walk:
         for value in self.pdf.objects:
             if isinstance(value, (pikepdf.Dictionary, pikepdf.Stream)) and value.get("/Type") in ("/ObjStm", "/XRef", "/Pages"):
                 continue
-            if value.objgen not in self.seen:
+            if isinstance(value, pikepdf.Object) and value.objgen not in self.seen:   # numbers come without one
                 self.unused(value)
         return self.records
 
@@ -523,7 +523,7 @@ class Walk:
             return False
         shown = b""
         for item in items:
-            if str(item.operator) in ("Tj", "TJ", "'", '"'):
+            if name_of(item) in ("Tj", "TJ", "'", '"'):
                 for v in item.operands:
                     shown += b"".join(bytes(s) for s in (v if isinstance(v, pikepdf.Array) else [v]) if isinstance(s, pikepdf.String))
         return any_in(as_text(shown), self.secrets)
@@ -535,10 +535,18 @@ class Walk:
         except Exception:
             return
         for item in items:
-            if str(item.operator) in ("BDC", "DP") and isinstance(item.operands[-1], pikepdf.Dictionary):
+            if name_of(item) in ("BDC", "DP") and len(item.operands) and isinstance(item.operands[-1], pikepdf.Dictionary):
                 for key, v in item.operands[-1].items():
                     if isinstance(v, pikepdf.String) and any_in(str(v), self.secrets):
                         self.add("structure.tag", f"{key} in the page content")
+
+
+def name_of(instruction):
+    """The drawing command. A font or other data that is read as if it were a page has names that are no text."""
+    try:
+        return str(instruction.operator)
+    except UnicodeDecodeError:
+        return ""
 
 
 def as_text(data):
