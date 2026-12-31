@@ -30,12 +30,12 @@ internal static class RedactedCopyProfileSafety
         // #1905: the decorations sized to a redacted text selection went with it.
         if (document.RedactionLedger.DecorationsRemoved > 0)
             work.ProfileRemovals = work.ProfileRemovals
-                .Append(PdfDocumentRedactionExtensions.DecorationRemovalRow(document.RedactionLedger.DecorationsRemoved))
+                .Append(ReportRows.DecorationRemovalRow(document.RedactionLedger.DecorationsRemoved))
                 .ToList();
 
         if (document.RedactionLedger.DrawingsRemoved > 0)
             work.ProfileRemovals = work.ProfileRemovals
-                .Append(PdfPageRedactionExtensions.DrawingRemovalRow(document.RedactionLedger.DrawingsRemoved))
+                .Append(ReportRows.DrawingRemovalRow(document.RedactionLedger.DrawingsRemoved))
                 .ToList();
 
         // #2142: an area redaction that dropped an image whole removed more than the area.

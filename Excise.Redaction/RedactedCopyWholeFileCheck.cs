@@ -78,11 +78,6 @@ internal static class RedactedCopyWholeFileCheck
         return [MessageText.Plural(Messages.ResourceManager, message, findings.Count, string.Join("; ", named))];
     }
 
-    /// <summary>One row for each place of <paramref name="document"/> that may hold text and can't be read.</summary>
-    internal static IEnumerable<CarrierResult> UnreadRows(PdfDocument document) =>
-        Find(document, [], document.RedactionLedger.Kept, isSavedFile: false).Unread
-            .Select(place => new CarrierResult(place.Describe(), false, Messages.WholeFilePlaceUnread));
-
     private static WholeFileResult Find(
         PdfDocument document, IReadOnlyList<TermQuery> queries, KeptCarriers? kept, bool isSavedFile) =>
         WholeFileCheck.Find(document, queries, kept == null ? null : kept.Holds, isSavedFile);

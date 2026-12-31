@@ -617,7 +617,7 @@ public static partial class PdfDocumentRedactionExtensions
             // after it was reported as an unscrubbed residual.
             var rewroteNested = false;
             if (_nestedTextCarriers.Count > 0)
-                _carrierResults.AddRange(NestedTextCarrierResults(_nestedTextCarriers, _query,
+                _carrierResults.AddRange(ReportRows.NestedTextCarrierResults(_nestedTextCarriers, _query,
                     document.ComputeReachableObjects(),
                     rewrite: (carrier, pageNum) =>
                     {
@@ -770,9 +770,9 @@ public static partial class PdfDocumentRedactionExtensions
             // silently redacted on pages the caller did not ask about. Runs after
             // every page, so a page this call also redacted is not named.
             _carrierResults.AddRange(RetainedOriginals.Report(document, _xfaPackets.Concat(_imageCounts.TouchedOriginals ?? [])));
-            _carrierResults.AddRange(UndecodableFormResults(_undecodableForms));
+            _carrierResults.AddRange(ReportRows.UndecodableFormResults(_undecodableForms));
             _carrierResults.AddRange(UnreadTextAudit.Inspect(document, _unreadText));
-            _carrierResults.AddRange(RedactedCopyWholeFileCheck.UnreadRows(document));
+            _carrierResults.AddRange(ReportRows.UnreadRows(document));
             _carrierResults.AddRange(RestatedFieldValues.StillShown(document, document.RedactionLedger.RestatedXfaValues, text, options));
             // #1599: a NAMED marked-content property list (/Span /P1 BDC) this
             // redaction could not scrub because a span that SURVIVES it still
@@ -799,14 +799,14 @@ public static partial class PdfDocumentRedactionExtensions
         {
             // #1753: an underline, box or highlight sized to a removed word went with it.
             if (_imageCounts.DecorationsRemoved > 0)
-                _profileRemovals.Add(DecorationRemovalRow(_imageCounts.DecorationsRemoved));
+                _profileRemovals.Add(ReportRows.DecorationRemovalRow(_imageCounts.DecorationsRemoved));
             if (_imageCounts.DrawingsRemoved > 0)
-                _profileRemovals.Add(PdfPageRedactionExtensions.DrawingRemovalRow(_imageCounts.DrawingsRemoved));
+                _profileRemovals.Add(ReportRows.DrawingRemovalRow(_imageCounts.DrawingsRemoved));
             _carrierResults.AddRange((_imageCounts.DrawingRefusals ?? []).Distinct());
 
             // #2045: an annotation the page loop removed is out of the file only once
             // the structure tree stops naming it; one the graph still reaches is refused.
-            AddAnnotationCutRows(document, _annotationCutBefore, _annotationRefusalsBefore, _profileRemovals, _carrierResults);
+            ReportRows.AddAnnotationCutRows(document, _annotationCutBefore, _annotationRefusalsBefore, _profileRemovals, _carrierResults);
 
             // #2043: a scrubbed field's pressed (/D) or hovered (/R) appearance that
             // could not be rewritten free of the term (its font reads as something
@@ -871,107 +871,6 @@ public static partial class PdfDocumentRedactionExtensions
                     options.DestroysAccessibility,
             };
         }
-    }
-
-    /// <summary>#1753/#1905: the report row for the decorations sized to a redacted word that went with it.</summary>
-    internal static RedactedFeatureRemoval DecorationRemovalRow(int count) => new(
-        "underline, box or highlight sized to a redacted word", count,
-        "left in place it would state the removed word's width, beside a closed gap or around "
-        + "or on top of the covering box");
-
-    /// <summary>
-    /// #2045/#1753: the structure-tree items the redaction's own annotation
-    /// removal cut since the ledger read <paramref name="cutBefore"/> and
-    /// <paramref name="refusalsBefore"/>, added to the profile's row of the same
-    /// name (one row, whichever pass cut), and every annotation still reachable
-    /// after the cut, as a refused carrier.
-    /// </summary>
-    internal static void AddAnnotationCutRows(
-        PdfDocument document, int cutBefore, int refusalsBefore,
-        List<RedactedFeatureRemoval> removals, ICollection<CarrierResult> carriers)
-    {
-        var ledger = document.RedactionLedger;
-        foreach (var refusal in ledger.AnnotationCutRefusals.Skip(refusalsBefore))
-            carriers.Add(refusal);
-        var cut = ledger.AnnotationStructureItemsCut - cutBefore;
-        if (cut <= 0) return;
-        var index = removals.FindIndex(r => r.Feature == StructureTreeObjectCut.CutItemsRow);
-        if (index >= 0)
-            removals[index] = removals[index] with { Count = removals[index].Count + cut };
-        else
-            removals.Add(new RedactedFeatureRemoval(StructureTreeObjectCut.CutItemsRow, cut,
-                "an /OBJR that named an annotation the redaction removed, and would have kept it and its text in the file"));
-    }
-
-    /// <summary>
-    /// #1863: one "not scrubbed" row per form a page draws that excise could
-    /// not decode, naming the pages. None of its text reached a letter, so
-    /// nothing in it was matched or removed; the form is kept and reported,
-    /// never skipped in silence (CLAUDE.md rules 5 and 6).
-    /// </summary>
-    internal static IEnumerable<CarrierResult> UndecodableFormResults(
-        IEnumerable<(Excise.Objects.Primitives.PdfStream Form, int Page)> drawn) =>
-        drawn.GroupBy(d => d.Form, d => d.Page)
-            .Select(g => new CarrierResult(
-                $"form XObject {g.Key.ObjectNumber ?? 0} {g.Key.GenerationNumber ?? 0} R on page(s) " +
-                string.Join(", ", g.Distinct()),
-                false,
-                !g.Key.IsFiltered || g.Key.TryEnsureDecoded()
-                ? "the pages draw it too often to read every copy, so not all of the text it draws was examined"
-                : $"its /Filter {string.Join(" ", g.Key.Filters.Select(f => "/" + f))} could not be decoded" +
-                (g.Key.DecodeFailureReason is { } why ? $" ({why})" : "") +
-                ", so the text it draws was not examined and was left in place"));
-
-    /// <summary>
-    /// One "not scrubbed" row per tiling-pattern cell, soft-mask group or
-    /// Type3 glyph procedure a page draws that itself draws text. Extraction
-    /// does not make that text page letters, so the glyph pass can neither
-    /// match nor remove it, and the saved file keeps it. Reported, never left
-    /// behind in silence (CLAUDE.md rules 5 and 6).
-    /// </summary>
-    /// <param name="drawn">The carriers and the pages that draw them.</param>
-    /// <param name="query">A term redaction's term and rules: only carriers whose text contains it
-    /// (or could not be read) are reported. Null for an area redaction, which
-    /// has no term and does not map the carrier's text to page space, so every
-    /// carrier with text on the page is reported.</param>
-    /// <param name="reachable">Objects the saved file still holds; a carrier
-    /// the redaction removed is not reported. Null keeps every row.</param>
-    internal static IEnumerable<CarrierResult> NestedTextCarrierResults(
-        IEnumerable<(Excise.Content.Text.NestedTextCarrier Carrier, int Page)> drawn,
-        TermQuery? query, ISet<int>? reachable,
-        Func<Excise.Content.Text.NestedTextCarrier, int, bool>? rewrite = null)
-    {
-        bool Holds(Excise.Content.Text.NestedTextCarrier c)
-        {
-            if (c.Text == null || query is not var (term, rules)) return true;
-            var comparison = rules.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-            // Over-report rather than miss: the carrier's spacing is not the page's.
-            return c.Text.Contains(term, comparison) ||
-                   RemoveWhitespace(c.Text).Contains(RemoveWhitespace(term), comparison) ||
-                   TermMatch.Holds(c.Text, [term], rules.InsideWords());
-        }
-
-        return drawn
-            .Where(d => Holds(d.Carrier))
-            .Where(d => reachable == null || d.Carrier.Stream.ObjectNumber is not { } n || reachable.Contains(n))
-            .GroupBy(d => d.Carrier.Stream, d => d)
-            .Select(g =>
-            {
-                var c = g.First().Carrier;
-                var label = $"text inside {c.Kind} {c.Stream.ObjectNumber ?? 0} {c.Stream.GenerationNumber ?? 0} R on page(s) " +
-                    string.Join(", ", g.Select(d => d.Page).Distinct().OrderBy(p => p));
-                if (c.Text != null && rewrite != null && rewrite(c, g.Min(d => d.Page)))
-                    return new CarrierResult(label, true, null);
-                var what = c.Text == null
-                    ? $"{c.Unread ?? "it could not be read"}, so the text it may draw was not examined"
-                    : query == null
-                        ? "excise does not read or rewrite text drawn inside it, and the text it draws may lie in the redacted area"
-                        : "it draws text containing the term, and excise could not rewrite its stream without it";
-                return new CarrierResult(label, false, what + "; it was left in place and the saved file keeps it");
-            })
-            .ToList();
-
-        static string RemoveWhitespace(string s) => new(s.Where(ch => !char.IsWhiteSpace(ch)).ToArray());
     }
 
     /// <summary>The document-level carriers the term is scrubbed from and

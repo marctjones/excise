@@ -135,7 +135,7 @@ public class UnreadPlacesTests
             catalog: "/Mystery [6 0 R 7 0 R]");
         using var document = PdfDocument.Open(pdf);
 
-        RedactedCopyWholeFileCheck.UnreadRows(document).Should().BeEmpty();
+        ReportRows.UnreadRows(document).Should().BeEmpty();
     }
 
     [Theory]

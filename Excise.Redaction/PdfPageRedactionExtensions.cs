@@ -309,7 +309,7 @@ public static class PdfPageRedactionExtensions
         if (SignatureDictionaryRemover.RemoveVoidedSignatures(page.Document, options, carriers) is { } signatures)
             removals.Add(signatures);
         // #2045: the area's own annotation removal cut the structure tree's /OBJR too.
-        PdfDocumentRedactionExtensions.AddAnnotationCutRows(
+        ReportRows.AddAnnotationCutRows(
             page.Document, annotationCutBefore, annotationRefusalsBefore, removals, carriers);
         // #1834: RedactText's box rule. A closed gap reflows the rest of the
         // line into the area, so only FixedMarker still draws there.
@@ -327,13 +327,13 @@ public static class PdfPageRedactionExtensions
         }
         // #1863, from the walk before the profile pass: not a form that pass freed (#1868).
         var reachable = page.UndecodableForms.Count == 0 ? null : page.Document.ComputeReachableObjects();
-        carriers.AddRange(PdfDocumentRedactionExtensions.UndecodableFormResults(page.UndecodableForms
+        carriers.AddRange(ReportRows.UndecodableFormResults(page.UndecodableForms
             .Where(form => form.ObjectNumber is not { } n || reachable!.Contains(n))
             .Select(form => (form, page.PageNumber))));
         // Before the text carriers are listed: it takes a Type 3 letter's drawing out, with the text in it (#2944).
         var fontRows = fontUsageBefore == null ? [] : ScrubFontGlyphs(page.Document, fontUsageBefore).ToList();
         if (nestedTextCarriers.Count > 0)
-            carriers.AddRange(PdfDocumentRedactionExtensions.NestedTextCarrierResults(
+            carriers.AddRange(ReportRows.NestedTextCarrierResults(
                 CarriersTheAreasReach(nestedTextCarriers, page.NestedTextCarriers, list)
                     .Select(c => (c, page.PageNumber)),
                 query: null, page.Document.ComputeReachableObjects()));
@@ -421,11 +421,6 @@ public static class PdfPageRedactionExtensions
         return refused;
     }
 
-    /// <summary>The report row for the drawings an area redaction took out.</summary>
-    internal static RedactedFeatureRemoval DrawingRemovalRow(int count) => new(
-        "line, shape or shading under a redaction", count,
-        "removed, or cut at the edge of the area where it reached beyond it");
-
     /// <summary>
     /// The report an area redaction returns: no term, no per-page match
     /// counts, and the profile removals plus whatever the XFA/attachment
@@ -442,7 +437,7 @@ public static class PdfPageRedactionExtensions
         bool listUnexamined)
     {
         if (imageCounts.DecorationsRemoved > 0)
-            removals.Add(PdfDocumentRedactionExtensions.DecorationRemovalRow(imageCounts.DecorationsRemoved));
+            removals.Add(ReportRows.DecorationRemovalRow(imageCounts.DecorationsRemoved));
 
         if (alternateText.Removed > 0)
             removals.Add(new RedactedFeatureRemoval("unlinked alternate-text value(s)", alternateText.Removed,
@@ -453,7 +448,7 @@ public static class PdfPageRedactionExtensions
                 + "not be checked against the redacted content — review them by hand, or "
                 + "use the maximum profile to drop them"));
         if (imageCounts.DrawingsRemoved > 0)
-            removals.Add(DrawingRemovalRow(imageCounts.DrawingsRemoved));
+            removals.Add(ReportRows.DrawingRemovalRow(imageCounts.DrawingsRemoved));
         carriers.AddRange(imageCounts.DrawingRefusals ?? []);
 
         // #2656: after the profile pass, which frees what nothing draws any more.
@@ -464,7 +459,7 @@ public static class PdfPageRedactionExtensions
         {
             carriers.AddRange(RedactionCarrierAudit.Inspect(document).Findings()
                 .Select(f => new CarrierResult(f.Carrier, false, f.Text)));
-            carriers.AddRange(RedactedCopyWholeFileCheck.UnreadRows(document));
+            carriers.AddRange(ReportRows.UnreadRows(document));
         }
 
         // #1599: same reporting as RedactText — a shared NAMED marked-content
