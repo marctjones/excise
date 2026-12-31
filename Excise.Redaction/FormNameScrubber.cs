@@ -48,7 +48,7 @@ internal static class FormNameScrubber
     private static bool RenameReferences(PdfDocument document, NewNames names)
     {
         var changed = false;
-        foreach (var dictionary in RedactionFeatureStripper.ReachableDictionaries(document))
+        foreach (var dictionary in RedactionObjectGraph.ReachableDictionaries(document))
         {
             var key = dictionary.ResolveName(document, "S") == "Hide" ? "T" : "Fields";
             switch (document.Resolve(dictionary.GetOptional(key) ?? PdfNull.Instance))

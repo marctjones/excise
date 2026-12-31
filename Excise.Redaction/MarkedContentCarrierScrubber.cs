@@ -68,7 +68,7 @@ internal static class MarkedContentCarrierScrubber
     internal static bool ScrubTerm(PdfDocument document, System.Func<string?, string?> apply, out int unreadable)
     {
         var changed = false;
-        foreach (var dict in RedactionFeatureStripper.ReachableDictionaries(document))
+        foreach (var dict in RedactionObjectGraph.ReachableDictionaries(document))
             if (dict.ResolveDictionary(document, "Properties") is { } lists)
                 foreach (var (_, list) in lists)
                     if (document.Resolve(list) is PdfDictionary props)
@@ -218,7 +218,7 @@ internal static class MarkedContentCarrierScrubber
             if (value is PdfReference r && r.ObjectNum == number) uses++;
             else if (value is PdfArray array) foreach (var item in array) Count(item);
         }
-        foreach (var dict in RedactionFeatureStripper.ReachableDictionaries(document))
+        foreach (var dict in RedactionObjectGraph.ReachableDictionaries(document))
             foreach (var (_, value) in dict) Count(value);
         return uses > 1;
     }

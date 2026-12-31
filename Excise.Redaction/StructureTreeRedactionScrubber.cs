@@ -99,7 +99,7 @@ internal static class StructureTreeRedactionScrubber
         var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         Walk(doc, root.GetOptional("K"), pageRef, affectedMcids, removedText, visited, ref changed);
         // #2659: an element can be left out of /K and still be saved, from the parent tree or the ID tree.
-        foreach (var elem in RedactionFeatureStripper.ReachableDictionaries(doc)
+        foreach (var elem in RedactionObjectGraph.ReachableDictionaries(doc)
                      .Where(d => d.ResolveName(doc, "Type") == "StructElem" && !visited.Contains(d)))
             Walk(doc, elem, pageRef, affectedMcids, removedText, visited, ref changed);
         return changed;

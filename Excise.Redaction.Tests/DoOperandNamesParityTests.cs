@@ -27,6 +27,6 @@ public class DoOperandNamesParityTests
         var parsed = new ContentStreamParser(bytes) { ComputeOperatorMetadata = false }.Parse().Operators
             .Where(op => op.Name == "Do").Select(op => op.GetName(0)).ToList();
 
-        RedactionFeatureStripper.DoOperandNames(bytes).Should().Equal(parsed);
+        UndrawnXObjectPruner.DoOperandNames(bytes).Should().Equal(parsed);
     }
 }

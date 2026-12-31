@@ -251,7 +251,7 @@ public static partial class PdfDocumentRedactionExtensions
 
         private void RemoveSignatures()
         {
-            if (RedactionFeatureStripper.RemoveVoidedSignatures(document, options, _carrierResults) is { } row)
+            if (SignatureDictionaryRemover.RemoveVoidedSignatures(document, options, _carrierResults) is { } row)
                 _profileRemovals.Add(row);
         }
 
@@ -868,7 +868,7 @@ public static partial class PdfDocumentRedactionExtensions
                 Profile = options.Profile,
                 Removals = _profileRemovals,
                 AccessibilityAndInteractivityRemoved =
-                    RedactionFeatureStripper.DestroysAccessibility(options),
+                    options.DestroysAccessibility,
             };
         }
     }
@@ -895,11 +895,11 @@ public static partial class PdfDocumentRedactionExtensions
             carriers.Add(refusal);
         var cut = ledger.AnnotationStructureItemsCut - cutBefore;
         if (cut <= 0) return;
-        var index = removals.FindIndex(r => r.Feature == RedactionFeatureStripper.CutItemsRow);
+        var index = removals.FindIndex(r => r.Feature == StructureTreeObjectCut.CutItemsRow);
         if (index >= 0)
             removals[index] = removals[index] with { Count = removals[index].Count + cut };
         else
-            removals.Add(new RedactedFeatureRemoval(RedactionFeatureStripper.CutItemsRow, cut,
+            removals.Add(new RedactedFeatureRemoval(StructureTreeObjectCut.CutItemsRow, cut,
                 "an /OBJR that named an annotation the redaction removed, and would have kept it and its text in the file"));
     }
 

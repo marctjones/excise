@@ -33,7 +33,7 @@ internal static class UnreadTextAudit
     internal static List<CarrierResult> Inspect(PdfDocument document, Search search)
     {
         var rows = new List<CarrierResult>();
-        var dictionaries = RedactionFeatureStripper.ReachableDictionaries(document);
+        var dictionaries = RedactionObjectGraph.ReachableDictionaries(document);
         rows.AddRange(DamagedToUnicodeMaps(document, dictionaries));
         if (search.Terms.Count == 0) return rows;
 

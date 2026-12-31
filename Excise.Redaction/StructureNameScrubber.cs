@@ -81,7 +81,7 @@ internal static partial class StructureNameScrubber
                     }
 
         // A structure destination may name its element by ID (§12.3.2.3).
-        foreach (var dictionary in RedactionFeatureStripper.ReachableDictionaries(document))
+        foreach (var dictionary in RedactionObjectGraph.ReachableDictionaries(document))
             if (dictionary.ResolveArray(document, "SD") is { Count: > 0 } place
                 && document.Resolve(place[0]) is PdfString target && names.For(target.Value) is { } id)
             {

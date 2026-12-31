@@ -120,7 +120,7 @@ internal static class ActionUriCarrierScrubber
         // What is left: the address that relative links start from, and any other action.
         if (catalog?.ResolveDictionary(document, "URI") is { } shared)
             changed |= ScrubAddress(document, shared, "Base", scrub, Document);
-        foreach (var dictionary in RedactionFeatureStripper.ReachableDictionaries(document))
+        foreach (var dictionary in RedactionObjectGraph.ReachableDictionaries(document))
             changed |= ScrubAddress(document, dictionary, "URI", scrub, Document);
 
         return changed;

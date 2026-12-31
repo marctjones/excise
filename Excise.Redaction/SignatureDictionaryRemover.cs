@@ -16,7 +16,7 @@ internal static class SignatureDictionaryRemover
     internal static RedactedFeatureRemoval? RemoveVoidedSignatures(
         PdfDocument document, RedactionOptions options, ICollection<CarrierResult> refusals) =>
         options.RemoveVoidedCertification && !options.FlattenInteractiveContent
-        && Excise.Redaction.VoidedSignatures.Remove(document, keepsBoxes: true, refusals) is > 0 and var count
+        && VoidedSignatures.Remove(document, keepsBoxes: true, refusals) is > 0 and var count
             ? new RedactedFeatureRemoval("certificate signature(s)", count,
                 "they do not match a redacted copy; the original keeps them")
             : null;

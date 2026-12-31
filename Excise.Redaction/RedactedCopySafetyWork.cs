@@ -84,6 +84,6 @@ internal sealed class RedactedCopySafetyWork
         XfaRemovals = Document.RedactionLedger.XfaRemovals.ToList(),
         Profile = Redaction.Profile,
         ProfileRemovals = ProfileRemovals,
-        AccessibilityAndInteractivityRemoved = RedactionFeatureStripper.DestroysAccessibility(Redaction),
+        AccessibilityAndInteractivityRemoved = Redaction.DestroysAccessibility,
     };
 }

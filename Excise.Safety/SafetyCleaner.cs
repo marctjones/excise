@@ -122,10 +122,10 @@ internal static class SafetyCleaner
     private static int RemoveScripts(PdfDocument document, CancellationToken cancellationToken)
     {
         var (scripts, _, _) = RedactionActionRemover.RemoveActions(
-            document, removeScripts: true, removeExternal: false, keepAttachments: true, RedactionFeatureStripper.ReachableDictionaries(document));
+            document, removeScripts: true, removeExternal: false, keepAttachments: true, RedactionObjectGraph.ReachableDictionaries(document));
         // A script can also be where nothing runs it, such as in place of a page's content, or in an action that
         // plays a film. It is not counted, for most of these are the ones above, reached another way.
-        foreach (var action in RedactionFeatureStripper.ReachableDictionaries(document))
+        foreach (var action in RedactionObjectGraph.ReachableDictionaries(document))
         {
             action.Remove("JS");
             if (action.ResolveName(document, "S") == "JavaScript")

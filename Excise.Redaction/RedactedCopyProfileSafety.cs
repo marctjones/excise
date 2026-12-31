@@ -18,7 +18,7 @@ internal static class RedactedCopyProfileSafety
         // other way to say it.
         var profileRefusals = new List<CarrierResult>();
         work.ProfileRemovals = RedactionFeatureStripper.Apply(work.Document, work.Redaction, profileRefusals).ToList();
-        if (RedactionFeatureStripper.RemoveVoidedSignatures(work.Document, work.Redaction, profileRefusals) is { } signatures)
+        if (SignatureDictionaryRemover.RemoveVoidedSignatures(work.Document, work.Redaction, profileRefusals) is { } signatures)
             work.ProfileRemovals.Add(signatures);
         foreach (var row in profileRefusals)
             work.Warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
@@ -59,7 +59,7 @@ internal static class RedactedCopyProfileSafety
         // not a quiet field: the user chose a destructive profile and the copy
         // they are about to ship will not read correctly to a screen reader,
         // will not submit, and has no bookmarks, links or comments.
-        if (!RedactionFeatureStripper.DestroysAccessibility(work.Redaction))
+        if (!work.Redaction.DestroysAccessibility)
             return;
         work.Warnings.Add(
             Messages.MaximumProfileThisCopyIsNO);

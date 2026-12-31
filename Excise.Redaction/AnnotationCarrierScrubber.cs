@@ -27,7 +27,7 @@ internal static class AnnotationCarrierScrubber
                 foreach (var key in AnnotationText.Keys.Where(key => key != AnnotationText.RichText))
                 {
                     // A comment's author, but a form field's name, which FormNameScrubber replaces.
-                    if (key == "T" && RedactionFeatureStripper.IsFormObject(document, annot)) continue;
+                    if (key == "T" && RedactionObjectGraph.IsFormObject(document, annot)) continue;
                     var value = CarrierStringReader.ResolveStringOrNull(document, annot, key);
                     if (!scrub.TryApply(value, out var scrubbed)) continue;
 

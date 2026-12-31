@@ -130,7 +130,7 @@ internal sealed class HiddenContentPageContentRemover(
     {
         var forms = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
         var pending = new Stack<PdfObject?>();
-        foreach (var dictionary in RedactionFeatureStripper.ReachableDictionaries(copy))
+        foreach (var dictionary in RedactionObjectGraph.ReachableDictionaries(copy))
         {
             foreach (var states in (PdfObject?[])[Entry(dictionary, "AP"), Entry(dictionary, "CharProcs")])
                 foreach (var value in (states as PdfDictionary)?.Values ?? [])

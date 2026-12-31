@@ -39,7 +39,7 @@ internal static class VoidedSignatures
         }
         foreach (var box in boxes)
             box.Remove("AP");
-        RedactionFeatureStripper.RemoveSignatures(document, dictionaries > 0, refusals);
+        SignatureDictionaryRemover.RemoveSignatures(document, dictionaries > 0, refusals);
         document.Catalog.Remove("Legal");
         if (document.Catalog.ResolveDictionary(document, "AcroForm") is { } form && form.Remove("SigFlags")
             && document.Catalog.GetOptional("AcroForm") is PdfDictionary)

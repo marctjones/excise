@@ -306,7 +306,7 @@ public static class PdfPageRedactionExtensions
         foreach (var xfaRow in page.Document.RedactionLedger.XfaRemovals.Skip(xfaRowsBefore))
             carriers.Add(new CarrierResult(xfaRow, true, null));
         var removals = RedactionFeatureStripper.Apply(page.Document, options, carriers).ToList();
-        if (RedactionFeatureStripper.RemoveVoidedSignatures(page.Document, options, carriers) is { } signatures)
+        if (SignatureDictionaryRemover.RemoveVoidedSignatures(page.Document, options, carriers) is { } signatures)
             removals.Add(signatures);
         // #2045: the area's own annotation removal cut the structure tree's /OBJR too.
         PdfDocumentRedactionExtensions.AddAnnotationCutRows(
@@ -347,7 +347,7 @@ public static class PdfPageRedactionExtensions
         // whole (Maximum), never silently left behind while IsCleanSuccess
         // says the redaction was clean.
         // #2659: any area, not only one over an image: the words it removed find only text that restates them.
-        var alternateText = RedactionFeatureStripper.ResolveUnlinkedAlternateText(page.Document, options);
+        var alternateText = UnlinkedAlternateText.ResolveUnlinkedAlternateText(page.Document, options);
         RecordArea(page.Document.RedactionLedger, imageCounts, alternateText.Refused);
         // The metadata strip ran first and is reported first.
         if (metadataRow != null)
@@ -495,7 +495,7 @@ public static class PdfPageRedactionExtensions
             ImagesDroppedWhole = imageCounts.RemovedWhole,
             Removals = removals,
             AccessibilityAndInteractivityRemoved =
-                RedactionFeatureStripper.DestroysAccessibility(options),
+                options.DestroysAccessibility,
         };
     }
 }

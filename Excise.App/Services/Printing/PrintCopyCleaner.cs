@@ -166,7 +166,7 @@ internal static class PrintCopyCleaner
 
     private static void RemoveActionsAndOtherFiles(PdfDocument copy)
     {
-        foreach (var dictionary in RedactionFeatureStripper.ReachableDictionaries(copy))
+        foreach (var dictionary in RedactionObjectGraph.ReachableDictionaries(copy))
         {
             // Names in a resource dictionary are the producer's choice, so the key alone does not make an action.
             if (IsAction(copy, dictionary.GetOptional("A")))

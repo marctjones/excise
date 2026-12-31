@@ -44,12 +44,10 @@ namespace Excise.Redaction;
 /// <see cref="RedactedFeatureRemoval"/>.</para>
 ///
 /// <para>Each removal family has its own owner. This type orders those
-/// owners and keeps the call surface both entry points already use.</para>
+/// owners.</para>
 /// </remarks>
 internal static class RedactionFeatureStripper
 {
-    internal const string CutItemsRow = StructureTreeObjectCut.CutItemsRow;
-
     /// <summary>
     /// Apply <paramref name="options"/>' profile removals to
     /// <paramref name="document"/>, in place. Returns one row per feature that
@@ -69,7 +67,7 @@ internal static class RedactionFeatureStripper
     /// unresolved <c>/OC</c> entry, which layers the hidden-layer pass takes; null
     /// for every one that is off. A group in <paramref name="layersToKeep"/> stays
     /// defined, whatever content of it goes. The graph walks (actions and their
-    /// <c>/Next</c> chains, field names, <see cref="ReachableDictionaries"/>)
+    /// <c>/Next</c> chains, field names, <see cref="RedactionObjectGraph.ReachableDictionaries"/>)
     /// have no depth cap to hit: each is a worklist with a visited set.
     /// </remarks>
     internal static IReadOnlyList<RedactedFeatureRemoval> Apply(
@@ -93,7 +91,7 @@ internal static class RedactionFeatureStripper
         // whole-document walks PER REDACTION. Lazy, so a document with neither
         // pass enabled pays nothing.
         List<PdfDictionary>? reachableCache = null;
-        List<PdfDictionary> Reachable() => reachableCache ??= ReachableDictionaries(document);
+        List<PdfDictionary> Reachable() => reachableCache ??= RedactionObjectGraph.ReachableDictionaries(document);
 
         if (options.RemoveScripts || options.RemoveExternalActions)
         {
@@ -163,7 +161,7 @@ internal static class RedactionFeatureStripper
 
         var cutXObjects = RedactionUndrawnXObjectStrip.Apply(
             document, rows, cutItems, reachableCache, dropped, unreadableForms, refusals, Row);
-        Row(CutItemsRow, cutItems + cutXObjects,
+        Row(StructureTreeObjectCut.CutItemsRow, cutItems + cutXObjects,
             "an /OBJR or /MCR that named a removed annotation, a flattened form field or an XObject no content stream draws, "
             + "and would have kept it and its text in the file");
 
@@ -217,19 +215,6 @@ internal static class RedactionFeatureStripper
     }
 
     /// <summary>
-    /// Whether <paramref name="options"/> removes the accessibility and
-    /// interactive structure — what
-    /// <see cref="RedactionReport.AccessibilityAndInteractivityRemoved"/>
-    /// reports. Read from the FLAGS, not from
-    /// <see cref="RedactionOptions.Profile"/>, so a hand-built option set that
-    /// does the same damage says so too.
-    /// </summary>
-    internal static bool DestroysAccessibility(RedactionOptions options) =>
-        options.FlattenInteractiveContent || options.RemoveFieldNames
-        || options.RemoveBookmarks || options.RemoveLinkAnnotations
-        || options.RemoveMarkupAnnotations;
-
-    /// <summary>
     /// Whether the document has anything for the wholesale metadata strip to
     /// take. Checked so a document with no metadata produces no removal row —
     /// a report row for a removal that removed nothing trains people to ignore
@@ -244,30 +229,4 @@ internal static class RedactionFeatureStripper
         // (#1583's info-custom-key trap is /CaseName).
         return info.Count > 0 || document.ObjectMetadata().Count > 0;
     }
-
-    internal static bool IsFormObject(PdfDocument document, PdfDictionary d) => RedactionObjectGraph.IsFormObject(document, d);
-
-    internal static int CutRemovedAnnotations(
-        PdfDocument document, HashSet<PdfDictionary> removed, ICollection<CarrierResult> refusals)
-        => StructureTreeObjectCut.CutRemovedAnnotations(document, removed, refusals);
-
-    internal static RedactedFeatureRemoval? RemoveVoidedSignatures(
-        PdfDocument document, RedactionOptions options, ICollection<CarrierResult> refusals)
-        => SignatureDictionaryRemover.RemoveVoidedSignatures(document, options, refusals);
-
-    internal static (int Signatures, int Dss) RemoveSignatures(
-        PdfDocument document, bool hadSignatures, ICollection<CarrierResult> refusals)
-        => SignatureDictionaryRemover.RemoveSignatures(document, hadSignatures, refusals);
-
-    internal static int CountUnlinkedAlternateText(PdfDocument document) =>
-        UnlinkedAlternateText.CountUnlinkedAlternateText(document);
-
-    internal static (int Refused, int Removed) ResolveUnlinkedAlternateText(
-        PdfDocument document, RedactionOptions options)
-        => UnlinkedAlternateText.ResolveUnlinkedAlternateText(document, options);
-
-    internal static List<string> DoOperandNames(byte[] bytes) => UndrawnXObjectPruner.DoOperandNames(bytes);
-
-    internal static List<PdfDictionary> ReachableDictionaries(PdfDocument document) =>
-        RedactionObjectGraph.ReachableDictionaries(document);
 }

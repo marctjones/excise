@@ -20,7 +20,7 @@ internal static class StructTreeCarrierScrubber
         // An element can outlive its tree: with a missing or damaged root it is still
         // reached from its parent, its kids or an outline item's /SE, and is saved.
         var stack = new Stack<PdfObject>(
-            Excise.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
+            RedactionObjectGraph.ReachableDictionaries(document)
                 .Where(d => d.ResolveName(document, "Type") == "StructElem"));
         if (document.Catalog?.GetOptional("StructTreeRoot") is { } root) stack.Push(root);
         while (stack.Count > 0)

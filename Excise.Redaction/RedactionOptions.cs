@@ -566,4 +566,12 @@ public sealed record RedactionOptions
     internal bool CloseWidth => Width is WidthPolicy.CloseGap or WidthPolicy.FixedMarker or WidthPolicy.QuantizeGap;
 
     internal bool FixedMarker => Width == WidthPolicy.FixedMarker;
+
+    /// <summary>
+    /// Whether these options remove the accessibility and interactive structure, which
+    /// <see cref="RedactionReport.AccessibilityAndInteractivityRemoved"/> reports. Read from the
+    /// flags, not from <see cref="Profile"/>, so a hand-built option set that does the same damage says so too.
+    /// </summary>
+    internal bool DestroysAccessibility =>
+        FlattenInteractiveContent || RemoveFieldNames || RemoveBookmarks || RemoveLinkAnnotations || RemoveMarkupAnnotations;
 }

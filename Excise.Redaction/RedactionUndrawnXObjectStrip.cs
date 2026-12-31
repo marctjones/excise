@@ -22,7 +22,7 @@ internal static class RedactionUndrawnXObjectStrip
     {
         // With no row they removed nothing, so the walk they shared still holds.
         var (freed, cutXObjects) = UndrawnXObjectPruner.PruneUndrawnXObjects(document,
-            rows.Count == 0 && cutItems == 0 && reachableCache != null ? reachableCache : RedactionFeatureStripper.ReachableDictionaries(document), dropped, refusals);
+            rows.Count == 0 && cutItems == 0 && reachableCache != null ? reachableCache : RedactionObjectGraph.ReachableDictionaries(document), dropped, refusals);
         row("XObject(s) drawn only in hidden optional content", freed.Count(dropped.Contains), null);
         row("XObject(s) no content stream draws", freed.Count(n => !dropped.Contains(n)),
             "filed in a /Resources /XObject that no content stream left in the file invokes, or invoked with no "

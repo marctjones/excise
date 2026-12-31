@@ -239,7 +239,7 @@ internal static class InteractiveRedactionScrubber
         if (removedAnnots.Count > 0)
         {
             var refusals = new List<CarrierResult>();
-            var cut = RedactionFeatureStripper.CutRemovedAnnotations(document, removedAnnots, refusals);
+            var cut = StructureTreeObjectCut.CutRemovedAnnotations(document, removedAnnots, refusals);
             document.RedactionLedger.RecordAnnotationCut(cut, refusals);
         }
         orphans.FreeUnreachable();

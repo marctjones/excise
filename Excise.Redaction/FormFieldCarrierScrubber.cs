@@ -65,7 +65,7 @@ internal static class FormFieldCarrierScrubber
         // Fields outside that tree are walked too: extracting or merging pages leaves
         // widgets on a page with no /AcroForm, and viewers still show their tooltips.
         var changed = false;
-        var starts = Excise.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
+        var starts = RedactionObjectGraph.ReachableDictionaries(document)
             .Where(d => RedactionObjectGraph.IsFormObject(document, d)).ToList<PdfObject>();
         if (FieldTree.FormEntry(document, "Fields") is { } fields)
             starts.Add(fields);

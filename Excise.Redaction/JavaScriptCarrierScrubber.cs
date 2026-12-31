@@ -15,7 +15,7 @@ internal static class JavaScriptCarrierScrubber
     internal static bool ScrubJavaScript(PdfDocument document, CarrierScrub scrub)
     {
         var changed = false;
-        foreach (var action in RedactionFeatureStripper.ReachableDictionaries(document))
+        foreach (var action in RedactionObjectGraph.ReachableDictionaries(document))
         {
             var source = MarkupText.StringOrStream(document, action.GetOptional("JS"), out var unreadable);
             if (unreadable) scrub.Unexamined = "a script could not be decoded, so it was not examined and may still hold the term";

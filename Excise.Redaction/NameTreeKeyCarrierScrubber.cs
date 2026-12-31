@@ -99,7 +99,7 @@ internal static class NameTreeKeyCarrierScrubber
         PdfDocument document, CarrierScrub scrub, HashSet<string> taken, Dictionary<string, string> renames)
     {
         var changed = false;
-        foreach (var dict in Excise.Redaction.RedactionFeatureStripper.ReachableDictionaries(document))
+        foreach (var dict in RedactionObjectGraph.ReachableDictionaries(document))
             foreach (var slot in dict.ResolveName(document, "S") == "GoTo" ? GoToSlots : DestinationSlots)
             {
                 switch (document.Resolve(dict.GetOptional(slot) ?? PdfNull.Instance))
