@@ -109,6 +109,8 @@ internal static class FormFieldScrubber
     ///     <see cref="AcroFormAuthoring.TryWriteEmptyAppearance"/> refuses stays
     ///     non-conformant under PDF/A-1b — the #623 invisible-signature shape,
     ///     unchanged by this fix.</item>
+    ///   <item>An area emptied the field: <see cref="WholeFieldCut"/> has already drawn
+    ///     its border, so it counts as the first case.</item>
     ///   <item>Widget has no appearance and the document is not PDF/A — set the
     ///     flag exactly as before, so a viewer that honours it still draws the
     ///     remaining value. #1499's acceptance: non-PDF/A behaves as

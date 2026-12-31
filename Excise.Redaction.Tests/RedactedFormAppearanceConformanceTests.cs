@@ -164,31 +164,22 @@ public class RedactedFormAppearanceConformanceTests
     }
 
     /// <summary>
-    /// The behaves-as-before pin (#1499 acceptance: "Non-PDF/A documents behave
-    /// as before"). Without a PDF/A declaration the flag is still the right
-    /// answer for a widget left without an appearance — a viewer that honours it
-    /// redraws the remaining value instead of showing an empty box. This passes
-    /// before the fix too; it exists so the conditional cannot be collapsed in
-    /// the wrong direction later.
+    /// Outside PDF/A too: the area took every value the field had, so there is nothing for a reader
+    /// to draw again, and the flag would make it redraw the fields the area didn't touch.
     /// </summary>
     [Fact]
-    public void AreaRedaction_OnANonPdfADocument_StillSetsNeedAppearances()
+    public void AreaRedaction_OnANonPdfADocument_DoesNotAskReadersToDrawTheFormAgain()
     {
         using var doc = PdfDocument.Open(BuildFieldWithAppearance(declaresPdfA: false));
         doc.TargetsPdfA.Should().BeFalse();
 
-        // Default call, exactly like the PDF/A sibling above, so the only
-        // difference between the two tests is the document's own declaration.
         doc.GetPage(1).RedactArea(new PdfRectangle(20, 40, 220, 60), RedactionOptions.Default with { DrawBox = false });
 
         using var after = SaveAndReopen(doc);
 
-        AcroForm(after).GetDirectBool("NeedAppearances").Should().BeTrue(
-            "outside PDF/A the flag is still how a viewer is told to regenerate the appearance of a " +
-            "widget whose /AP had to be dropped");
-        NormalAppearance(after).Should().BeNull(
-            "no empty appearance is manufactured for a non-archival document — that would change " +
-            "what readers show for behaviour #1499 deliberately left alone");
+        AcroForm(after).GetDirectBool("NeedAppearances").Should().BeFalse();
+        NormalAppearance(after).Should().NotBeNull();
+        NormalAppearance(after)!.DecodedData.Should().BeEmpty("this widget has no border");
     }
 
     /// <summary>

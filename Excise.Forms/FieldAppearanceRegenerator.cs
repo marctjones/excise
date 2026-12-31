@@ -81,7 +81,7 @@ internal static class FieldAppearanceRegenerator
 
         var content = new StringBuilder();
         AppendBackground(content, layout, background);
-        AppendBorder(content, layout, border, borderColor);
+        AppendBorder(content, width, height, border, borderColor);
         // Variable text (§12.7.4.3): everything that depends on the value sits
         // inside /Tx BMC ... EMC.
         content.Append("/Tx BMC\n");
@@ -98,6 +98,16 @@ internal static class FieldAppearanceRegenerator
         ap["N"] = document.AddIndirectObject(AppearanceStream(content.ToString(), width, height, fontName, fontObject));
         widget["AP"] = ap;
         return true;
+    }
+
+    /// <summary>The operators that draw only the widget's border, or nothing where it has none.</summary>
+    internal static string BorderOnly(PdfDocument document, PdfDictionary widget, double width, double height)
+    {
+        var mk = ResolveDict(document, widget.GetOptional("MK"));
+        var content = new StringBuilder();
+        if (ColorOperator(document, mk?.GetOptional("BC"), fill: false) is { } color)
+            AppendBorder(content, width, height, BorderStyle(document, widget), color);
+        return content.ToString();
     }
 
     /// <summary>A text field or a combo box that isn't rotated. A list box's appearance draws every option.</summary>
@@ -130,17 +140,17 @@ internal static class FieldAppearanceRegenerator
 
     /// <summary>The border (§12.5.6.19 /MK, §12.5.4 /BS): a line along the bottom, or a rectangle just inside the box.</summary>
     private static void AppendBorder(
-        StringBuilder content, FieldTextLayout box, (double Width, string Style, string? Dash) border, string? color)
+        StringBuilder content, double width, double height, (double Width, string Style, string? Dash) border, string? color)
     {
         if (border.Width <= 0) return;
         content.Append("q ").Append(color).Append(' ').Append(Fmt(border.Width)).Append(" w ");
         if (border.Style == "D" && border.Dash != null) content.Append(border.Dash).Append(" 0 d ");
         var half = border.Width / 2;
         if (border.Style == "U")
-            content.Append("0 ").Append(Fmt(half)).Append(" m ").Append(Fmt(box.Width)).Append(' ').Append(Fmt(half)).Append(" l S Q\n");
+            content.Append("0 ").Append(Fmt(half)).Append(" m ").Append(Fmt(width)).Append(' ').Append(Fmt(half)).Append(" l S Q\n");
         else
             content.Append(Fmt(half)).Append(' ').Append(Fmt(half)).Append(' ')
-                .Append(Fmt(box.Width - border.Width)).Append(' ').Append(Fmt(box.Height - border.Width)).Append(" re S Q\n");
+                .Append(Fmt(width - border.Width)).Append(' ').Append(Fmt(height - border.Width)).Append(" re S Q\n");
     }
 
     private static void AppendText(

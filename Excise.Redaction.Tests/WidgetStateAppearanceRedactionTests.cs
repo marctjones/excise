@@ -78,7 +78,7 @@ public class WidgetStateAppearanceRedactionTests
         Encoding.Latin1.GetString(downStream.DecodedData).Should().Contain("Down").And.NotContain(F.Term);
     }
 
-    /// <summary>Area redaction over the widget already drops its whole <c>/AP</c>, states included:
+    /// <summary>Area redaction over the widget drops every state's drawing and leaves one that shows the border at most:
     /// pinned so the term path's fix is not mistaken for the only safe one.</summary>
     [Fact]
     public void RedactAreaWithReport_OverTheWidget_LeavesNoStateAppearance()
@@ -93,7 +93,7 @@ public class WidgetStateAppearanceRedactionTests
 
         SavedPdfLeakScanner.FindTerm(saved, F.Term).Should().BeEmpty();
         using var reopened = PdfDocument.Open(saved);
-        Widget(reopened).GetOptional("AP").Should().BeNull();
+        Ap(reopened).Keys.Select(k => k.Value).Should().Equal("N");
     }
 
     private static PdfDictionary Widget(PdfDocument document)
