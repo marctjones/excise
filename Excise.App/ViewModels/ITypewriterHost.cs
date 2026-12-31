@@ -3,7 +3,7 @@ using Excise.Objects.Encryption;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="TypewriterActions"/> needs from the window's view-model: whether a document is
+/// What <see cref="TypewriterActions"/> needs from the rest of the window: whether a document is
 /// on screen, the page shown, the guards an edit passes (the /P gate, no edits while redactions
 /// apply), and a callback when the count of pending edits changed (#2381).
 /// </summary>

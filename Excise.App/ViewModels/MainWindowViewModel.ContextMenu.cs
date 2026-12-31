@@ -10,10 +10,6 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel
 {
-    internal ContextMenuTarget ContextMenu { get; } = new();
-
-    public ContextAnnotationActions ContextAnnotation { get; private set; } = null!;
-
     /// <summary>
     /// 1-based page the document context menu was opened on, 0 when none. Bound one-way-to-source
     /// from <c>PdfViewerControl.ContextMenuPageNumber</c> (#1817).

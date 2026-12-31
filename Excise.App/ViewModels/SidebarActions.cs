@@ -4,6 +4,20 @@ using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
+/// <summary>The panes the one left sidebar can show, one at a time (#2452).</summary>
+internal enum SidebarPane
+{
+    Thumbnails,
+    Outline,
+    Bookmarks,
+    Comments,
+    Attachments,
+    CopyHistory,
+    HiddenContent,
+    RedactionAudit,
+    Assistant,
+}
+
 /// <summary>
 /// The left sidebar (#2452, #2814): one sidebar, one pane at a time. The view-model repeats
 /// the property names bindings use.

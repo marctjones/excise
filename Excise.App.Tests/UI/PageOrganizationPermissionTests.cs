@@ -89,7 +89,7 @@ public class PageOrganizationPermissionTests : IDisposable
                 _ => InsertPagesPosition.AtEnd,
             });
             var preserveRequests = 0;
-            vm.PreserveReadingPositionRequested += (_, _) => preserveRequests++;
+            vm.ViewerRequests.PreserveReadingPositionRequested += (_, _) => preserveRequests++;
             toasts.Clear();
             var before = Arrangement(documentService.GetCurrentDocument()!);
 

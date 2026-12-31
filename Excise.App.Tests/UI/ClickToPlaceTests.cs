@@ -92,7 +92,7 @@ public sealed class ClickToPlaceTests : IDisposable
     {
         var (vm, window, viewer) = await OpenAsync(view, rotation);
         var written = new List<PdfRectangle>();
-        await vm.BeginPlacementAsync(Request(written));
+        await vm.Comments.BeginPlacementAsync(Request(written));
         await SettleAsync(window);
         var target = CenterInWindow(window, viewer, Target);
 
@@ -127,7 +127,7 @@ public sealed class ClickToPlaceTests : IDisposable
     {
         var (vm, window, viewer) = await OpenAsync("continuous", 0);
         var written = new List<PdfRectangle>();
-        await vm.BeginPlacementAsync(Request(written) with { StartAt = (1, Target) });
+        await vm.Comments.BeginPlacementAsync(Request(written) with { StartAt = (1, Target) });
         await SettleAsync(window);
 
         vm.Navigation.ZoomInCommand.Execute().Subscribe();
@@ -146,7 +146,7 @@ public sealed class ClickToPlaceTests : IDisposable
     {
         var (vm, window, _) = await OpenAsync("single", 0);
         var written = new List<PdfRectangle>();
-        await vm.BeginPlacementAsync(Request(written));
+        await vm.Comments.BeginPlacementAsync(Request(written));
         await SettleAsync(window);
 
         var before = vm.Placing.Placement!.ContentRect!.Value;
@@ -155,7 +155,7 @@ public sealed class ClickToPlaceTests : IDisposable
         await SettleAsync(window);
         written.Should().ContainSingle().Which.Left.Should().BeApproximately(before.Left + 10, 0.01);
 
-        await vm.BeginPlacementAsync(Request(written));
+        await vm.Comments.BeginPlacementAsync(Request(written));
         await SettleAsync(window);
         window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
         await SettleAsync(window);

@@ -45,12 +45,12 @@ internal sealed class ViewerConnection
         // #1650: the page a "current page" command acts on, which is the page
         // filling the viewport rather than the one owning its top edge.
         Func<int?> mostVisiblePage = () => _viewer.MostVisiblePage;
-        _viewModel.ViewerMostVisiblePageProvider = mostVisiblePage;
+        _viewModel.ViewerRequests.MostVisiblePageProvider = mostVisiblePage;
         remember(() =>
         {
             // The next view of this session may already have taken over.
-            if (_viewModel.ViewerMostVisiblePageProvider == mostVisiblePage)
-                _viewModel.ViewerMostVisiblePageProvider = null;
+            if (_viewModel.ViewerRequests.MostVisiblePageProvider == mostVisiblePage)
+                _viewModel.ViewerRequests.MostVisiblePageProvider = null;
         });
 
         // Push the viewer's *visible* viewport (inside-the-scrollbars)
@@ -74,20 +74,20 @@ internal sealed class ViewerConnection
     private void ConnectDocument(Action<Action> remember)
     {
         EventHandler preserveReadingPosition = (_, _) => _viewer.PreserveContinuousReadingPositionOnNextRebuild();
-        _viewModel.PreserveReadingPositionRequested += preserveReadingPosition;
-        remember(() => _viewModel.PreserveReadingPositionRequested -= preserveReadingPosition);
+        _viewModel.ViewerRequests.PreserveReadingPositionRequested += preserveReadingPosition;
+        remember(() => _viewModel.ViewerRequests.PreserveReadingPositionRequested -= preserveReadingPosition);
 
         EventHandler<PagePlace> goToPlace = (_, place) => _viewer.GoToPlace(place.PageNumber, place.Left, place.Top);
         _viewModel.Navigation.PlaceRequested += goToPlace;
         remember(() => _viewModel.Navigation.PlaceRequested -= goToPlace);
 
         EventHandler<PdfDocument> keepPagesOnScreen = (_, reopened) => _viewer.KeepPagesOnScreenUntilRendered(reopened);
-        _viewModel.KeepPagesOnScreenRequested += keepPagesOnScreen;
-        remember(() => _viewModel.KeepPagesOnScreenRequested -= keepPagesOnScreen);
+        _viewModel.ViewerRequests.KeepPagesOnScreenRequested += keepPagesOnScreen;
+        remember(() => _viewModel.ViewerRequests.KeepPagesOnScreenRequested -= keepPagesOnScreen);
 
         EventHandler structureChanged = (_, _) => _viewer.RefreshAfterStructureChange();
-        _viewModel.DocumentStructureChanged += structureChanged;
-        remember(() => _viewModel.DocumentStructureChanged -= structureChanged);
+        _viewModel.ViewerRequests.DocumentStructureChanged += structureChanged;
+        remember(() => _viewModel.ViewerRequests.DocumentStructureChanged -= structureChanged);
     }
 
     private void ConnectTyping(Action<Action> remember)

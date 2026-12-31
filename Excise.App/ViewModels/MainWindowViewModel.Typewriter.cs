@@ -1,15 +1,12 @@
 using Excise.Objects.Encryption;
-using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>
 /// The typewriter tool. The pending text boxes and their edits live in <see cref="TypewriterActions"/> (#2381).
 /// </summary>
-internal partial class MainWindowViewModel : ITypewriterHost
+internal partial class MainWindowViewModel
 {
-    public TypewriterActions Typewriter { get; private set; }
-
     public bool IsTypewriterMode
     {
         get => PageTool.Is(ActiveTool.Typewriter);
@@ -27,19 +24,4 @@ internal partial class MainWindowViewModel : ITypewriterHost
 
         IsTypewriterMode = !IsTypewriterMode;
     }
-
-    bool ITypewriterHost.HasViewerDocument => PdfCoreDocument != null;
-
-    bool ITypewriterHost.RejectEditWhileApplyingRedactions() => RejectEditWhileApplyingRedactions();
-
-    bool ITypewriterHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        Permissions.EnsureDocumentPermission(action, actionDescription);
-
-    void ITypewriterHost.OnTypewriterEditStateChanged()
-    {
-        this.RaisePropertyChanged(nameof(SaveButtonText));
-        this.RaisePropertyChanged(nameof(StatusBarText));
-    }
-
-    void ITypewriterHost.OnTypedTextChanged() => Search.DocumentChanged();
 }

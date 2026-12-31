@@ -106,7 +106,7 @@ public class ToolbarToolGroupTests
             ToolTip.GetTip(apply).Should().Be("Apply Redactions\nNo areas are marked for redaction.");
             ToolTip.GetShowOnDisabled(apply).Should().BeTrue("the reason has to show while the button is disabled");
 
-            vm.OnRedactionAreaDrawn(PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 660, 500, 740)));
+            vm.Redaction.OnRedactionAreaDrawn(PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 660, 500, 740)));
             await Flush(window);
             apply.IsEnabled.Should().BeTrue("an area is marked");
             ToolTip.GetTip(apply).Should().Be("Apply Redactions");

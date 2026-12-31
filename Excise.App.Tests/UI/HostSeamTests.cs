@@ -256,7 +256,7 @@ public class HostSeamTests
         var vm = MainWindowViewModelTestFactory.Create(filePicker: picker);
 
         var suggested = Path.Combine(Path.GetTempPath(), "case-notes.pdf");
-        var request = vm.BuildRedactedSaveRequest(suggested);
+        var request = vm.Redaction.BuildRedactedSaveRequest(suggested);
 
         request.Title.Should().Be("Save Redacted PDF (0 areas will be redacted)");
         request.DefaultExtension.Should().Be("pdf");

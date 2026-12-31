@@ -11,6 +11,16 @@ using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
+internal sealed record DocumentOpenTiming(
+    string FilePath,
+    int PageCount,
+    long DocumentInstancesLoadedElapsedMs,
+    long FirstPageVisibleElapsedMs,
+    long ThumbnailPlaceholdersReadyElapsedMs,
+    long OutlineReadyElapsedMs,
+    long SearchIndexStartedElapsedMs,
+    long TotalLoadElapsedMs);
+
 /// <summary>
 /// Loading a file into this window (#2814): replace the open document, restore the reader's place, and
 /// report a failed open. The features that show something of the document follow

@@ -4,7 +4,7 @@ using Excise.Objects.Encryption;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="DocumentAttachmentsViewModel"/> needs from the window's view-model: page
+/// What <see cref="DocumentAttachmentsViewModel"/> needs from the rest of the window: page
 /// navigation for a row that belongs to a page, the /P gate, the shared folder picker, and
 /// telling the Save button and status bar that the document became dirty.
 /// </summary>

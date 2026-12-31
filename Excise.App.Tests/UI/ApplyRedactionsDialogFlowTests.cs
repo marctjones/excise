@@ -56,8 +56,8 @@ public class ApplyRedactionsDialogFlowTests
         vm.RedactionPreferences = seed.Redaction with { };
 
         RedactedCopyRequest? captured = null;
-        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(Path.Combine(_tempDir, "out.pdf")));
-        vm.SetRedactedCopyRunnerForTests(request =>
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(Path.Combine(_tempDir, "out.pdf")));
+        vm.Redaction.SetRedactedCopyRunnerForTests(request =>
         {
             captured = request;
             throw new InvalidOperationException("stop before writing");
@@ -97,7 +97,7 @@ public class ApplyRedactionsDialogFlowTests
         var updatesBefore = store.UpdateCount;
 
         var pickerAsked = false;
-        vm.SetRedactedSavePathProviderForTests(_ =>
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ =>
         {
             pickerAsked = true;
             return Task.FromResult<string?>(null);

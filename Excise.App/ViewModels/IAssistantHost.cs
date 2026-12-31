@@ -2,7 +2,7 @@ using Excise.Objects.Encryption;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>What <see cref="AssistantPaneViewModel"/> needs from the window's view-model.</summary>
+/// <summary>What <see cref="AssistantPaneViewModel"/> needs from the rest of the window.</summary>
 internal interface IAssistantHost
 {
     /// <summary>The /P gate (#642). Returns false, and tells the user, when the action is refused.</summary>

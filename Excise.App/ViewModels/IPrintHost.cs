@@ -7,7 +7,7 @@ using Excise.Redaction;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="PrintActions"/> needs from the window's view-model: the edits the printed
+/// What <see cref="PrintActions"/> needs from the rest of the window: the edits the printed
 /// copy carries and the name the print job takes.
 /// </summary>
 internal interface IPrintHost : INotifyPropertyChanged

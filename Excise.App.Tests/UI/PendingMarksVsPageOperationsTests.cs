@@ -81,7 +81,7 @@ public class PendingMarksVsPageOperationsTests : IDisposable
         vm.RedactionWorkflow.PendingCount.Should().Be(1);
 
         var output = Path.Combine(_dir, "redacted.pdf");
-        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
         return (vm, output);
     }
 

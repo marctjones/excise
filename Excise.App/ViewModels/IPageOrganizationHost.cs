@@ -5,7 +5,7 @@ using Excise.Objects.Encryption;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="PageOrganizationViewModel"/> needs from the window's view-model: the page
+/// What <see cref="PageOrganizationViewModel"/> needs from the rest of the window: the page
 /// shown and the page a command acts on, the page selection, the /P gate, the file pickers, and
 /// the bookkeeping every page change shares (the change counters, pending redaction marks, the
 /// reading position and the rebuilt view) (#2381).

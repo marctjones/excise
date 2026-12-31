@@ -10,8 +10,8 @@ namespace Excise.App.ViewModels;
 
 internal partial class MainWindowViewModel
 {
-    internal WindowShortcutActions WindowShortcuts { get; private set; } = null!;
-    internal WindowModeActions WindowMode { get; private set; } = null!;
+    internal WindowShortcutActions WindowShortcuts { get; }
+    internal WindowModeActions WindowMode { get; }
 
     // Mode indicator for status bar.
     public string CurrentModeText => WindowMode.CurrentModeText;
@@ -34,22 +34,20 @@ internal partial class MainWindowViewModel
 
     public ReactiveCommand<Unit, Unit> OpenFileCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SaveFileCommand { get; private set; } = null!;
-    // #2411: each page command acts on the pages selected in the thumbnails, or on the
-    // current page when none are selected.
 
-    public ReactiveCommand<Unit, Unit> ToggleRedactionModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ApplyRedactionCommand { get; private set; } = null!;
-    public ReactiveCommand<Guid, Unit> RemovePendingRedactionCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> ToggleRedactionModeCommand => _redaction.ToggleRedactionModeCommand;
+    public ReactiveCommand<Unit, Unit> ApplyRedactionCommand => _redaction.ApplyRedactionCommand;
+    public ReactiveCommand<Guid, Unit> RemovePendingRedactionCommand => _redaction.RemovePendingRedactionCommand;
 
     /// <summary>Remove every mark made from one search (#2568).</summary>
-    public ReactiveCommand<PendingRedactionGroup, Unit> RemovePendingRedactionGroupCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ClearAllRedactionsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ApplyAllRedactionsCommand { get; private set; } = null!;
+    public ReactiveCommand<PendingRedactionGroup, Unit> RemovePendingRedactionGroupCommand => _redaction.RemovePendingRedactionGroupCommand;
+    public ReactiveCommand<Unit, Unit> ClearAllRedactionsCommand => _redaction.ClearAllRedactionsCommand;
+    public ReactiveCommand<Unit, Unit> ApplyAllRedactionsCommand => _redaction.ApplyAllRedactionsCommand;
     public ReactiveCommand<Unit, Unit> ToggleFormAuthoringModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleTypewriterModeCommand { get; private set; } = null!;
 
     /// <summary>Mark the selected text as a pending redaction (the right-click menu's Redact, #1659).</summary>
-    public ReactiveCommand<Unit, Unit> RedactSelectionCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> RedactSelectionCommand => _redaction.RedactSelectionCommand;
 
     public ReactiveCommand<Unit, Unit> SaveAsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> CloseDocumentCommand { get; private set; } = null!;
@@ -61,40 +59,20 @@ internal partial class MainWindowViewModel
         _logger.LogDebug("Setting up ReactiveUI commands");
 
         InitializeFileAndPageCommands();
-        InitializeRedactionCommands();
         InitializeEditingModeCommands();
-        InitializeViewAndNavigationCommands();
         InitializeDocumentUtilityCommands();
-        InitializeViewerEventCommands();
+        FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
     }
 
     // The viewer's events, bound in MainWindow.axaml rather than forwarded from code-behind
     // (#2431). Typewriter, form-field, sticky-note and internal-link events bind to the
     // commands of the feature that owns them (Typewriter, FormFields, StickyNotes, Navigation).
-    public ReactiveCommand<RedactionDrawnEventArgs, Unit> RedactionDrawnCommand { get; private set; } = null!;
-
-    private void InitializeViewerEventCommands()
-    {
-        RedactionDrawnCommand = ViewerEventCommand.Create<RedactionDrawnEventArgs>(e => OnRedactionAreaDrawn(e.PageArea));
-    }
+    public ReactiveCommand<RedactionDrawnEventArgs, Unit> RedactionDrawnCommand => _redaction.RedactionDrawnCommand;
 
     private void InitializeFileAndPageCommands()
     {
         OpenFileCommand = ReactiveCommand.CreateFromTask(DocumentOpen.OpenFileAsync);
         SaveFileCommand = ReactiveCommand.CreateFromTask(async () => { await DocumentSave.SaveFileAsync(); });
-    }
-
-    private void InitializeRedactionCommands()
-    {
-        ToggleRedactionModeCommand = ReactiveCommand.Create(ToggleRedactionMode);
-        ApplyRedactionCommand = ReactiveCommand.CreateFromTask(MarkCurrentRedactionAsync);
-        RemovePendingRedactionCommand = ReactiveCommand.Create<Guid>(RemovePendingRedaction);
-        RemovePendingRedactionGroupCommand = ReactiveCommand.Create<PendingRedactionGroup>(RemovePendingRedactionGroup);
-        ClearAllRedactionsCommand = ReactiveCommand.Create(ClearAllRedactions);
-        ApplyAllRedactionsCommand = ReactiveCommand.CreateFromTask(ApplyAllRedactionsAsync);
-
-        ApplyRedactionCommand.ThrownExceptions.Subscribe(ex =>
-            _logger.LogError(ex, "ApplyRedactionCommand threw exception"));
     }
 
     private void InitializeEditingModeCommands()
@@ -111,11 +89,6 @@ internal partial class MainWindowViewModel
             IsFormAuthoringMode = !IsFormAuthoringMode;
         });
         ToggleTypewriterModeCommand = ReactiveCommand.Create(ToggleTypewriterMode);
-    }
-
-    private void InitializeViewAndNavigationCommands()
-    {
-        RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
     }
 
     private void InitializeDocumentUtilityCommands()

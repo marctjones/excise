@@ -99,7 +99,7 @@ public sealed class AssistantPaneTests : IDisposable
         var vm = await OpenAsync();
         await vm.Assistant.AskAsync("One?");
         await vm.Assistant.AgreeAsync();
-        ((IHiddenContentHost)vm).MarkForRedaction(
+        vm.RedactionWorkflow.MarkAreas(
             [(Excise.Core.Document.PdfPageRect.ViewerDips(1, 20, 20, 100, 20, 120), "Page 1")]);
 
         await vm.Assistant.AskAsync("Two?");

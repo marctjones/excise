@@ -13,7 +13,7 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel : IDocumentScriptingHost
 {
-    internal DocumentScriptingApi Scripting { get; private set; }
+    internal DocumentScriptingApi Scripting { get; }
 
     /// <summary>
     /// Timeout for loading documents in scripting mode.
@@ -87,6 +87,25 @@ internal partial class MainWindowViewModel : IDocumentScriptingHost
     bool IDocumentScriptingHost.IgnoreDocumentPermissions => Permissions.IgnoreDocumentPermissions;
     Task IDocumentScriptingHost.LoadDocumentAsync(string filePath) => LoadDocumentAsync(filePath);
     void IDocumentScriptingHost.AddToRecentFiles(string filePath) => AddToRecentFiles(filePath);
-    void IDocumentScriptingHost.SyncPendingRedactionPages() => SyncPendingRedactionPages();
-    void IDocumentScriptingHost.NotifyPropertyChanged(string propertyName) => this.RaisePropertyChanged(propertyName);
+    void IDocumentScriptingHost.SyncPendingRedactionPages() => _unwritten.SyncPendingRedactionPages();
+
+    void IDocumentScriptingHost.NotifyPropertyChanged(string propertyName)
+    {
+        switch (propertyName)
+        {
+            // The features listen to the document, and the window passes these on.
+            case nameof(IsDocumentLoaded):
+                Document.RaisePropertyChanged(nameof(OpenDocument.IsLoaded));
+                break;
+            case nameof(TotalPages):
+                Document.RaisePropertyChanged(nameof(OpenDocument.PageCount));
+                break;
+            case nameof(DocumentName):
+                Document.RaisePropertyChanged(nameof(OpenDocument.Name));
+                break;
+            default:
+                this.RaisePropertyChanged(propertyName);
+                break;
+        }
+    }
 }

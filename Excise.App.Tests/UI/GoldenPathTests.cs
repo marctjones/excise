@@ -198,7 +198,7 @@ public class GoldenPathTests
             vm.CurrentPageText.Should().Contain(Secret, "the secret is extractable before redaction");
 
             // Step 2: Mark the secret's area, in content coordinates.
-            vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(outputPath));
+            vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(outputPath));
             vm.IsRedactionMode = true;
             vm.RedactionWorkflow.MarkArea(
                 PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 570, 500, 620)), Secret);

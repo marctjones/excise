@@ -94,12 +94,12 @@ public sealed class RepairNoticeTests : IDisposable
         vm.RedactionWorkflow.MarkArea(PdfPageRect.FromContentPoints(1, new PdfRectangle(72, 600, 300, 640)), "mark");
         vm.FileState.PendingRedactionsCount = vm.RedactionWorkflow.PendingCount;
         var output = Path.Combine(_tempDir, "redacted.pdf");
-        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
         var real = new RedactionWorkflowService(
             new RedactionService(NullLogger<RedactionService>.Instance, NullLoggerFactory.Instance),
             NullLogger<RedactionWorkflowService>.Instance);
         RedactedCopyResult? result = null;
-        vm.SetRedactedCopyRunnerForTests(request => result = real.CreateRedactedCopy(request));
+        vm.Redaction.SetRedactedCopyRunnerForTests(request => result = real.CreateRedactedCopy(request));
 
         await vm.ApplyAllRedactionsCommand!.Execute();
 

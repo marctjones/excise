@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using ReactiveUI;
 
@@ -11,10 +7,8 @@ namespace Excise.App.ViewModels;
 /// <summary>
 /// #1233: the window's dirty state and title. The prompt itself is <see cref="UnsavedChangesGuard"/> (#2381).
 /// </summary>
-internal partial class MainWindowViewModel : IUnsavedChangesHost, IUnsavedChangesPrompt
+internal partial class MainWindowViewModel
 {
-    internal UnsavedChangesGuard UnsavedChanges { get; private set; }
-
     /// <summary>
     /// Whether a destructive transition would lose work right now.
     /// </summary>
@@ -28,8 +22,7 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost, IUnsavedChange
     /// deliberately outlive a document close. A document a save or an import works on
     /// counts too (#2890), so that closing it waits.
     /// </remarks>
-    public bool HasUnsavedDocumentChanges =>
-        _documentService.IsDocumentLoaded && (FileState.HasUnsavedChanges || Document.IsBusy);
+    public bool HasUnsavedDocumentChanges => _files.HasUnsavedDocumentChanges;
 
     /// <summary>
     /// The text of the system title bar (#1664, #1552/#1553): the document's
@@ -41,7 +34,7 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost, IUnsavedChange
         IsDocumentLoaded ? DocumentName : null,
         HasUnsavedDocumentChanges);
 
-    private void RaiseWindowTitleWithDocumentState(object? sender, PropertyChangedEventArgs e)
+    private void RaiseWindowTitleWithDocumentState(PropertyChangedEventArgs e)
     {
         // Dirty-state changes raise SaveButtonText; a null name means "all".
         if (e.PropertyName is null
@@ -66,21 +59,10 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost, IUnsavedChange
     /// A form field, text box or note still being typed is written first (#2284, #2455), so it
     /// counts as unsaved work rather than vanishing with the window.
     /// </remarks>
-    public async Task<bool> ConfirmDiscardUnsavedChangesAsync(string actionDescription)
-    {
-        await PageTyping.FinishAsync();
-        return await UnsavedChanges.ConfirmDiscardUnsavedChangesAsync(actionDescription);
-    }
+    public Task<bool> ConfirmDiscardUnsavedChangesAsync(string actionDescription) =>
+        _files.ConfirmDiscardUnsavedChangesAsync(actionDescription);
 
     /// <inheritdoc cref="UnsavedChangesGuard.AskAsync"/>
-    public async Task<UnsavedChangesDecision> AskAboutUnsavedChangesAsync(string actionDescription)
-    {
-        await PageTyping.FinishAsync();
-        return await UnsavedChanges.AskAsync(actionDescription);
-    }
-
-    Task<bool> IUnsavedChangesHost.SaveFileAsync(SaveOverOriginalDecision? original, MarkedAreasDecision? marks) =>
-        DocumentSave.SaveFileAsync(original, marks);
-
-    int IUnsavedChangesHost.CountMarkedAreas() => OutgoingCopies.CountMarks();
+    public Task<UnsavedChangesDecision> AskAboutUnsavedChangesAsync(string actionDescription) =>
+        _files.AskAboutUnsavedChangesAsync(actionDescription);
 }

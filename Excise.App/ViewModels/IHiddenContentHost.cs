@@ -5,7 +5,7 @@ using Excise.Objects.Encryption;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>What <see cref="HiddenContentPaneViewModel"/> needs from the window's view-model.</summary>
+/// <summary>What <see cref="HiddenContentPaneViewModel"/> needs from the rest of the window.</summary>
 internal interface IHiddenContentHost
 {
     /// <summary>Go to a 0-based page as a jump, so Go Back returns (#2314).</summary>

@@ -5,7 +5,7 @@ using Excise.Signatures;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="CertificateSigningActions"/> needs from the window's view-model: the file, the state
+/// What <see cref="CertificateSigningActions"/> needs from the rest of the window: the file, the state
 /// of its edits, Save, the click-to-place frame, and opening the signed copy (#2666).
 /// </summary>
 internal interface ICertificateSigningHost

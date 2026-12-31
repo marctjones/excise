@@ -1,4 +1,3 @@
-using System;
 using System.ComponentModel;
 using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
@@ -11,8 +10,6 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel
 {
-    internal OpenDocument Document { get; }
-
     /// <inheritdoc cref="OpenDocument.Pdf"/>
     public PdfCoreDocument? PdfCoreDocument
     {

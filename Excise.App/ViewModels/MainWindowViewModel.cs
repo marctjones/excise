@@ -1,58 +1,58 @@
+using System.Reactive;
+using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using ReactiveUI;
 using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
+using System.ComponentModel;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, IPageImageCopyHost
+/// <summary>
+/// One document window. It builds the features (<see cref="FeatureContext"/> and the <c>…Feature</c> classes),
+/// and keeps what belongs to the window itself: its texts and tool switches, the open and save commands, and
+/// the order in which the features follow the document.
+/// </summary>
+internal partial class MainWindowViewModel : ViewModelBase, IDisposable
 {
     internal const int DefaultViewerRenderDpi = 120;
 
-    internal readonly ILogger<MainWindowViewModel> _logger;
-    internal readonly PdfDocumentService _documentService;
-    private RedactedCopyDialogFormatter _redactedCopyDialogFormatter;
-    private RedactionWorkflowService _redactionWorkflowService;
-    private PdfTextExtractionService _textExtractionService;
-    private AnnotationWorkflowService _annotationWorkflow;
-    internal FilenameSuggestionService _filenameSuggestionService;
-    internal ToastService _toastService;
-    internal IUserDialogService _dialogService;
-    internal DocumentAcquirer _documentAcquirer;
-    internal DocumentTextIndexSession _textIndexSession;
-    private ReleasedMemoryReclaimer _memoryReclaimer;
+    private readonly AnnotationWorkflowService _annotationWorkflow;
+    private readonly RecentFilesList _recentFilesList;
 
-    // Host and persistence adapters (#1500 step 1 and 2). Before these, every
-    // picker call built its own Avalonia FilePicker*Options and resolved its
-    // own storage provider, and the view model read
-    // Application.Current.ApplicationLifetime and wrote window.json/zoom.txt
-    // through statics. One owner each, injected, each with an in-memory fake.
-    internal IFilePicker _filePicker;
-    internal IWindowHost _windowHost;
-    internal IDialogPresenter _dialogs;
-    private readonly IUiThread _uiThread = AvaloniaUiThread.Instance;
-    internal ISettingsStore _settingsStore;
-    internal RecentFilesList _recentFilesList;
-    private readonly Services.Recovery.UnsavedWorkList? _unsavedWork;
+    // Each is built from the shared parts and the ones above it, so no feature can use one below it while it
+    // is being built. FeatureContext.Files is the way back, for commands.
+    private readonly FeatureContext _context;
+    private readonly PageViewFeature _view;
+    private readonly SignatureCheckFeature _signatureCheck;
+    private readonly TypewriterFeature _typing;
+    private readonly UnwrittenWork _unwritten;
+    private readonly TextFeature _text;
+    private readonly PagesFeature _pages;
+    private readonly FormsFeature _forms;
+    private readonly CommentsFeature _comments;
+    private readonly SigningFeature _signing;
+    private readonly RedactionFeature _redaction;
+    private readonly PanesFeature _panes;
+    private readonly DocumentToolsFeature _tools;
+    private readonly FilesFeature _files;
 
-    // State managers
-    public DocumentStateManager FileState => Document.FileState;
+    internal ILogger _logger => _context.Logger;
+    internal PdfDocumentService _documentService => _context.DocumentService;
+    internal IUserDialogService _dialogService => _context.Messages;
+    internal IDialogPresenter _dialogs => _context.Dialogs;
+    internal ISettingsStore _settingsStore => _context.Settings;
+    internal DocumentTextIndexSession _textIndexSession => _text.Index;
 
-    /// <summary>The open document's lifecycle; features clear their state on <see cref="DocumentLifecycle.Closing"/> (#2381).</summary>
-    internal DocumentLifecycle Lifecycle { get; } = new();
-
-    /// <summary>The write behind Save and Save As; features with pending edits take part (#2381).</summary>
-    internal DocumentSaver _saver;
-    public RedactionWorkflowManager RedactionWorkflow { get; } = new();
+    public DocumentStateManager FileState => _context.FileState;
 
     /// <summary>
     /// Toast notification service for displaying error/info messages.
     /// </summary>
-    public ToastService ToastService => _toastService;
+    public ToastService ToastService => _context.Toasts;
 
     /// <inheritdoc cref="DocumentLoadActions.LastTiming"/>
     public DocumentOpenTiming? LastDocumentOpenTiming => DocumentLoad.LastTiming;
@@ -61,14 +61,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Excise.Content.Text.ReadingOrderStrategy.ColumnAware;
     private Excise.Content.Text.WhitespaceMode _whitespaceMode =
         Excise.Content.Text.WhitespaceMode.Smart;
-    private RedactionPreferences _redactionPreferences = new();
-    private string _operationStatus = string.Empty;
-    private readonly DocumentViewportSession _viewportSession = new();
 
-    /// <summary>The page thumbnails: their pictures, cache and background work.</summary>
-    internal ThumbnailSidebarSession ThumbnailSession { get; private set; }
-
-    internal Services.DocumentTextIndex? TextIndex => _textIndexSession.Current;
+    internal Services.DocumentTextIndex? TextIndex => _text.Index.Current;
 
     internal MainWindowViewModel(
         ILogger<MainWindowViewModel> logger,
@@ -103,371 +97,220 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Services.Assistant.ILanguageModels? languageModels = null,
         Services.Assistant.ISecretStore? secretStore = null)
     {
-        _logger = logger;
-        _unsavedWork = unsavedWork;
-        _documentService = documentService;
-        Document = new OpenDocument(_documentService, _logger);
-        Document.PropertyChanged += OnDocumentPropertyChanged;
-        Document.EditsChanged += OnDocumentEditsChanged;
-        TextSelection.PropertyChanged += OnTextSelectionPropertyChanged;
-        ContextMenu.PropertyChanged += OnContextMenuPropertyChanged;
-        Outline = new DocumentOutline(_logger);
-        Outline.PropertyChanged += (_, _) => Sidebar?.RaiseSidebarChanged();
-        PageTool.Choosing += OnToolChoosing;
-        PageTool.Changed += OnToolChanged;
-        PageDisplay = new PageDisplayOptions(PageTool, RedactionWorkflow);
-        History = new HistoryActions(_logger, Document, toastService);
+        ArgumentNullException.ThrowIfNull(printWorkflow);
+        _annotationWorkflow = annotationWorkflow;
+        _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
+        _context = new FeatureContext(
+            logger, documentService, toastService, dialogService, dialogPresenter, filePicker, windowHost, settingsStore,
+            memoryReclaimer);
+        _view = new PageViewFeature(_context, textExtractionService);
+        _signatureCheck = new SignatureCheckFeature(
+            _context, _view, signatureWorkflowService, knownCertificates, installedCertificates, clipboard);
+        _typing = new TypewriterFeature(_context, _view);
+        _unwritten = new UnwrittenWork(_context, _typing.Typewriter, redactionWorkflowService, redactedCopyDialogFormatter);
+        _text = new TextFeature(
+            _context, _view, _typing, textExtractionService, searchSession, textIndexSession, clipboard);
+        _pages = new PagesFeature(
+            _context, _view, _unwritten, _signatureCheck.Notice, pageOrganizationWorkflow, imageExportWorkflow, imageClipboard);
+        _forms = new FormsFeature(_context, _view, _unwritten, _pages.Reload);
+        _comments = new CommentsFeature(
+            _context, _view, _unwritten, _text, _forms, _pages.Reload, annotationWorkflow, annotationClipboard, clipboard);
+        _signing = new SigningFeature(
+            _context, _unwritten, _pages, _forms, _comments, _signatureCheck, signatureStore, installedCertificates,
+            signatureWorkflowService, annotationWorkflow);
+        _redaction = new RedactionFeature(
+            _context, _view, _unwritten, _typing.Typewriter, _text, _pages, redactionWorkflowService,
+            redactedCopyDialogFormatter, filenameSuggestionService);
+        _panes = new PanesFeature(
+            _context, _view, _unwritten, _pages, _comments, bookmarkStore, languageModels, secretStore);
+        _tools = new DocumentToolsFeature(_context, _unwritten, _forms, _comments, _panes, printWorkflow);
+        _files = new FilesFeature(
+            _context, _view, _typing.Typewriter, _unwritten, _text, _signatureCheck, _pages, _forms, _comments, _signing,
+            _redaction, _panes, _recentFilesList, filenameSuggestionService, unsavedWork);
+
+        // These work on the whole window: the shortcuts reach every command, and the preferences every feature.
         WindowShortcuts = new WindowShortcutActions(this);
         PerformancePrefs = new PerformancePreferenceActions(this);
         Preferences = new PreferencesActions(this);
-        ConstructSearchAndReview(
-            redactedCopyDialogFormatter, redactionWorkflowService, textExtractionService,
-            searchSession, textIndexSession, filenameSuggestionService, toastService, dialogService);
-        RedactionReview = new RedactionReviewViewModel(
-            _logger, Search, RedactionWorkflow, _toastService, this, Lifecycle, _uiThread);
-        RedactionReview.PropertyChanged += OnRedactionReviewPropertyChanged;
-        ConstructEditingOwners(
-            annotationWorkflow, memoryReclaimer, filePicker);
-        ConstructHostOwners(
-            windowHost, clipboard, imageClipboard, settingsStore, recentFilesList, bookmarkStore,
-            signatureStore, installedCertificates, knownCertificates, dialogPresenter,
-            signatureWorkflowService, pageOrganizationWorkflow, imageExportWorkflow, printWorkflow);
-        ConstructAnnotationOwners(annotationClipboard, signatureStore, installedCertificates, signatureWorkflowService);
-        ConstructAssistant(languageModels, secretStore);
-        ConstructDocumentAndToolOwners();
-        WireDocumentReactions();
-        InitializeCommands();
-        _history.Changed += OnHistoryChanged;
-        InitializeRecovery(); // #2664
-        _logger.LogInformation("MainWindowViewModel initialized");
-        Navigation.LoadZoomPreference(); // Issue #32: Persist zoom level
-        _logger.LogDebug("MainWindowViewModel initialization complete");
-    }
-
-    [MemberNotNull(
-        nameof(_redactedCopyDialogFormatter), nameof(_redactionWorkflowService), nameof(_textExtractionService),
-        nameof(Search), nameof(HiddenText), nameof(TypewriterStyle), nameof(Scripting), nameof(_textIndexSession),
-        nameof(_filenameSuggestionService), nameof(_toastService), nameof(Typewriter), nameof(XfaNotice),
-        nameof(Permissions), nameof(_dialogService), nameof(_documentAcquirer),
-        nameof(UnsavedChanges))]
-    private void ConstructSearchAndReview(
-        RedactedCopyDialogFormatter redactedCopyDialogFormatter,
-        RedactionWorkflowService redactionWorkflowService,
-        PdfTextExtractionService textExtractionService,
-        DocumentSearchSession searchSession,
-        DocumentTextIndexSession textIndexSession,
-        FilenameSuggestionService filenameSuggestionService,
-        ToastService toastService,
-        IUserDialogService dialogService)
-    {
-        _redactedCopyDialogFormatter = redactedCopyDialogFormatter;
-        _redactionWorkflowService = redactionWorkflowService;
-        _textExtractionService = textExtractionService;
-        Search = new DocumentSearchViewModel(searchSession, _logger, this, _uiThread);
-        SelectionFind = new SelectionFindActions(TextSelection, Search);
-        Search.PropertyChanged += OnSearchPropertyChanged;
-        HiddenText = new HiddenTextRevealViewModel(_logger, this, _uiThread);
-        TypewriterStyle = new TypewriterStyleInspector(this);
+        WindowMode = new WindowModeActions(PageTool, AnnotationTools, Placing, Annotations, PageLayout);
         Scripting = new DocumentScriptingApi(
-            _logger, _documentService, _redactionWorkflowService, _textExtractionService,
-            FileState, RedactionWorkflow, this);
-        _textIndexSession = textIndexSession;
-        _filenameSuggestionService = filenameSuggestionService;
-        _toastService = toastService;
-        // #2381: the window's own document state first, then each feature's, in this order.
-        Lifecycle.Closing += (_, _) =>
-        {
-            RedactionWorkflow.Reset();
-            _history.Clear();
-            SignatureNotice!.Clear(); // #2558
-        };
-        Typewriter = new TypewriterActions(_logger, _toastService, _history, FileState, TypewriterStyle, this, Lifecycle);
-        XfaNotice = new XfaNoticeViewModel(_logger, _documentService, _toastService, Document, Lifecycle);
-        Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, Document);
-        RedactionWorkflow.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(RedactionWorkflowManager.HasGroups))
-                RaiseTaskPanel();
-        };
-        _dialogService = dialogService;
-        _documentAcquirer = new DocumentAcquirer(_documentService, _dialogService);
-        UnsavedChanges = new UnsavedChangesGuard(_logger, _dialogService, FileState, this);
-    }
-
-    [MemberNotNull(
-        nameof(_annotationWorkflow), nameof(ThumbnailSession), nameof(PageSelection), nameof(EditingState),
-        nameof(_memoryReclaimer), nameof(_filePicker), nameof(OutgoingCopies), nameof(Security),
-        nameof(AttachmentsPane), nameof(FormFields), nameof(AnnotationTools),
-        nameof(_saver), nameof(Placing))]
-    private void ConstructEditingOwners(
-        AnnotationWorkflowService annotationWorkflow,
-        ReleasedMemoryReclaimer memoryReclaimer,
-        IFilePicker filePicker)
-    {
-        _annotationWorkflow = annotationWorkflow;
-        ThumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
-        PageSelection = new PageSelection(ThumbnailSession.Items);
-        EditingState = new EditingStateIndicators(RedactionWorkflow, FileState, () => IsDocumentLoaded, _toastService);
-        _memoryReclaimer = memoryReclaimer ?? throw new ArgumentNullException(nameof(memoryReclaimer));
-        // #2384: background work on a document reports to the reclaimer.
-        ThumbnailSession.WorkTracker = _memoryReclaimer;
-        _textIndexSession.WorkTracker = _memoryReclaimer;
-        _filePicker = filePicker ?? throw new ArgumentNullException(nameof(filePicker));
-        OutgoingCopies = new OutgoingCopyActions(
-            _logger, _documentService, _redactionWorkflowService, RedactionWorkflow, _dialogService,
-            _redactedCopyDialogFormatter, this);
-        Security = new DocumentSecurityActions(
-            _logger, _documentService, _filePicker, _dialogService, _toastService, OutgoingCopies, this);
-        AttachmentsPane = new DocumentAttachmentsViewModel(
-            _logger, _documentService, _filePicker, _toastService, FileState, _history, this, Lifecycle);
-        AttachmentsPane.PropertyChanged += OnAttachmentsPanePropertyChanged;
-        FormFields = new FormFieldActions(
-            _logger, _documentService, _filePicker, _toastService, FileState, _history, OutgoingCopies, this, Lifecycle);
-        FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
-        FormFields.XfaRuns.Ask = question => _dialogService.AskForFormAsync(
-            FormFieldActions.FormQuestionTitle, Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(question.Text), question.Buttons);
-        History.BeforeReplay = FormFields.XfaRuns.SettledAsync;
-        Permissions.IsFormBusy = () => FormFields.XfaRuns.IsBusy;
-        AnnotationTools = new AnnotationToolModes(PageTool, this);
-        _saver = new DocumentSaver(_documentService, _logger);
-        Placing = new PlacementActions(_documentService, Lifecycle);
-        Placing.PropertyChanged += OnPlacingPropertyChanged;
-    }
-
-    [MemberNotNull(
-        nameof(_windowHost), nameof(_dialogs), nameof(_settingsStore),
-        nameof(Certificates), nameof(SignatureNotice), nameof(SignedFileContents), nameof(_recentFilesList),
-        nameof(Printing), nameof(PageImageExport), nameof(PageImageCopy), nameof(Links), nameof(Help),
-        nameof(CopyHistory), nameof(TextCopy), nameof(CommentsPane), nameof(HiddenContent), nameof(RedactionAudit),
-        nameof(AnnotationInventory), nameof(Navigation), nameof(PageLayout), nameof(BookmarksPane), nameof(PageOrganization),
-        nameof(PageCrop), nameof(FocusPageBoxCommand), nameof(AttachedInvoice))]
-    private void ConstructHostOwners(
-        IWindowHost windowHost,
-        ITextClipboard clipboard,
-        IImageClipboard imageClipboard,
-        ISettingsStore settingsStore,
-        RecentFilesList recentFilesList,
-        BookmarkStore bookmarkStore,
-        SignatureStore signatureStore,
-        IInstalledCertificates installedCertificates,
-        KnownCertificates knownCertificates,
-        IDialogPresenter dialogPresenter,
-        SignatureVerificationWorkflowService signatureWorkflowService,
-        PageOrganizationWorkflowService pageOrganizationWorkflow,
-        DocumentImageExportWorkflowService imageExportWorkflow,
-        Services.Printing.DocumentPrintWorkflowService printWorkflow)
-    {
-        _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
-        _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
-        ArgumentNullException.ThrowIfNull(signatureStore);
-        _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
-        Certificates = new CertificateActions(
-            _logger, knownCertificates ?? throw new ArgumentNullException(nameof(knownCertificates)),
-            installedCertificates ?? throw new ArgumentNullException(nameof(installedCertificates)),
-            _filePicker, _dialogs, clipboard ?? throw new ArgumentNullException(nameof(clipboard)), _settingsStore);
-        SignatureNotice = new SignatureNoticeViewModel(
-            _logger, _documentService, signatureWorkflowService, _dialogs, _toastService, Certificates.TrustAsync, this);
-        SignedFileContents = new SignedFileContentActions(
-            _logger, signatureWorkflowService, _filePicker, _dialogService, _toastService);
-        _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
+            logger, documentService, redactionWorkflowService, textExtractionService, FileState, RedactionWorkflow, this);
         RecentFiles = new RecentFilesViewModel(_recentFilesList, Document, () => LoadRecentFileCommand);
-        Printing = new PrintActions(
-            _logger, _documentService, printWorkflow ?? throw new ArgumentNullException(nameof(printWorkflow)),
-            _dialogService, _toastService, _windowHost,
-            _filePicker, Permissions, RedactionWorkflow, OutgoingCopies, this);
-        PageImageExport = new PageImageExportActions(
-            _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, OutgoingCopies,
-            _dialogService, _toastService, this);
-        PageImageCopy = new PageImageCopyActions(
-            _logger, _documentService, imageClipboard ?? throw new ArgumentNullException(nameof(imageClipboard)),
-            Permissions, OutgoingCopies, _toastService, this);
-        Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
-        PageCommands = new PageCommandsViewModel(Document, PageSelection, Navigation, () => CommandTargetPageIndex);
-        RedactionArea = new DrawnRedactionArea(Document, Navigation);
-        Links = new LinkActions(_logger, _dialogService);
+        InitializeCommands();
+        FollowDocument();
+        FollowTools();
+        FollowPanels();
+        RecoveryActions.Initialize(); // #2664
+        Navigation.LoadZoomPreference(); // Issue #32: Persist zoom level
+        _logger.LogInformation("MainWindowViewModel initialized");
+    }
+
+    /// <summary>What the window shows of the document, and what it has the features do when it changes.</summary>
+    private void FollowDocument()
+    {
+        Document.PropertyChanged += OnDocumentPropertyChanged;
+        Document.EditsChanged += OnDocumentEditsChanged;
+        Document.Edited += (_, change) => FollowDocumentChange(change);
+        Lifecycle.Opened += (_, _) => LookAtOpenedDocument();
+        PropertyChanged += OnOwnPropertyChanged;
+        RedactionWorkflow.PropertyChanged += OnRedactionWorkflowChanged;
+        _view.CurrentPageChanging += (_, _) => this.RaisePropertyChanging(nameof(CurrentPageIndex));
+        _view.CurrentPageChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(CurrentPageIndex));
+            RefreshCurrentPageBindings();
+            BookmarksPane.RaiseCurrentPageChanged();
+            // #1565: turning a page is the reader working; the thumbnail
+            // pre-warm must not render 126 pages underneath them.
+            ThumbnailSession.NotifyActivity();
+        };
+        _view.CurrentPageRefreshed += (_, _) => RefreshCurrentPageBindings();
+        _view.ZoomChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(ZoomLevel));
+            // #1565: a zoom change re-renders the page; the pre-warm waits again.
+            ThumbnailSession.NotifyActivity();
+        };
+        DocumentLoad.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(LastDocumentOpenTiming));
+        _files.Closed += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(IsRedactionMode));
+            this.RaisePropertyChanged(nameof(IsTypewriterMode));
+        };
+        _context.Status.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(OperationStatus));
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
-        Help = new HelpActions(_logger, _dialogs);
-        CopyHistory = new CopyHistoryViewModel(Lifecycle, entry => TextCopy!.CopyAgainAsync(entry));
-        TextCopy = new TextCopyActions(
-            _logger, _documentService, _textExtractionService,
-            clipboard, _toastService, Permissions, CopyHistory, TextSelection, Document, Navigation);
-        CommentsPane = new CommentsPaneViewModel(
-            _logger, _documentService, _annotationWorkflow, clipboard, _toastService, this, Lifecycle);
-        CommentsPane.PropertyChanged += OnCommentsPanePropertyChanged;
-        HiddenContent = new HiddenContentPaneViewModel(
-            _logger, _documentService, OutgoingCopies, _filePicker, _dialogService, _toastService, this, Lifecycle, _uiThread);
-        HiddenContent.PropertyChanged += OnHiddenContentPropertyChanged;
-        RedactionAudit = new RedactionAuditPaneViewModel(
-            _logger, _documentService, OutgoingCopies, _toastService, this, Lifecycle, _uiThread);
-        RedactionAudit.PropertyChanged += OnRedactionAuditPropertyChanged;
-        AttachedInvoice = new AttachedInvoiceActions(_logger, _documentService, _dialogs, DocumentWork, Lifecycle);
-        AnnotationInventory = new AnnotationInventory(_documentService, CommentsPane);
         AnnotationInventory.PropertyChanged += (_, e) => this.RaisePropertyChanged(e.PropertyName switch
         {
             nameof(AnnotationInventory.RedactMarkCount) => nameof(RedactAnnotationCount),
             nameof(AnnotationInventory.HasSignaturePictures) => nameof(CanSaveFlattenedCopy),
             _ => nameof(RedactAnnotationNotice),
         });
-        PageLayout = new PageLayoutActions(_viewportSession, Navigation);
-        PageLayout.PropertyChanged += OnPageLayoutPropertyChanged;
-        BookmarksPane = new BookmarksPaneViewModel(bookmarkStore, _toastService, Document, Navigation, Lifecycle);
-        BookmarksPane.PropertyChanged += OnBookmarksPanePropertyChanged;
-        PageOrganization = new PageOrganizationViewModel(
-            _logger, _documentService, pageOrganizationWorkflow, _dialogService, _toastService, _history, OutgoingCopies, this);
-        PageCrop = new PageCropActions(_logger, _documentService, _toastService, _history, this);
-        FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
+        FormFields.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FormFieldActions.HasXfaRowSections))
+                RaiseFormAvailability();
+        };
     }
 
-    /// <summary>The tools that write comments, signatures and pictures, on top of what every such edit shares.</summary>
-    [MemberNotNull(
-        nameof(StickyNotes), nameof(Annotations), nameof(AnnotationSelection), nameof(Signatures),
-        nameof(QuickMarks), nameof(CertificateSigning), nameof(PictureDrop))]
-    private void ConstructAnnotationOwners(
-        IAnnotationClipboard annotationClipboard,
-        SignatureStore signatureStore,
-        IInstalledCertificates installedCertificates,
-        SignatureVerificationWorkflowService signatureWorkflowService)
+    /// <summary>What the tool in hand, the selection and the page's menu change in the window.</summary>
+    private void FollowTools()
     {
-        Thumbnails = new DocumentThumbnails(ThumbnailSession, PageSelection, Navigation);
-        DocumentReload = new DocumentReloadActions(
-            Document, _documentService, Navigation, RedactionWorkflow, SignatureNotice, this);
-        AnnotationEdits = new AnnotationEdits(
-            Document, _documentService, _history, TextSelection, DocumentReload,
-            Permissions, Navigation, AnnotationTools);
-        StickyNotes = new StickyNoteActions(
-            _logger, _documentService, _annotationWorkflow, _toastService, _history, AnnotationEdits);
-        // #2381: an open note's text first, then the typed text, as before (#1788, #1989).
-        _saver.Register(StickyNotes);
-        Annotations = new AnnotationActions(
-            _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, AnnotationEdits);
-        // #2455: a text box still being typed is written before the typed text is flattened.
-        _saver.Register(Annotations);
-        _saver.Register(Placing);
-        _saver.Register(Typewriter);
-        AnnotationSelection = new AnnotationSelectionActions(
-            _logger, _documentService, Annotations,
-            annotationClipboard ?? throw new ArgumentNullException(nameof(annotationClipboard)),
-            _toastService, _history, AnnotationEdits, this);
+        PageTool.Choosing += OnToolChoosing;
+        PageTool.Changed += OnToolChanged;
+        Placing.PropertyChanged += OnPlacingPropertyChanged;
+        ContextMenu.PropertyChanged += OnContextMenuPropertyChanged;
+        _comments.ArmedToolChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(CurrentModeText));
+            this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
+            RaiseToolSelection(); // #1988: arming Highlight moves the selection off Select Text
+        };
         AnnotationSelection.PropertyChanged += (_, _) => RaiseAnnotationSelection();
-        Signatures = new SignatureActions(
-            _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, AnnotationEdits, this, ContextMenu);
-        QuickMarks = new QuickMarkActions(_logger, _documentService, _toastService, AnnotationEdits, this);
-        CertificateSigning = new CertificateSigningActions(
-            _logger, _documentService, signatureWorkflowService, signatureStore,
-            installedCertificates,
-            _filePicker, _dialogs, _dialogService, _toastService, _settingsStore, FileState, SignatureNotice,
-            Signatures.MakePictureAsync, Certificates, this);
-        PictureDrop = new PictureDropActions(_logger, _documentService, _annotationWorkflow, Signatures, _toastService, _history, AnnotationEdits, this, this);
+        ClipboardEdit.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ClipboardEditActions.CanCutFocusedText))
+                RaiseAnnotationSelection();
+            else if (e.PropertyName == nameof(ClipboardEditActions.CanPasteFocusedText))
+                this.RaisePropertyChanged(nameof(CanPaste));
+        };
+        TextSelection.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PageTextSelection.IsCopyable))
+                this.RaisePropertyChanged(nameof(CanCopyText));
+        };
+        // The status bar's mode word names the layout.
+        PageLayout.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(PageLayoutActions.IsContinuousView) or nameof(PageLayoutActions.IsTwoPageView))
+                this.RaisePropertyChanged(nameof(CurrentModeText));
+        };
     }
 
-    /// <summary>The helpers that work on the open document, the active tool and other owners, not on this view-model.</summary>
-    private void ConstructDocumentAndToolOwners()
+    /// <summary>The panels at the sides, and the area a pane has the viewer mark.</summary>
+    private void FollowPanels()
     {
-        RepairNotice = new RepairNoticeViewModel(_logger, Document, _documentService,
-            new SafetyCopyActions(_logger, _documentService, OutgoingCopies, _filePicker, ShowAppDialogAsync, _toastService, this), ShowAppDialogAsync);
-        FormScriptsNotice = new FormScriptsNoticeViewModel(_logger, Document, FormFields);
-        FilePicker = new DocumentFilePicker(_filePicker);
-        WriteBack = new WriteBackActions(_logger, Document, EditingState, _dialogService, _toastService);
-        ReadingPlace = new ReadingPlaceActions(_logger, Document, Navigation, _settingsStore, WriteBack);
-        PageTyping = new PageTyping(Document, AnnotationTools, Annotations, Placing, StickyNotes, FormFields.XfaRuns);
-        AnnotationGestures = new AnnotationGestureActions(
-            TextSelection, PageTool, AnnotationTools, Annotations, StickyNotes, Placing, TextCopy, Permissions,
-            _toastService);
-        ContextAnnotation = new ContextAnnotationActions(ContextMenu, Annotations, StickyNotes);
-        ClipboardEdit = new ClipboardEditActions(
-            _logger, Document, TextSelection, AnnotationSelection, TextCopy, ContextMenu, PageTool, AnnotationTools);
-        ClipboardEdit.PropertyChanged += OnClipboardEditPropertyChanged;
-        FormsData = new FormsDataActions(
-            _logger, _documentService, _filePicker, OutgoingCopies, _history, FileState, AnnotationEdits,
-            _dialogService, _toastService, this, Document);
-        var undoPastSave = new UndoPastSaveActions(
-            Document, _documentService, _history, Typewriter, RedactionWorkflow, BookmarksPane, Navigation, DocumentReload);
-        var writer = new DocumentWriteActions(
-            _logger, Document, _documentService, _saver, WriteBack, EditingState, undoPastSave, DocumentReload,
-            BookmarksPane, XfaNotice, _recentFilesList, _dialogService, _toastService, () => History.EditRevision, this);
-        DocumentSave = new DocumentSaveActions(
-            _logger, Document, writer, WriteBack, OutgoingCopies, CertificateSigning, FilePicker,
-            _filenameSuggestionService, _dialogService, _toastService, PageTyping, this);
-        Session = new SessionActions(_documentService);
-        DocumentClose = new DocumentCloseActions(
-            _logger, Document, _documentService, PageTool, Outline, ReadingPlace, Thumbnails, _textIndexSession,
-            Search, HiddenText, AttachmentsPane, AnnotationInventory, Navigation, Lifecycle, Session, _windowHost,
-            this, this);
-        ViewTurn = new ViewRotationActions(Document, PageTool, Placing, Navigation);
-        DocumentLoad = new DocumentLoadActions(
-            _logger, Document, _documentService, _documentAcquirer, PageTool, Outline, Thumbnails, _textIndexSession,
-            AnnotationInventory, AttachmentsPane, Navigation, ViewTurn, ReadingPlace, EditingState, WriteBack, _recentFilesList,
-            Lifecycle, this);
-        DocumentLoad.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(LastDocumentOpenTiming));
-        _ = new PagesUnderwayNotice(Document, Thumbnails, _toastService, Lifecycle, () => OperationStatus, status => OperationStatus = status);
-        DocumentOpen = new DocumentOpenActions(
-            _logger, DocumentLoad, FilePicker, Session, WriteBack, _recentFilesList, _toastService, this);
-        FileDrop = new FileDropActions(
-            _logger, Session, this, DocumentLoad, PageOrganization, status => OperationStatus = status);
-        OutlineJump = new OutlineJumpActions(_logger, Document, Navigation, _textExtractionService);
-        FullScreen = new FullScreenMode(Document, _toastService);
-        FullScreen.PropertyChanged += OnFullScreenPropertyChanged;
-        Sidebar = new SidebarActions(
-            Document, FullScreen, Outline, BookmarksPane, CommentsPane, AttachmentsPane, Assistant);
-        Sidebar.PropertyChanged += OnSidebarPropertyChanged;
-        HiddenReview = new HiddenContentActions(Document, Sidebar, HiddenContent, RedactionAudit);
-        DocumentProperties = new DocumentPropertyActions(
-            _logger, Document, _documentService, Permissions, Security, _history, ShowAppDialogAsync);
-        ShareOut = new DocumentShareActions(
-            _logger, Document, _documentService, OutgoingCopies, _dialogService, _toastService);
-        ReduceSize = new ReduceFileSizeActions(
-            _logger, Document, _documentService, _filePicker, _dialogs, _dialogService, status => OperationStatus = status);
-        WindowMode = new WindowModeActions(
-            PageTool, AnnotationTools, Placing, Annotations, PageLayout);
-        AreaTools = new AreaToolActions(Document, PageTool, PageImageCopy, PageCrop, _toastService);
-        Bates = new BatesActions(_logger, Document, _documentService, DocumentReload, _dialogs, _history, _toastService);
+        Search.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DocumentSearchViewModel.IsSearchVisible))
+                RaiseTaskPanel();
+        };
+        RedactionReview.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(RedactionReviewViewModel.IsOpen))
+                RaiseTaskPanel();
+        };
+        _panes.AssistantPreferencesRequested += (_, _) => Preferences.ShowPreferences(PreferencesViewModel.AssistantSection);
+        FollowMark(CommentsPane, nameof(CommentsPaneViewModel.SelectedArea),
+            nameof(SidebarActions.IsCommentsSidebarVisible), nameof(MarkedCommentArea));
+        FollowMark(RedactionAudit, nameof(RedactionAuditPaneViewModel.SelectedArea),
+            nameof(SidebarActions.IsRedactionAuditSidebarVisible), nameof(MarkedRedactionAuditArea));
+        FollowMark(HiddenContent, nameof(HiddenContentPaneViewModel.SelectedArea),
+            nameof(SidebarActions.IsHiddenContentSidebarVisible), nameof(MarkedHiddenContentArea));
     }
 
-    private void WireDocumentReactions()
+    /// <summary>The viewer marks what is chosen in a pane, while that pane is shown.</summary>
+    private void FollowMark(ViewModelBase pane, string selected, string shown, string marked)
     {
-        Lifecycle.Closing += (_, _) =>
+        pane.PropertyChanged += (_, e) =>
         {
-            Sidebar.WithdrawChecks();
-            RepairNotice.Clear(); // #2276
-            FormScriptsNotice.Clear(); // #2369
-            CertificateSigning.ResetSignedDocumentWarning();
+            if (e.PropertyName == selected)
+                this.RaisePropertyChanged(marked);
         };
-        Lifecycle.Opened += (_, _) => LookAtOpenedDocument();
-        // #1414: attachments are invisible in the page view, so a document can
-        // carry a full XML copy of itself (ZUGFeRD/Factur-X) with nothing on
-        // screen to say so. DocumentLoadActions lists them on open, and the pane warns.
-        AttachmentsPane.ListedOnOpen += (_, _) =>
+        Sidebar.PropertyChanged += (_, e) =>
         {
-            Sidebar.ShowAttachmentsIfRequested();
-            _ = AttachedInvoice.SearchAsync(); // not awaited: the menu item turns on when it is found
+            if (e.PropertyName == shown)
+                this.RaisePropertyChanged(marked);
         };
-        Lifecycle.OpenFailed += (_, _) =>
+    }
+
+    /// <summary>What follows the window's own state, in this order.</summary>
+    private void OnOwnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // The page box shows labels of the open document and its page count (#2315).
+        if (e.PropertyName is nameof(TotalPages) or nameof(PdfCoreDocument) or nameof(IsDocumentLoaded))
+            Navigation.RefreshPageBox();
+        if (e.PropertyName is nameof(TotalPages) or nameof(PdfCoreDocument))
+            _view.ForgetHistoryOfOtherPages();
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(PdfCoreDocument))
+            Permissions.RaiseContentPermissionsChanged(); // #1816: the context menu's Copy/annotate items follow /P too
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(IsTextSelectionMode))
+            this.RaisePropertyChanged(nameof(CanCopyText)); // #2320
+        RaisePageCommandStateWithItsInputs(e); // #2411
+        if (e.PropertyName is nameof(IsDocumentLoaded)) // #2452
         {
-            // #1563: a failed open used to leave the previous list on screen. The
-            // document service is closed by now, so this empties it.
-            AttachmentsPane.RefreshAttachments();
-            AttachmentsPane.ClearAttachmentsNotice();
-            ClearXfaNotice();
-            RepairNotice.Clear();
-            FormScriptsNotice.Clear();
-        };
-        Document.Edited += (_, change) => FollowDocumentChange(change);
-        // An edit makes the lists out of date.
-        FileState.PropertyChanged += (_, _) => TellTheChecks();
-        _history.Changed += (_, _) => TellTheChecks();
-        PropertyChanged += RefreshPageBoxWithDocumentState; // #2315
-        _documentService.DocumentReleased += OnDocumentReleased;
-        RedactionWorkflow.PageIdentityProvider = pageNumber =>
-            _documentService.GetCurrentDocument() is { } open && pageNumber >= 1 && pageNumber <= open.PageCount
-                ? open.Pages[pageNumber - 1].Dictionary
-                : null;
-        PropertyChanged += RaiseContentPermissionsWithDocumentState;
-        PropertyChanged += RaiseCanCopyTextWithItsInputs; // #2320
-        PropertyChanged += RaisePageCommandStateWithItsInputs; // #2411
-        PropertyChanged += RaiseSidebarWithDocumentState; // #2452
-        PropertyChanged += RaiseWindowTitleWithDocumentState;
-        PropertyChanged += RaiseEditingStateWithDocumentState; // #1989
-        RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
+            Sidebar.RaiseSidebarChanged();
+            this.RaisePropertyChanged(nameof(IsSelectTextToolSelected));
+            this.RaisePropertyChanged(nameof(HasSignatures));
+        }
+        RaiseWindowTitleWithDocumentState(e);
+        // #1989: every dirty-state change raises SaveButtonText or StatusBarText, and the status bar's
+        // editing-state indicators follow it.
+        if (e.PropertyName is null or nameof(SaveButtonText) or nameof(StatusBarText) or nameof(IsDocumentLoaded))
+            EditingState.Raise();
+    }
+
+    private void OnRedactionWorkflowChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(RedactionWorkflowManager.HasGroups):
+                RaiseTaskPanel();
+                break;
+            case nameof(RedactionWorkflowManager.Preferences):
+                this.RaisePropertyChanged(nameof(RedactionPreferences));
+                break;
+            case nameof(RedactionWorkflowManager.PendingCount) or nameof(RedactionWorkflowManager.AppliedCount):
+                // One count for the marks: the list Apply works from. A mark added or removed by
+                // any path (the pending list's own Remove, a test, the scripting API) moves the
+                // dirty counter, the title and the close guard with it.
+                if (FileState.PendingRedactionsCount != RedactionWorkflow.PendingCount)
+                {
+                    FileState.PendingRedactionsCount = RedactionWorkflow.PendingCount;
+                    this.RaisePropertyChanged(nameof(SaveButtonText));
+                }
+                EditingState.Raise(); // #1989
+                break;
+        }
     }
 
     /// <summary>
@@ -477,7 +320,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         if (Document.Pdf is not { } pdf)
             return;
-        _textIndexSession.Follow(pdf, change);
+        _text.Index.Follow(pdf, change);
         Thumbnails.Follow(Document.WorkingPath, pdf, change);
         AnnotationInventory.Follow(change);
         Search.DocumentChanged();
@@ -490,7 +333,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Sidebar.ApplyDocumentPageMode(); // #2452
 
         // #1547: a dynamic XFA form shows only a placeholder page here; say why.
-        RefreshXfaNotice();
+        _forms.RefreshXfaNotice();
 
         // #2276: the parser repaired a damaged file, or the file has signs of an attack.
         RepairNotice.ShowOnOpen();
@@ -504,13 +347,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     // Properties
     public ObservableCollection<PageThumbnail> PageThumbnails => ThumbnailSession.Items;
-
-    /// <summary>The thumbnails marked for a page command, and the one showing the current page.</summary>
-    internal PageSelection PageSelection { get; private set; }
-
-    /// <summary>What the page commands act on, and which of them can run; XAML binds to it directly.</summary>
-    public PageCommandsViewModel PageCommands { get; private set; } = null!;
-    public DocumentOutline Outline { get; }
 
     private Models.OutlineNode? _selectedOutlineNode;
 
@@ -572,8 +408,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </summary>
     public RedactionPreferences RedactionPreferences
     {
-        get => _redactionPreferences;
-        set => this.RaiseAndSetIfChanged(ref _redactionPreferences, value);
+        get => RedactionWorkflow.Preferences;
+        set => RedactionWorkflow.Preferences = value;
     }
 
     public int CurrentPage => Navigation.CurrentPage; // 1-based for PdfViewerControl
@@ -582,26 +418,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         get => Navigation.CurrentPageIndex;
         set => Navigation.CurrentPageIndex = value;
-    }
-
-    void IPageNavigationHost.OnCurrentPageIndexChanging() =>
-        this.RaisePropertyChanging(nameof(CurrentPageIndex));
-
-    void IPageNavigationHost.OnCurrentPageIndexChanged()
-    {
-        this.RaisePropertyChanged(nameof(CurrentPageIndex));
-        RefreshCurrentPageBindings();
-        BookmarksPane.RaiseCurrentPageChanged();
-        // #1565: turning a page is the reader working; the thumbnail
-        // pre-warm must not render 126 pages underneath them.
-        ThumbnailSession.NotifyActivity();
-    }
-
-    void IPageNavigationHost.OnZoomLevelChanged()
-    {
-        this.RaisePropertyChanged(nameof(ZoomLevel));
-        // #1565: a zoom change re-renders the page; the pre-warm waits again.
-        ThumbnailSession.NotifyActivity();
     }
 
     /// <summary>
@@ -623,9 +439,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         HiddenText.RefreshHiddenTextHighlights();
         TextSelection.Clear();
     }
-
-    /// <summary>The open document's unapplied <c>/Redact</c> marks (#1021) and its comments (#2372).</summary>
-    internal AnnotationInventory AnnotationInventory { get; private set; }
 
     /// <inheritdoc cref="AnnotationInventory.RedactMarkCount"/>
     public int RedactAnnotationCount => AnnotationInventory.RedactMarkCount;
@@ -718,7 +531,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     public bool CanCopyText =>
         IsDocumentLoaded && (IsTextSelectionMode || TextSelection.IsCopyable || ClipboardEdit.ActsOnSelectedAnnotation);
 
-    private void RaisePageCommandStateWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void RaisePageCommandStateWithItsInputs(PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(PdfCoreDocument))
             RaiseFormAvailability();
@@ -742,36 +555,17 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             PageCommands.RaiseAvailability();
     }
 
-    private void RaiseCanCopyTextWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(IsTextSelectionMode))
-            this.RaisePropertyChanged(nameof(CanCopyText));
-    }
-
     /// <inheritdoc cref="TextCopyActions.SetSelectedTextAndCopyAsync"/>
     public Task SetSelectedTextAndCopyAsync(string text) => TextCopy.SetSelectedTextAndCopyAsync(text);
 
-    /// <summary>Copy, and the selection-drag copy, to the OS clipboard.</summary>
-    internal TextCopyActions TextCopy { get; private set; }
-
-    /// <summary>The Copy History pane (#2540); XAML binds to it directly.</summary>
-    public CopyHistoryViewModel CopyHistory { get; private set; }
-
     public string OperationStatus
     {
-        get => _operationStatus;
-        set => this.RaiseAndSetIfChanged(ref _operationStatus, value);
+        get => _context.Status.OperationStatus;
+        set => _context.Status.OperationStatus = value;
     }
 
-    // Viewport dimensions (set by the view for accurate zoom calculations); see PageNavigationViewModel.
-    /// <summary>What the pages show besides their content; XAML binds to it directly.</summary>
-    public PageDisplayOptions PageDisplay { get; }
-
     /// <summary>The recent files, in the menu and on the start screen; XAML binds to it directly.</summary>
-    public RecentFilesViewModel RecentFiles { get; private set; } = null!;
-
-    /// <summary>The area being drawn for redaction, until it is marked.</summary>
-    internal DrawnRedactionArea RedactionArea { get; private set; } = null!;
+    public RecentFilesViewModel RecentFiles { get; }
 
     /// <summary>
     /// Test seam for #917's invariant: the viewer document and the save
@@ -782,51 +576,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal PdfCoreDocument? SaveDocumentForTests => _documentService.GetCurrentDocument();
 
     /// <summary>
-    /// #1481: the one seam every close and replace goes through, because every
-    /// one of them ends in the document service releasing its instance. The
-    /// reclaimer POSTS the collection, so it runs after the rest of the close
-    /// or open has dropped this view model's references too. A save's reload
-    /// is not a close or replace and asks for nothing.
-    /// </summary>
-    private void OnDocumentReleased(DocumentReleaseReason reason, Excise.Core.Document.PdfDocument released)
-    {
-        // #2384: the collection waits for renders, thumbnails and the index build still
-        // running on the released instance; until they end they keep it reachable.
-        switch (reason)
-        {
-            case DocumentReleaseReason.Closed:
-                _memoryReclaimer.RequestAfterWork(HeapReclaimTrigger.DocumentClosed, released);
-                break;
-            case DocumentReleaseReason.Replaced:
-                _memoryReclaimer.RequestAfterWork(HeapReclaimTrigger.DocumentReplaced, released);
-                break;
-        }
-    }
-
-    /// <summary>
     /// Tracks the work running on each document (#2384): the viewer and the sidebar report
     /// here, and a released document's reclaim waits for it.
     /// </summary>
-    internal Excise.Avalonia.Controls.IDocumentWorkTracker DocumentWork => _memoryReclaimer;
-
-    internal async Task ShowErrorDialogAsync(string title, string message)
-    {
-        // #2159: one dialog path. This used to rebuild a second, plainer message
-        // window from Application.Current.ApplicationLifetime; the injected
-        // dialog service already shows the same message (and logs when there is
-        // no window to own it), so a stand-alone view model no longer reaches
-        // through the application singleton.
-        try
-        {
-            await _dialogService.ShowMessageAsync(title, message);
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception dialogEx)
-        {
-            _logger.LogError(dialogEx, "Failed to show error dialog");
-        }
-#pragma warning restore CA1031
-    }
+    internal Excise.Avalonia.Controls.IDocumentWorkTracker DocumentWork => _context.Reclaimer;
 
     // #638's "Encryption Will Be Removed" confirmation gate used to live
     // here. It is gone on purpose: since #643, every save path preserves the
@@ -835,152 +588,19 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     // confirm. Dropping protection is only possible through the Security
     // dialog's explicit Remove Protection action (#641).
 
-    internal DocumentSaveActions DocumentSave { get; private set; } = null!;
-
-    internal DocumentCloseActions DocumentClose { get; private set; } = null!;
-
-    /// <summary>The pickers behind the document commands, with the overrides tests set.</summary>
-    internal DocumentFilePicker FilePicker { get; private set; } = null!;
-
-    internal DocumentThumbnails Thumbnails { get; private set; } = null!;
-
-    internal ReadingPlaceActions ReadingPlace { get; private set; } = null!;
-
     public Task SaveFileAsAsync(string filePath) => DocumentSave.SaveFileAsAsync(filePath);
 
     public Task OpenSavedFileAsync(string path) => DocumentOpen.OpenSavedFileAsync(path);
 
-    /// <summary>Point every pending redaction mark at where its page is now.</summary>
-    private void SyncPendingRedactionPages()
-    {
-        if (_documentService.GetCurrentDocument() is { } document)
-            RedactionWorkflow.SyncPages(document);
-    }
-
-    private void FreezePendingMarksOnPage(int pageIndex)
-    {
-        if (_documentService.GetCurrentDocument() is { } document)
-            RedactionWorkflow.FreezeToPageCoordinates(document, pageIndex + 1);
-    }
-
-    private void MarkPageOrganizationChanged(bool removedPage = false, int removedPageCount = 1, int direction = 1)
-    {
-        // Every page-structure change passes through here, undo and redo included: the pending
-        // redaction marks follow their pages instead of keeping the old page numbers.
-        SyncPendingRedactionPages();
-        RedactionReview.Close(); // its matches have the old page numbers
-
-        // An undo takes its change back off the count (#2437): undoing every edit leaves the
-        // document with nothing unsaved, as it was when opened.
-        var step = Math.Sign(direction == 0 ? 1 : direction);
-        if (removedPage)
-            FileState.RemovedPagesCount = Math.Max(0, FileState.RemovedPagesCount + (step * Math.Max(1, removedPageCount)));
-        else
-            FileState.PageEditsCount = Math.Max(0, FileState.PageEditsCount + step);
-        if (_documentService.GetCurrentDocument() is { } document)
-            BookmarksPane.SyncPages(document); // #2379: after the counts, which say whether pages differ from the file
-
-        this.RaisePropertyChanged(nameof(SaveButtonText));
-        this.RaisePropertyChanged(nameof(StatusBarText));
-    }
-
-    /// <summary>
-    /// Re-point the viewer at the current document and invalidate everything
-    /// derived from it (caches, thumbnails, the text index).
-    ///
-    /// This USED to serialise the whole document with `SaveToBytes()` and
-    /// reparse it, on every mutation including undo — that round trip is
-    /// #922's 1401ms, and it existed only because the viewer held a SECOND
-    /// document that went stale whenever the save document changed (#917).
-    ///
-    /// With one document there is nothing to re-sync: the object the viewer
-    /// renders from is the object the mutation was applied to. What still has
-    /// to happen is the invalidation below — rendered pages, thumbnails and
-    /// the search index are all derived state and are still stale.
-    /// </summary>
-    internal void RequestViewerRenderRefresh()
-    {
-        Document.RequestRender();
-    }
-
-    public ClipboardEditActions ClipboardEdit { get; private set; } = null!;
-
-    internal OutlineJumpActions OutlineJump { get; private set; } = null!;
-    internal PerformancePreferenceActions PerformancePrefs { get; private set; } = null!;
-
-    /// <summary>The banner for scripts excise does not run (#2369); XAML binds to it directly.</summary>
-    public FormScriptsNoticeViewModel FormScriptsNotice { get; private set; } = null!;
-
-    /// <summary>The banner for a document repaired to open (#2276); XAML binds to it directly.</summary>
-    public RepairNoticeViewModel RepairNotice { get; private set; } = null!;
-
-    internal DocumentReloadActions DocumentReload { get; private set; } = null!;
-
-    internal Task GoToPageAsync(int pageIndex)
-    {
-        Navigation.GoToPage(pageIndex);
-        return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Raised by a structural page mutation, BEFORE the document is reloaded, so
-    /// the continuous view can snapshot the reader's position (page + intra-page
-    /// fraction) and restore it after the rebuild rather than jumping to the top of
-    /// the page (#846). Opening/closing a document does NOT raise it — those
-    /// intentionally reset the reading position. Raised by rotate, remove, and
-    /// move; page identity across remove/move is handled by anchoring to
-    /// CurrentPage (which the VM already remaps for the reader's content).
-    /// </summary>
-    public event EventHandler? PreserveReadingPositionRequested;
-
-    /// <summary>
-    /// Raised when the document's page structure changed but the document
-    /// INSTANCE did not (#917). The viewer rebuilds its continuous layout from
-    /// the Document property changing, and an Avalonia styled property does not
-    /// raise that for an unchanged reference — so with one document this event
-    /// is the only thing that tells it to re-lay-out.
-    /// </summary>
-    public event EventHandler? DocumentStructureChanged;
-
-    private void OnClipboardEditPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(ClipboardEditActions.CanCutFocusedText))
-            RaiseAnnotationSelection();
-        else if (e.PropertyName == nameof(ClipboardEditActions.CanPasteFocusedText))
-            this.RaisePropertyChanged(nameof(CanPaste));
-    }
-
-    /// <summary>
-    /// A save wrote the document on screen unchanged and reopened it: the viewer
-    /// keeps its pages up until the reopened document renders them (#1876).
-    /// </summary>
-    internal event EventHandler<PdfCoreDocument>? KeepPagesOnScreenRequested;
-
-    private void RequestPreserveReadingPosition() =>
-        PreserveReadingPositionRequested?.Invoke(this, EventArgs.Empty);
+    internal PerformancePreferenceActions PerformancePrefs { get; }
 
     private void UpdateThumbnailSelection() => PageSelection.ShowCurrentPage(CurrentPageIndex);
-
-    /// <summary>File ▸ Export of the current page or every page as images.</summary>
-    public PageImageExportActions PageImageExport { get; private set; }
-
-    int IPageImageExportHost.CommandTargetPageIndex => CommandTargetPageIndex;
-
-    /// <summary>Copy Page as Image and Copy Area as Image (#2327).</summary>
-    public PageImageCopyActions PageImageCopy { get; private set; }
-
-    int IPageImageCopyHost.CommandTargetPageIndex => CommandTargetPageIndex;
-
-    string IPageImageExportHost.CurrentFilePath => SuggestionPath;
-
-    /// <summary>Tools ▸ Invoice Data (#2762).</summary>
-    public AttachedInvoiceActions AttachedInvoice { get; private set; }
 
     /// <summary>
     /// The window host this view-model's pickers and dialogs resolve their owner from. A test
     /// points <see cref="IWindowHost.MainWindowResolver"/> at its own window through this (#816).
     /// </summary>
-    internal IWindowHost WindowHost => _windowHost;
+    internal IWindowHost WindowHost => _context.WindowHost;
 
     /// <summary>The dialog presenter this view-model opens its modal windows through.</summary>
     internal IDialogPresenter Dialogs => _dialogs;
@@ -1006,27 +626,136 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         set => FilePicker.PickFolderOverride = value;
     }
 
-    /// <summary>
-    /// The redacted-copy save picker. Its title states the pending count, and
-    /// it opens beside the source document; both are preserved verbatim from
-    /// the pre-#1500 dialog, as is its own "PDF Document" + MIME-typed filter,
-    /// which differs from <see cref="FilePickerFilters.Pdf"/>.
-    /// </summary>
-    /// <remarks>
-    /// Internal rather than private so a test can assert the request shape
-    /// without a <c>Window</c>: the title's pending count, the MIME-typed
-    /// filter and the start-beside-the-source behaviour were previously
-    /// unreachable from a headless test. Internal keeps it out of the public
-    /// API baseline.
-    /// </remarks>
-    internal SaveFileRequest BuildRedactedSaveRequest(string suggestedPath) => new()
+    /// <summary>The place of the chosen comment for the viewer to mark, while the pane is open.</summary>
+    internal PdfPageRect? MarkedCommentArea => Sidebar.IsCommentsSidebarVisible ? CommentsPane.SelectedArea : null;
+
+    /// <summary>The chosen place in the Redactions pane for the viewer to mark, while the pane is open.</summary>
+    internal PdfPageRect? MarkedRedactionAuditArea => Sidebar.IsRedactionAuditSidebarVisible ? RedactionAudit.SelectedArea : null;
+
+    /// <summary>The chosen place in the Hidden Content pane for the viewer to mark, while the pane is open.</summary>
+    internal PdfPageRect? MarkedHiddenContentArea => Sidebar.IsHiddenContentSidebarVisible ? HiddenContent.SelectedArea : null;
+
+    /// <summary>The author written into new comments (#2509); empty writes none.</summary>
+    public string CommentAuthorName
     {
-        Title = UiText.Plural(nameof(Strings.SaveRedactedPDFAreasWillBe_Other), RedactionWorkflow.PendingCount),
-        DefaultExtension = "pdf",
-        SuggestedFileName = System.IO.Path.GetFileName(suggestedPath),
-        Filters = new[] { FilePickerFilters.PdfDocumentWithMimeType },
-        SuggestedStartDirectory = System.IO.Path.GetDirectoryName(suggestedPath),
-    };
+        get => _annotationWorkflow.AuthorName;
+        set => _annotationWorkflow.AuthorName = value;
+    }
+
+    /// <summary>
+    /// #2493: the open document has a signed signature field, so Check Certificate Signatures has
+    /// something to check; the command is disabled otherwise instead of opening an alert to say
+    /// there is nothing. Raised with <see cref="IsDocumentLoaded"/>.
+    /// </summary>
+    public bool HasSignatures => _documentService.HasSignatures;
+
+    /// <inheritdoc cref="FormsFeature.CanSaveFlattenedCopy"/>
+    public bool CanSaveFlattenedCopy => _forms.CanSaveFlattenedCopy;
+
+    private void RaiseFormAvailability()
+    {
+        FormFields.RaiseHasFormFields();
+        this.RaisePropertyChanged(nameof(CanSaveFlattenedCopy));
+    }
+
+    /// <summary>What the features ask of the page viewer.</summary>
+    internal ViewerRequests ViewerRequests => _view.Viewer;
+
+    /// <inheritdoc cref="PageViewFeature.CommandTargetPageIndex"/>
+    internal int CommandTargetPageIndex => _view.CommandTargetPageIndex;
+
+    /// <summary>File ▸ Preferences (#2000).</summary>
+    public PreferencesActions Preferences { get; }
+
+    internal AssistantPreferencesViewModel? CreateAssistantPreferences() => _panes.CreateAssistantPreferences();
+
+    internal CommentsFeature Comments => _comments;
+
+    internal RedactionFeature Redaction => _redaction;
+
+    /// <inheritdoc cref="FilesFeature.ReadUncommittedFormFieldText"/>
+    internal Func<IReadOnlyList<(PdfField Field, string Text)>>? ReadUncommittedFormFieldText
+    {
+        get => _files.ReadUncommittedFormFieldText;
+        set => _files.ReadUncommittedFormFieldText = value;
+    }
+
+    /// <summary>
+    /// The Open picker, shared by File &gt; Open and by the tab strip's "+"
+    /// button (#1628) so both offer the same filters and the same title.
+    /// </summary>
+    internal Task<IReadOnlyList<string>> PickPdfFilesAsync() => FilePicker.PickDocumentsToOpenAsync(allowMultiple: true);
+
+    public Task LoadDocumentAsync(string filePath) => _files.LoadDocumentAsync(filePath);
+
+    /// <inheritdoc cref="FileDropActions.OpenDroppedFilesAsync"/>
+    public Task<bool> OpenDroppedFilesAsync(IReadOnlyList<string> pdfPaths, int droppedItemCount) =>
+        FileDrop.OpenDroppedFilesAsync(pdfPaths, droppedItemCount);
+
+    /// <inheritdoc cref="FileDropActions.InsertDroppedFilesAsync"/>
+    public Task InsertDroppedFilesAsync(IReadOnlyList<string> paths, int insertAtIndex) =>
+        FileDrop.InsertDroppedFilesAsync(paths, insertAtIndex);
+
+    public Task InsertPagesFromFileAsync(string sourcePdfPath, int insertAtIndex) =>
+        PageOrganization.InsertPagesFromFilesAsync([sourcePdfPath], insertAtIndex);
+
+    /// <summary>
+    /// Test seam for the app's own dialogs (Insert Pages, Combine Files, Document Properties),
+    /// like <see cref="PickPdfFilesOverride"/>: it receives the dialog view-model, answers it by
+    /// setting its fields and running its Confirm or Cancel command, and returns true.
+    /// </summary>
+    internal Func<object, Task<bool>>? ShowDialogOverride
+    {
+        get => _context.AppDialogs.Override;
+        set => _context.AppDialogs.Override = value;
+    }
+
+    /// <summary>Go to Page (Ctrl+G; Cmd+Option+G on macOS): puts the caret in the status bar's page box (#2315).</summary>
+    public ReactiveCommand<Unit, Unit> FocusPageBoxCommand { get; private set; } = null!;
+
+    /// <summary>Raised by Go to Page; the view focuses the page box, which the view-model has no reference to.</summary>
+    public event EventHandler? FocusPageBoxRequested;
+
+    internal void FocusPageBox()
+    {
+        if (IsDocumentLoaded)
+            FocusPageBoxRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool _sessionReleased;
+
+    /// <summary>The open document's path; empty when none is open.</summary>
+    internal string CurrentFilePath => Document.WorkingPath;
+
+    /// <summary>Ends the session (#2165); the session's DI scope calls this too. Idempotent.</summary>
+    public void Dispose() => ReleaseSessionResources();
+
+    /// <summary>
+    /// The session is ending: close its document without a prompt (the
+    /// caller already asked), and release what the view model owns directly.
+    /// Scoped services are released by the session's scope.
+    /// </summary>
+    internal void ReleaseSessionResources()
+    {
+        if (_sessionReleased)
+            return;
+        _sessionReleased = true;
+        try
+        {
+            DocumentClose.CloseDocument();
+        }
+        catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogWarning(ex, "Closing the document of an ending session failed");
+        }
+        _files.Release();
+        RecentFiles.Dispose();
+        ThumbnailSession.Dispose();
+        SignatureNotice.Dispose();
+        RepairNotice.Dispose();
+        PerformancePrefs.Release();
+        _logger.LogInformation("Document session released");
+    }
 
     // Recent Files Management
 

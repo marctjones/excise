@@ -3,7 +3,7 @@ using Excise.Objects.Encryption;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="AnnotationToolModes"/> needs from the window's view-model besides the
+/// What <see cref="AnnotationToolModes"/> needs from the rest of the window besides the
 /// <see cref="PageTool"/>: the /P gate, and the mode text and armed-tool key the window shows.
 /// </summary>
 internal interface IAnnotationToolHost

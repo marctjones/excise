@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>What <see cref="OutgoingCopyActions"/> needs from the window's view-model.</summary>
+/// <summary>What <see cref="OutgoingCopyActions"/> needs from the rest of the window.</summary>
 internal interface IOutgoingCopyHost : IOperationStatus
 {
     /// <summary>Put a form field, text box or note still being typed into the document.</summary>

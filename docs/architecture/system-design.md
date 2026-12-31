@@ -108,8 +108,10 @@ The main chains are:
   passwords, and encryption choices are delivery adapters. Delivery surfaces
   may choose different explicit option sets, but they do not reimplement the
   underlying carrier, text, hidden-content, or raster audit policy.
-- `MainWindowViewModel` is a composition surface. Feature state and workflows
-  move behind focused collaborators.
+- `MainWindowViewModel` builds the features of one window (`FeatureContext` and
+  the `…Feature` classes) and names them for the views. A feature builds its own
+  helpers from what the context shares and from the features built before it, and
+  never takes the window's view-model.
 - Operating-system services are accessed through narrow adapters;
   capability absence has an explicit outcome.
 
