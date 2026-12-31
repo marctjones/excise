@@ -3,11 +3,10 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Content.Text;
 using Excise.Core.Document;
+using Excise.Objects;
 using Excise.Objects.Filters;
-using Excise.Objects.Filters.Ccitt;
 using Excise.Objects.Filters.Jbig2;
 using Excise.Objects.Filters.Jpx;
-using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;
 using Xunit;
 

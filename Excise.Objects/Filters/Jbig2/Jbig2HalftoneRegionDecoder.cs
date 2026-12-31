@@ -120,7 +120,7 @@ internal static class Jbig2HalftoneRegionDecoder
         // GSW x GSH images decoded sequentially from a single MMR bit stream,
         // each terminated by an EOFB code, most significant plane first
         // (#874, fixture: pdf.js bitmap-halftone-10bpp-mmr.pdf).
-        var rawPlanes = new Excise.Objects.Filters.Ccitt.CcittFaxFilterDecoder()
+        var rawPlanes = Excise.Objects.Filters.Ccitt.CcittFaxDecoder
             .DecodeSequentialGroup4Planes(payload.ToArray(), gridWidth, gridHeight, bitsPerValue);
         var planes = new Jbig2Bitmap[bitsPerValue];
 

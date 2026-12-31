@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using Excise.TestSupport;
 using Excise.ReferenceTools;
 using Xunit;

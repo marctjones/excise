@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Excise.Objects.IO;
 using Excise.Objects.Primitives;
 using Xunit;
 

@@ -2,8 +2,8 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Writing;
+using Excise.Objects;
 using Excise.Objects.Encryption;
-using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
@@ -362,7 +362,7 @@ public class PdfDocumentWriterEncryptionTests
             });
 
             var openEmpty = () => PdfDocument.Open(bytes);
-            openEmpty.Should().Throw<Excise.Objects.Parsing.PdfEncryptionNotSupportedException>(
+            openEmpty.Should().Throw<Excise.Objects.PdfEncryptionNotSupportedException>(
                 $"[{algorithm}] a user-password-only file must reject the empty password — " +
                 "an empty owner password would be a silent full-authority bypass");
 

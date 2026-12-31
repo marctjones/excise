@@ -4,6 +4,7 @@ using System.Threading;
 using AwesomeAssertions;
 using Excise.Content;
 using Excise.Core.Document;
+using Excise.Objects;
 using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;

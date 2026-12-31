@@ -1,4 +1,4 @@
-using Excise.Objects.Filters;
+using Excise.Objects;
 using SkiaSharp;
 
 namespace Excise.Rendering;

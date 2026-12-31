@@ -50,7 +50,7 @@ internal static class SafetyCleaner
     /// <param name="authorize">Looks at the open document first, and throws when it may not be changed.</param>
     /// <param name="cancellationToken">Stops it.</param>
     /// <exception cref="PdfPasswordException">It needs a password, or another one.</exception>
-    /// <exception cref="Excise.Objects.Parsing.PdfParseException">It can't be opened, or none of its pages can be read.</exception>
+    /// <exception cref="Excise.Objects.PdfParseException">It can't be opened, or none of its pages can be read.</exception>
     public static SafetyCleanedCopy Clean(
         Stream file, string? password = null, PdfEncryptionOptions? encryption = null, Action<PdfDocument>? authorize = null,
         CancellationToken cancellationToken = default)
@@ -82,7 +82,7 @@ internal static class SafetyCleaner
         var bytes = document.SaveToBytes();
         var after = SafetyScanner.Scan(new MemoryStream(bytes), null, SafetyScanDepth.WholeFile, cancellationToken);
         if (after.Result == SafetyResult.NotChecked)
-            throw new Excise.Objects.Parsing.PdfParseException(after.NotCheckedReason ?? "The copy could not be read back.");
+            throw new Excise.Objects.PdfParseException(after.NotCheckedReason ?? "The copy could not be read back.");
         encryption ??= document.IsEncrypted ? document.GetReEncryptionOptions(password) : null;
         return new(encryption == null ? bytes : document.SaveToBytes(encryption),
             before, after, scripts, attachments, signatures, notRemoved);
@@ -103,9 +103,9 @@ internal static class SafetyCleaner
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            throw new Excise.Objects.Parsing.PdfParseException(Messages.NoPageToMakeACopyFrom, ex);
+            throw new Excise.Objects.PdfParseException(Messages.NoPageToMakeACopyFrom, ex);
         }
-        throw new Excise.Objects.Parsing.PdfParseException(Messages.NoPageToMakeACopyFrom);
+        throw new Excise.Objects.PdfParseException(Messages.NoPageToMakeACopyFrom);
     }
 
     private static int RemoveAttachments(PdfDocument document, List<CarrierResult> notRemoved)

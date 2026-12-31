@@ -1,5 +1,5 @@
+using Excise.Objects;
 using BitMiracle.LibJpeg.Classic;
-using Excise.Objects.Parsing;
 using Excise.Objects.Pictures;
 
 namespace Excise.Rendering;

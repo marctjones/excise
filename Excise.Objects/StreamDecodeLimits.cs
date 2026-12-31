@@ -1,6 +1,4 @@
-using Excise.Objects.Parsing;
-
-namespace Excise.Objects.Filters;
+namespace Excise.Objects;
 
 /// <summary>
 /// Shared decompression-bomb guard for filter decoders (ISO 32000-2 §7.4). A

@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Excise.Core.Document;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.Services;

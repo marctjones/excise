@@ -12,6 +12,7 @@ semantic versioning.
 
 ### Changed
 
+- **Library, breaking: three exceptions have a shorter namespace.** `PdfParseException`, `PdfEncryptionNotSupportedException` and `PdfPasswordException` are in `Excise.Objects` instead of `Excise.Objects.Parsing` (#3039).
 - **Library, breaking: drawing, comments, forms and attachments are packages of their own.** `Excise.Core` still reads the form fields and comments of a document. Changing them, drawing on a page and handling attachments need the package and its `using` line:
 
   | Was in `Excise.Core` | Is now in | Examples |

@@ -76,7 +76,7 @@ public class FormCalcContainmentTests
     {
         var offenders = Sources(
                 "Excise.Redaction", "Excise.HiddenContent", "Excise.Unredact", "Excise.Content/Text",
-                "Excise.Core/Writing", "Excise.Objects/IO", "Excise.Assembly", "Excise.Authoring")
+                "Excise.Core/Writing", "Excise.Objects/IO", "Excise.Objects/Primitives", "Excise.Assembly", "Excise.Authoring")
             .Where(s => Path.GetFileName(s.Path) != "HiddenContentCleaner.cs") // has to lay a form out to see what it hides
             .Where(s => s.Text.Contains("ApplyXfaLayout", StringComparison.Ordinal) || s.Text.Contains("Relayout(", StringComparison.Ordinal))
             .Select(s => s.Path).ToList();

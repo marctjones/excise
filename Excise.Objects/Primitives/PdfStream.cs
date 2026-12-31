@@ -393,7 +393,7 @@ public class PdfStream : PdfDictionary
 
     /// <summary>
     /// As the overload, with a decode that takes the most bytes it may produce. It throws the resource
-    /// guard when the stream has more and that is under <see cref="Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes"/>.
+    /// guard when the stream has more and that is under <see cref="Excise.Objects.StreamDecodeLimits.MaxDecompressedBytes"/>.
     /// <paramref name="verifyRedecode"/>: as <see cref="MarkReleasable"/> does for what a page draws and redaction reads.
     /// </summary>
     internal void DeferDecode(Action<PdfStream, long> decode, bool verifyRedecode = false)
@@ -472,7 +472,7 @@ public class PdfStream : PdfDictionary
         {
             return (_decodedData ?? DecodeOnDemand(maxBytes))?.LongLength > maxBytes;
         }
-        catch (Excise.Objects.Parsing.PdfParseException ex) when (ex.IsResourceGuard)
+        catch (Excise.Objects.PdfParseException ex) when (ex.IsResourceGuard)
         {
             return true;
         }
@@ -493,7 +493,7 @@ public class PdfStream : PdfDictionary
     /// then looked at the field again would see null and report a refusal that
     /// never happened (#1468).
     /// </remarks>
-    private byte[]? DecodeOnDemand(long maxBytes = Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes)
+    private byte[]? DecodeOnDemand(long maxBytes = Excise.Objects.StreamDecodeLimits.MaxDecompressedBytes)
     {
         var deferral = _deferral;
         if (deferral == null)

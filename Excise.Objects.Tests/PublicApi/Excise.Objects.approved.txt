@@ -93,7 +93,7 @@ namespace Excise.Objects.IO
         public static string Root { get; }
     }
 }
-namespace Excise.Objects.Parsing
+namespace Excise.Objects
 {
     public class PdfEncryptionNotSupportedException : System.Exception
     {
@@ -105,7 +105,7 @@ namespace Excise.Objects.Parsing
         public PdfParseException(string message, System.Exception inner) { }
         public bool IsResourceGuard { get; init; }
     }
-    public sealed class PdfPasswordException : Excise.Objects.Parsing.PdfEncryptionNotSupportedException
+    public sealed class PdfPasswordException : Excise.Objects.PdfEncryptionNotSupportedException
     {
         public PdfPasswordException(string message) { }
     }

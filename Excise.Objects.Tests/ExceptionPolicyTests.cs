@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Threading;
 using AwesomeAssertions;
-using Excise.Objects.Parsing;
 
 namespace Excise.Objects.Tests;
 

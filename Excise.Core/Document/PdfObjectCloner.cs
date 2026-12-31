@@ -203,7 +203,7 @@ internal sealed class PdfObjectCloner
     {
         // The copy would not know that these bytes are encrypted, and no password would open them there (#2742).
         if (sourceDocument.IsLocked(source))
-            throw new Excise.Objects.Parsing.PdfEncryptionNotSupportedException(
+            throw new Excise.Objects.PdfEncryptionNotSupportedException(
                 "The page has an attachment that is encrypted. Open the document with its password to copy the page.");
 
         var dict = CloneDictionary(sourceDocument, source, clonedRefs);

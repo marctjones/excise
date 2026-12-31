@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Objects;
 using Excise.Objects.Filters;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;

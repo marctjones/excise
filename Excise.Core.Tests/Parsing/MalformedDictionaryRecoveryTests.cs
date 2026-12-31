@@ -79,7 +79,7 @@ public class MalformedDictionaryRecoveryTests
                 $"'{keyword}' is a VALUE keyword; accepting it as a key would let a " +
                 "malformed value cascade into invented dictionary structure");
         }
-        catch (Excise.Objects.Parsing.PdfParseException)
+        catch (Excise.Objects.PdfParseException)
         {
             // Rejected before it could become a key — the stricter outcome.
         }

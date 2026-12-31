@@ -108,7 +108,7 @@ public class FuzzRegressionTests
         await AdversarialInputContract.WithinBudget("#2300", TimeSpan.FromSeconds(15), () =>
         {
             var act = () => CidCMap.Parse(bytes);
-            act.Should().Throw<Excise.Objects.Parsing.PdfParseException>().WithMessage("*#2300*");
+            act.Should().Throw<Excise.Objects.PdfParseException>().WithMessage("*#2300*");
         });
     }
 
@@ -123,7 +123,7 @@ public class FuzzRegressionTests
         CidCMap.Parse(CMapWithFullTwoByteRanges(16)).Mapping.Should().HaveCount(65536);
 
         var act = () => CidCMap.Parse(CMapWithFullTwoByteRanges(17));
-        act.Should().Throw<Excise.Objects.Parsing.PdfParseException>();
+        act.Should().Throw<Excise.Objects.PdfParseException>();
     }
 
     /// <summary>
@@ -444,7 +444,7 @@ public class FuzzRegressionTests
 
         var open = () => PdfDocument.Open(Encoding.ASCII.GetBytes(pdf));
 
-        open.Should().Throw<Excise.Objects.Parsing.PdfParseException>();
+        open.Should().Throw<Excise.Objects.PdfParseException>();
     }
 
     private static byte[] CMapWithFullTwoByteRanges(int ranges)

@@ -2,7 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using System.Text;
 using Excise.Core.Document;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using Excise.Objects.Primitives;
 using Excise.Rendering;
 using Excise.ReferenceTools;

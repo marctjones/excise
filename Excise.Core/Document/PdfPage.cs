@@ -946,7 +946,7 @@ internal readonly record struct ContentStreamReadWarning(
     internal static ContentStreamReadWarning TooMuchContent(int objectNumber, int generationNumber)
         => new(
             TooMuchContentCode,
-            $"The page's content is over the {Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes:N0}-byte limit from stream {FormatObjectId(objectNumber, generationNumber)} on; the rest was skipped for best-effort rendering.",
+            $"The page's content is over the {Excise.Objects.StreamDecodeLimits.MaxDecompressedBytes:N0}-byte limit from stream {FormatObjectId(objectNumber, generationNumber)} on; the rest was skipped for best-effort rendering.",
             objectNumber,
             generationNumber);
 

@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Content;
-using Excise.Objects.IO;
 using Excise.Objects.Primitives;
 using Xunit;
 

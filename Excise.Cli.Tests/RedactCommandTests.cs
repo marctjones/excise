@@ -592,7 +592,7 @@ public class RedactCommandTests : IDisposable
         count.Should().Be(1);
 
         var withoutPassword = () => PdfDocument.Open(File.ReadAllBytes(outputPath));
-        withoutPassword.Should().Throw<Excise.Objects.Parsing.PdfEncryptionNotSupportedException>(
+        withoutPassword.Should().Throw<Excise.Objects.PdfEncryptionNotSupportedException>(
             "the redacted output must still require the source's password");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(outputPath), new PdfOpenOptions { UserPassword = "pw123" });

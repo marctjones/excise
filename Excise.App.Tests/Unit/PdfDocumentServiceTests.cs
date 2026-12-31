@@ -9,8 +9,8 @@ using Excise.Assembly;
 using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Forms;
+using Excise.Objects;
 using Excise.Objects.Encryption;
-using Excise.Objects.Parsing;
 using Excise.ReferenceTools;
 using Xunit;
 

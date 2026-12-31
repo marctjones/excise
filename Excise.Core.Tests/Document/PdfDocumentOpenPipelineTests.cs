@@ -1,7 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using Excise.TestSupport;
 using Xunit;
 

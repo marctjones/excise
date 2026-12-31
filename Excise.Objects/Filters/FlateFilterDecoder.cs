@@ -1,6 +1,5 @@
 using System.Buffers;
 using System.IO.Compression;
-using Excise.Objects.Parsing;
 
 namespace Excise.Objects.Filters;
 

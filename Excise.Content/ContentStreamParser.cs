@@ -152,7 +152,7 @@ public class ContentStreamParser
         {
             _walker.Walk(ref sink, cancellationToken);
         }
-        catch (Excise.Objects.Parsing.PdfParseException ex) when (StopsAtDamage)
+        catch (Excise.Objects.PdfParseException ex) when (StopsAtDamage)
         {
             Damage = ex.Message;
         }
@@ -237,7 +237,7 @@ public class ContentStreamParser
 
         var most = StopsAtDamage ? MostOperatorsDrawn : MostOperators;
         if (_operators.Count >= most)
-            throw new Excise.Objects.Parsing.PdfParseException($"the page has more than {most:N0} drawing commands") { IsResourceGuard = true };
+            throw new Excise.Objects.PdfParseException($"the page has more than {most:N0} drawing commands") { IsResourceGuard = true };
 
         if (StopsAtDamage && IsPaintingOfGarbledPath(name))
             (name, operands) = ("n", []);

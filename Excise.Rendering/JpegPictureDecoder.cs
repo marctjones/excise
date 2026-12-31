@@ -1,5 +1,5 @@
+using Excise.Objects;
 using BitMiracle.LibJpeg.Classic;
-using Excise.Objects.Filters;
 using SkiaSharp;
 
 namespace Excise.Rendering;

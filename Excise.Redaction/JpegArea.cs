@@ -1,6 +1,5 @@
 using BitMiracle.LibJpeg.Classic;
 using Excise.Objects;
-using Excise.Objects.Filters;
 using Excise.Objects.Pictures;
 
 namespace Excise.Redaction;

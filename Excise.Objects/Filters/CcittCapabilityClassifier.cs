@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Excise.Objects.Primitives;
 
-namespace Excise.Objects.Filters.Ccitt;
+namespace Excise.Objects.Filters;
 
 /// <summary>
 /// What a CCITTFaxDecode stream ASKS FOR, and which of those excise supports.

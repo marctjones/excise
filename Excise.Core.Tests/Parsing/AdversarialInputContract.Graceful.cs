@@ -1,5 +1,5 @@
+using Excise.Objects;
 using System;
-using Excise.Objects.Parsing;
 
 namespace Excise.Core.Tests.Parsing;
 

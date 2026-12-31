@@ -161,7 +161,7 @@ public class EncryptedDocumentSaveWarningTests : IDisposable
 
         // The output must still be protected by the SAME password.
         var withoutPassword = () => PdfDocument.Open(File.ReadAllBytes(outputPath));
-        withoutPassword.Should().Throw<Excise.Objects.Parsing.PdfEncryptionNotSupportedException>(
+        withoutPassword.Should().Throw<Excise.Objects.PdfEncryptionNotSupportedException>(
             "the saved copy must still require the source's password");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(outputPath), new PdfOpenOptions { UserPassword = EncryptedFixturePassword });

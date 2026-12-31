@@ -1,6 +1,6 @@
 using Excise.Content;
 using Excise.Content.Layers;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using Excise.Objects.Primitives;
 
 namespace Excise.Core.Document;
