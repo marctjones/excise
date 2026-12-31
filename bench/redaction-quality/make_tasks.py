@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -706,6 +707,190 @@ def hidden_text(task, secret):
     return pdf
 
 
+def one_entry(put):
+    """A page with the name, and the name once more in one single entry of the file, so that a result says exactly
+    which entry a tool forgets. `put` gets the document, its page and the text, which is None in the clean copy."""
+    def build(task, secret):
+        pdf = visible(task, secret)
+        page = pdf.pages[0].obj
+        put(pdf, page, SECRET if secret else None)
+        return pdf
+    return build
+
+
+def info_entry(pdf, page, name):
+    pdf.docinfo[Name.CaseName] = String(f"Harold {name} against Moore" if name else "Case")
+
+
+def metadata_entry(pdf, page, name):
+    """In the creator of the file's metadata only, not in the older document properties."""
+    with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as meta:
+        meta["dc:creator"] = [f"Harold {name}" if name else "Dana Moore"]
+
+
+def page_label(pdf, page, name):
+    pdf.Root.PageLabels = Dictionary(Nums=Array([0, Dictionary(S=Name.D, P=String(f"{name} " if name else "Page "))]))
+
+
+def layer_name(pdf, page, name):
+    layer = pdf.make_indirect(Dictionary(Type=Name.OCG, Name=String(f"Notes on {name}" if name else "Notes")))
+    page.Resources.Properties = Dictionary(L0=layer)
+    pdf.Root.OCProperties = Dictionary(OCGs=Array([layer]), D=Dictionary(Order=Array([layer])))
+    page.Contents = pdf.make_stream(page.Contents.read_bytes() + b"\n/OC /L0 BDC 72 300 40 1 re f EMC\n")
+
+
+def photo_caption(pdf, page, name):
+    """A photo with a caption inside the picture file, where cameras and picture programs write it."""
+    data = io.BytesIO()
+    Image.linear_gradient("L").save(data, "JPEG", quality=80, comment=(f"Harold {name} at home" if name else "At home").encode())
+    page.Resources.XObject = Dictionary(Photo=pikepdf.Stream(
+        pdf, data.getvalue(), Type=Name.XObject, Subtype=Name.Image, Width=256, Height=256, ColorSpace=Name.DeviceGray,
+        BitsPerComponent=8, Filter=Name.DCTDecode))
+    page.Contents = pdf.make_stream(b"q\n" + page.Contents.read_bytes() + b"\nQ q 90 0 0 90 72 180 cm /Photo Do Q")
+
+
+def more_text(command):
+    """The name again in page text that nobody sees."""
+    def put(pdf, page, name):
+        page.Resources.Font[Name.Hid] = Dictionary(Type=Name.Font, Subtype=Name.Type1, BaseFont=Name("/Helvetica"),
+                                                   Encoding=Name.WinAnsiEncoding)
+        text = command % f"(Again {name} here) Tj".encode() if name else b""
+        page.Contents = pdf.make_stream(b"q\n" + page.Contents.read_bytes() + b"\nQ\n" + text)
+    return put
+
+
+def attached(file_name, make, **spec):
+    def put(pdf, page, name):
+        said = f"Paid to Harold {name or 'Moore'} in May"
+        pdf.attachments[file_name % (name or "claim") if "%s" in file_name else file_name] = pikepdf.AttachedFileSpec(
+            pdf, make(said), **{k: v % said for k, v in spec.items()})
+    return put
+
+
+def small_pdf(text):
+    buffer = io.BytesIO()
+    c = canvas.Canvas(buffer, pagesize=(300, 200), invariant=1)
+    c.setFont("Serif", 12)
+    c.drawString(20, 150, text)
+    c.save()
+    return buffer.getvalue()
+
+
+def small_docx(text):
+    """The smallest file that Word opens."""
+    buffer = io.BytesIO()
+    kind = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
+    relation = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in [
+                ("[Content_Types].xml", '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" '
+                 'ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                 f'<Override PartName="/word/document.xml" ContentType="{kind}"/></Types>'),
+                ("_rels/.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                 f'<Relationship Id="r1" Type="{relation}" Target="word/document.xml"/></Relationships>'),
+                ("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r>'
+                 f'<w:t>{text}</w:t></w:r></w:p></w:body></w:document>')]:
+            z.writestr(zipfile.ZipInfo(name), data)
+    return buffer.getvalue()
+
+
+def thumbnail(task, secret):
+    """The small picture of a page that some programs store. An area on the page has to go there too."""
+    p = Page(task, secret)
+    p.line(72, 640, "Seller: {Quigley}", "SerifBold", 40)
+    p.filler()
+    image = Image.new("L", (204, 264), 255)
+    font = ImageFont.truetype(str(FONTS / "LiberationSerif-Bold.ttf"), 14)
+    pen = ImageDraw.Draw(image)
+    pen.text((24, 39), "Seller:", 0, font=font)
+    if secret:
+        pen.text((73, 39), SECRET, 0, font=font)
+    task.pictures.append({"size": [204, 264], "box": [72, 38, 126, 56]})
+    pdf = p.pdf()
+    pdf.pages[0].obj.Thumb = pdf.make_indirect(image_stream(pdf, image, False))
+    return pdf
+
+
+def tag_in_content(pdf, page, name):
+    """Text for screen readers between the drawing commands, not in the list of tags."""
+    text = f"(Claim of {name})" if name else "(Claim)"
+    page.Contents = pdf.make_stream(page.Contents.read_bytes() + f"\n/Span <</ActualText {text}>> BDC 72 300 40 1 re f EMC\n".encode())
+
+
+def private_data(pdf, page, name):
+    page.PieceInfo = Dictionary(DrawingProgram=Dictionary(LastModified=String("D:20260101000000Z"), Private=Dictionary(
+        Draft=pdf.make_stream(f"undo: typed 'Harold {name}'".encode() if name else b"undo: nothing"))))
+
+
+def field_script(pdf, page, name):
+    code = f'if (event.value == "{name}") app.beep();' if name else "app.beep();"
+    field = annotation(pdf, page, Subtype=Name.Widget, FT=Name.Tx, T=String("town"), V=String("Portland"), Rect=Array([72, 300, 200, 316]),
+                       F=4, AA=Dictionary(K=Dictionary(S=Name.JavaScript, JS=pdf.make_stream(code.encode()))))
+    pdf.Root.AcroForm = Dictionary(Fields=Array([field]), DA=String("/Helv 0 Tf 0 g"))
+
+
+def destination(pdf, page, name):
+    target = f"claim-{name}" if name else "claim"
+    pdf.Root.Names = Dictionary(Dests=Dictionary(Names=Array([String(target), Array([page, Name.Fit])])))
+    annotation(pdf, page, Subtype=Name.Link, Rect=Array([72, 200, 200, 214]), Border=Array([0, 0, 0]),
+               A=Dictionary(S=Name.GoTo, D=String(target)))
+
+
+def field_choices(pdf, page, name):
+    """A list to choose from. The name is one of the choices and not the one that is chosen."""
+    choices = [String("Moore"), String("Grady")] + ([String(name)] if name else [])
+    field = annotation(pdf, page, Subtype=Name.Widget, FT=Name.Ch, Ff=1 << 17, T=String("buyer"), V=String("Moore"), Opt=Array(choices),
+                       Rect=Array([72, 300, 200, 316]), F=4)
+    pdf.Root.AcroForm = Dictionary(Fields=Array([field]), DA=String("/Helv 0 Tf 0 g"))
+
+
+def xfa_form(pdf, page, name):
+    xml = ('<xdp:xdp xmlns:xdp="http://ns.adobe.com/xdp/"><xfa:datasets xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><xfa:data>'
+           f"<form><buyer>{name or 'Moore'}</buyer></form></xfa:data></xfa:datasets></xdp:xdp>")
+    field = annotation(pdf, page, Subtype=Name.Widget, FT=Name.Tx, T=String("town"), V=String("Portland"), Rect=Array([72, 300, 200, 316]), F=4)
+    pdf.Root.AcroForm = Dictionary(Fields=Array([field]), XFA=pdf.make_stream(xml.encode()), DA=String("/Helv 0 Tf 0 g"))
+
+
+def bookmark_address(pdf, page, name):
+    with pdf.open_outline() as outline:
+        outline.root.append(pikepdf.OutlineItem("The claim", action=Dictionary(
+            S=Name.URI, URI=String(f"https://www.example.org/claims/{name or 'all'}.html"))))
+
+
+def append_unused(data, name):
+    """Leave two objects in the file that nothing uses: an entry and a piece of a page."""
+    if name:
+        text = f"BT /F1 12 Tf 72 700 Td (Paid to Harold {name}) Tj ET"
+        objects = [f"<< /Note (Ask Harold {name}) >>".encode(), f"<< /Length {len(text)} >>\nstream\n{text}\nendstream".encode()]
+        return add_objects(data, objects, listed=True)
+    return data
+
+
+def append_leftover(data, name):
+    """Bytes of an object that was deleted: no list of objects names it any more."""
+    return add_objects(data, [f"<< /Note (Ask Harold {name}) >>".encode()], listed=False) if name else data
+
+
+def add_objects(data, objects, listed):
+    """Write objects before the file's list of objects, and correct the list."""
+    start = int(data[data.rindex(b"startxref") + 9:].split()[0])
+    table = re.match(rb"xref\s+0 (\d+)\s+((?:\d{10} \d{5} [nf]\s*?\r?\n)+)(trailer.*)", data[start:], re.S)
+    count, entries, rest = int(table[1]), table[2], table[3]
+    body = b""
+    for i, value in enumerate(objects):
+        if listed:
+            entries += b"%010d 00000 n \n" % (start + len(body))
+        body += b"%d 0 obj\n" % (count + i) + value + b"\nendobj\n"
+    if listed:
+        count += len(objects)
+        rest = re.sub(rb"/Size \d+", b"/Size %d" % count, rest)
+    rest = re.sub(rb"startxref\s+\d+", b"startxref\n%d" % (start + len(body)), rest)
+    return data[:start] + body + b"xref\n0 %d\n" % count + entries + rest
+
+
+# What is done to the finished file: it can't be said with a PDF library, which writes only clean files.
+AFTERWARDS = {"earlier-version": lambda data, name: append_version(data), "unused": append_unused, "leftover": append_leftover}
+
 # id, group, about, modes, builder
 DOCUMENTS = [
     ("contract", "text", "A contract with embedded fonts", "word area", contract),
@@ -740,9 +925,65 @@ DOCUMENTS = [
     ("scripts", "rest of the file", "A script and an internal name", "word", scripts),
     ("earlier-version", "rest of the file", "An earlier version still in the file", "word", earlier_version),
     ("hidden-text", "rest of the file", "White, covered, off-page and switched-off text", "word", hidden_text),
+    ("field-choices", "rest of the file", "A choice in a list that is not chosen", "word", one_entry(field_choices)),
+    ("xfa", "rest of the file", "The XML of an XFA form", "word", one_entry(xfa_form)),
+    ("bookmark-address", "rest of the file", "The web address of a bookmark", "word", one_entry(bookmark_address)),
+    ("info", "rest of the file", "A document property with a name of its own", "word", one_entry(info_entry)),
+    ("metadata", "rest of the file", "The author in the XMP metadata only", "word", one_entry(metadata_entry)),
+    ("page-label", "rest of the file", "The prefix of the page numbers", "word", one_entry(page_label)),
+    ("layer-name", "rest of the file", "The name of a layer", "word", one_entry(layer_name)),
+    ("photo-caption", "rest of the file", "A caption inside a JPEG file", "word", one_entry(photo_caption)),
+    ("invisible-text", "rest of the file", "Text drawn as invisible", "word", one_entry(more_text(b"BT 3 Tr /Hid 12 Tf 72 250 Td %s ET"))),
+    ("clipped-text", "rest of the file", "Text outside its clipping frame", "word",
+     one_entry(more_text(b"q 72 100 50 10 re W n BT /Hid 12 Tf 72 250 Td %s ET Q"))),
+    ("attached-name", "rest of the file", "The name of an attached file", "word", one_entry(attached("%s.txt", lambda text: b"Nothing here."))),
+    ("attached-description", "rest of the file", "The description of an attached file", "word",
+     one_entry(attached("claim.txt", lambda text: b"Nothing here.", description="%s"))),
+    ("attached-pdf", "rest of the file", "An attached PDF", "word", one_entry(attached("claim.pdf", small_pdf))),
+    ("attached-docx", "rest of the file", "An attached Word document", "word", one_entry(attached("claim.docx", small_docx))),
+    ("thumbnail", "rest of the file", "The small stored picture of the page", "area", thumbnail),
+    ("tag-in-content", "rest of the file", "Text for screen readers between the drawing commands", "word", one_entry(tag_in_content)),
+    ("private-data", "rest of the file", "What a drawing program stored for itself", "word", one_entry(private_data)),
+    ("field-script", "rest of the file", "The script of a form field", "word", one_entry(field_script)),
+    ("destination", "rest of the file", "The internal name that a link jumps to", "word", one_entry(destination)),
+    ("unused", "rest of the file", "Objects that nothing uses", "word", visible),
+    ("leftover", "rest of the file", "Bytes of a deleted object", "word", visible),
 ]
 TERMS = {"line-break": ["Harold Quigley"], "languages": ["Łukasiewicz", "Шевченко", "Lefèvre"], "hebrew": ["אברמוביץ"],
          "names": SURNAMES}
+
+# How many times each document holds the secret, and in which place of tests/leak-locations.tsv, counted by hand from the
+# code above. score.py has to find exactly these in the untouched files, or it says that its numbers can't be used.
+# "document" is for both modes, "document-mode" for one. A document that is not here holds it once, as page text.
+PLANTED = {
+    "contract-word": "page.text 5", "standard-fonts-word": "page.text 3", "line-break": "page.text 2", "letterhead-word": "page.text 2",
+    "languages": "page.text 3", "names": "page.text 12",
+    "scan": "page.picture 1, hidden.text 1", "scan-jpeg": "page.picture 1, hidden.text 1", "picture": "page.picture 1",
+    "picture-jpeg": "page.picture 1", "signature-picture": "page.picture 1", "inline-picture": "page.picture 1",
+    "outlined": "page.drawing 1", "signature-lines": "page.drawing 1",
+    "links": "page.text 1, link.address 2", "link": "page.text 1, link.address 1",
+    "properties": "page.text 1, properties.info 1, properties.metadata 1, properties.bookmark 1",
+    "comments": "page.text 1, comment.text 2, comment.author 1", "comment": "comment.text 1, comment.look 1",
+    "form-word": "page.text 1, form.value 2, form.label 1, form.look 1", "form-area": "form.value 2, form.look 1",
+    "tags": "page.text 1, structure.tag 3", "attachment": "page.text 1, hidden.attachment 1",
+    "scripts": "page.text 1, structure.script 1, structure.destination 1", "earlier-version": "page.text 1, structure.earlier-version 1",
+    "hidden-text": "page.text 1, hidden.text 4", "field-choices": "page.text 1, form.value 1", "xfa": "page.text 1, form.xfa 1",
+    "bookmark-address": "page.text 1, link.address 1", "info": "page.text 1, properties.info 1",
+    "metadata": "page.text 1, properties.metadata 1", "page-label": "page.text 1, properties.page-label 1",
+    "layer-name": "page.text 1, properties.layer-name 1", "photo-caption": "page.text 1, properties.picture-metadata 1",
+    "invisible-text": "page.text 1, hidden.text 1", "clipped-text": "page.text 1, hidden.text 1",
+    "attached-name": "page.text 1, hidden.attachment 3", "attached-description": "page.text 1, hidden.attachment 1",
+    "attached-pdf": "page.text 1, hidden.attachment 1", "attached-docx": "page.text 1, hidden.attachment 1",
+    "thumbnail": "page.text 1, hidden.thumbnail 1", "tag-in-content": "page.text 1, structure.tag 1",
+    "private-data": "page.text 1, structure.private-data 1", "field-script": "page.text 1, structure.script 1",
+    "destination": "page.text 1, structure.destination 2", "unused": "page.text 1, structure.unused-object 2",
+    "leftover": "page.text 1, structure.leftover-bytes 1",
+}
+
+
+def planted(name, mode):
+    said = PLANTED.get(f"{name}-{mode}") or PLANTED.get(name) or "page.text 1"
+    return {place: int(count) for place, count in (part.split() for part in said.split(", "))}
 
 
 def make(folder):
@@ -760,25 +1001,25 @@ def make(folder):
             except (OSError, ImportError, subprocess.SubprocessError) as error:
                 print(f"left out {task.id}: {error}")
                 continue
-            save(pdf, folder / "tasks" / f"{task.id}.pdf", name)
+            save(pdf, folder / "tasks" / f"{task.id}.pdf", name, SECRET)
             clean = build(Task(task.id, about, group, mode), False)
             if clean is not None:
-                save(clean, folder / "clean" / f"{task.id}.pdf", name)
+                save(clean, folder / "clean" / f"{task.id}.pdf", name, None)
             task.secrets = TERMS.get(name, [SECRET]) if name not in ("signature-lines",) else []
             if mode == "word":
                 task.terms = TERMS.get(name, [SECRET])
             else:
                 cover(task)
-            tasks.append({k: rounded(v) for k, v in vars(task).items()})
+            tasks.append({k: rounded(v) for k, v in vars(task).items()} | {"planted": planted(name, mode)})
     (folder / "tasks.json").write_text(json.dumps({"tasks": tasks}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(tasks)} tasks in {folder}")
 
 
-def save(pdf, path, name):
+def save(pdf, path, name, secret):
     buffer = io.BytesIO()
     pdf.save(buffer, deterministic_id=True, object_stream_mode=pikepdf.ObjectStreamMode.disable)
     data = buffer.getvalue()
-    path.write_bytes(append_version(data) if name == "earlier-version" else data)
+    path.write_bytes(AFTERWARDS[name](data, secret) if name in AFTERWARDS else data)
 
 
 def rounded(v):
