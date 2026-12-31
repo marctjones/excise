@@ -1,25 +1,18 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reactive.Linq;
 using System.Security.Cryptography.X509Certificates;
-using System.Threading.Tasks;
 using AwesomeAssertions;
 using Avalonia.Platform.Storage;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
-using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
+using Excise.App.Workspace;
 using Excise.Core.Document;
 using Excise.Core.Writing;
 using Excise.Objects.Primitives;
 using Excise.Signatures;
-using Excise.TestSupport;
 using Moq;
-using Xunit;
 
 namespace Excise.App.Tests.UI;
 

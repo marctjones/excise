@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Reactive.Linq;
-using System.Threading.Tasks;
 using Avalonia.Controls;
 using Excise.App.Models;
 using Excise.App.Services.Host;
@@ -22,7 +19,7 @@ namespace Excise.App.Workspace;
 /// Disposing the session closes its document and disposes the scope, which is
 /// what lets a closed window's memory go.
 /// </remarks>
-internal sealed class DocumentSession : IDocumentSessionHost, IDisposable
+internal sealed class DocumentSession : IDocumentSession, IDocumentSessionHost, IDisposable
 {
     private readonly DocumentWorkspace _workspace;
     private readonly IServiceScope? _scope;
@@ -47,17 +44,17 @@ internal sealed class DocumentSession : IDocumentSessionHost, IDisposable
         WindowHost.MainWindowResolver = () => Window ?? _fallbackOwner();
     }
 
-    internal MainWindowViewModel ViewModel { get; }
+    public MainWindowViewModel ViewModel { get; }
 
     internal IWindowHost WindowHost { get; }
 
     /// <summary>The window that currently shows this session, or null.</summary>
     internal Window? Window { get; private set; }
 
-    internal bool IsDisposed => _disposed;
+    public bool IsDisposed => _disposed;
 
     /// <summary>The full path of the open document, or null when none is open.</summary>
-    internal string? FilePath =>
+    public string? FilePath =>
         ViewModel.IsDocumentLoaded && !string.IsNullOrEmpty(ViewModel.DocumentPath)
             ? ViewModel.DocumentPath
             : null;

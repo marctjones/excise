@@ -8,7 +8,6 @@ using System.Reactive;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Recovery;
-using Excise.App.Workspace;
 using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;

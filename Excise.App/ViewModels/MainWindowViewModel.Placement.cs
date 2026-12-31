@@ -5,25 +5,6 @@ namespace Excise.App.ViewModels;
 
 internal partial class MainWindowViewModel
 {
-    /// <summary>The click-to-place frame (#2586).</summary>
-    public PlacementActions Placing { get; private set; }
-
-    /// <summary>Finish anything being typed on the page, then open the frame on the page shown.</summary>
-    internal async System.Threading.Tasks.Task BeginPlacementAsync(PlacementRequest request, int? pageNumber = null)
-    {
-        await PageTyping.CommitOpenEditorsAsync();
-        // The frame takes every click on the page, so no other tool is armed while it is open.
-        PageTool.Activate(ActiveTool.None);
-        Placing.Begin(request, pageNumber ?? CommandTargetPageIndex + 1);
-    }
-
-    /// <summary>Open the frame on text that has been typed (#2693).</summary>
-    internal System.Threading.Tasks.Task PlaceTextAsync(string text) =>
-        string.IsNullOrWhiteSpace(text)
-        || !Permissions.EnsureDocumentPermission(Excise.Objects.Encryption.DocumentAction.Annotate, Strings.AddingText)
-            ? System.Threading.Tasks.Task.CompletedTask
-            : BeginPlacementAsync(Annotations.PlacementForText(text));
-
     private PagePlacementViewModel? _watchedPlacement;
 
     private void OnPlacingPropertyChanged(object? sender, PropertyChangedEventArgs e)

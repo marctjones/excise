@@ -4,7 +4,7 @@ using Excise.App.Services;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="UnsavedChangesGuard"/> needs from the window's view-model: whether a document
+/// What <see cref="UnsavedChangesGuard"/> needs from the rest of the window: whether a document
 /// is open, its name for the prompt, and the ordinary Save, which routes an original to a copy
 /// (#2381).
 /// </summary>

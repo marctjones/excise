@@ -2,9 +2,9 @@ using Excise.Signatures;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
+using Excise.App.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using System;
 
 namespace Excise.App.Composition;
 
@@ -125,7 +125,7 @@ internal static class ApplicationComposition
     /// Call it after <see cref="AddExciseApplicationServices"/>: the last registration wins.
     /// </summary>
     internal static IServiceCollection UseSingleView(
-        this IServiceCollection services, SingleView.IContentDocuments? documents,
+        this IServiceCollection services, Services.IContentDocuments? documents,
         Func<Microsoft.Extensions.Logging.ILoggerFactory, Excise.App.Services.Printing.IDocumentPrinter>? createPrinter = null)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -133,15 +133,15 @@ internal static class ApplicationComposition
             services.AddSingleton(provider => createPrinter(
                 provider.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()));
         services.AddScoped<IWindowHost>(_ => new SingleView.SingleViewHost());
-        services.AddSingleton(provider => new SingleView.OpenedCopies(
+        services.AddSingleton(provider => new Services.OpenedCopies(
             documents ?? throw new InvalidOperationException("Nothing supplies this system's documents."),
-            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.OpenedCopies>>()));
-        services.AddSingleton(provider => new SingleView.SharedCopies(
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Services.OpenedCopies>>()));
+        services.AddSingleton(provider => new Services.SharedCopies(
             documents ?? throw new InvalidOperationException("Nothing supplies this system's documents."),
-            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.SharedCopies>>()));
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Services.SharedCopies>>()));
         services.AddScoped<IFilePicker>(provider => new SingleView.SingleViewFilePicker(
             provider.GetRequiredService<IWindowHost>(),
-            provider.GetRequiredService<SingleView.OpenedCopies>(),
+            provider.GetRequiredService<Services.OpenedCopies>(),
             provider.GetRequiredService<ToastService>(),
             provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.SingleViewFilePicker>>()));
         services.AddScoped<IDialogPresenter>(provider => new SingleView.PanelDialogPresenter(

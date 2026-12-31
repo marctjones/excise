@@ -1,9 +1,5 @@
-using System;
-using System.IO;
 using AwesomeAssertions;
-using Excise.App.Models;
 using Excise.App.Services;
-using Xunit;
 
 namespace Excise.App.Tests;
 
@@ -35,7 +31,7 @@ public class ResetPersistedSettingsBeforeEachTestTests
 
         // And the persisted-preference contract the contamination depended on:
         // a freshly loaded WindowSettings (no file) reports the continuous default.
-        WindowSettings.Load().ContinuousScrollEnabled.Should().BeTrue(
+        WindowSettingsFile.Load().ContinuousScrollEnabled.Should().BeTrue(
             "with no persisted file, continuous scroll is the default");
     }
 

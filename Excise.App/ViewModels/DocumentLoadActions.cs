@@ -1,10 +1,7 @@
-using System;
 using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
+using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Recovery;
-using Excise.App.SingleView;
 using Excise.Signatures;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
@@ -112,7 +109,7 @@ internal sealed class DocumentLoadActions : ViewModelBase
             _logger.LogInformation(">>> STEP 5: Loading Excise.Core document");
             _document.Pdf = recovered == null
                 ? await _acquirer.AcquireAsync(pdfPath, status => _host.OperationStatus = status, _document.Image?.TakeDocument())
-                : await _acquirer.AcquireRecoveredAsync(recovered);
+                : await _acquirer.AcquireRecoveredAsync(recovered.PathToOpen, recovered.Password, recovered.Changes);
             timings.DocumentInstancesLoadedElapsedMs = stopwatch.ElapsedMilliseconds;
 
             await ActivateDocumentAsync(pdfPath, stopwatch, timings);

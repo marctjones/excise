@@ -1,6 +1,5 @@
+using Excise.App.Workspace;
 using AwesomeAssertions;
-using Excise.App;
-using Xunit;
 
 namespace Excise.App.Tests.Unit;
 

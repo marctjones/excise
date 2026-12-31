@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Media;
 using Excise.App.Controls;
+using Excise.App.Models;
 using Excise.App.ViewModels;
 
 namespace Excise.App.Views;

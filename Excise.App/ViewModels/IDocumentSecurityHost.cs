@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="DocumentSecurityActions"/> needs from the window's view-model: the document
+/// What <see cref="DocumentSecurityActions"/> needs from the rest of the window: the document
 /// name that seeds the suggested file name, and showing the Security dialog over the window.
 /// </summary>
 internal interface IDocumentSecurityHost

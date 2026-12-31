@@ -41,7 +41,7 @@ internal sealed class HelpActions
     // #2495: rows are (action, keys), shown as a table; where a key works lives in the action text.
     internal static Models.KeyboardShortcutSheet KeyboardShortcuts(bool mac)
     {
-        string K(string chord) => Services.ShortcutNotation.Format(chord, mac);
+        string K(string chord) => Services.Input.ShortcutNotation.Format(chord, mac);
         string C(string id) => Services.Input.CommandShortcutPolicy.GetDisplayText(Excise.Commands.PdfCommandRegistry.Get(id), mac)!;
         static Models.KeyboardShortcutRow R(string action, string keys) => new(action, keys);
         static Models.KeyboardShortcutGroup G(string title, string? note, params Models.KeyboardShortcutRow[] rows) => new(title, rows, note);

@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -121,7 +116,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
             // active one (or held the active document before the switch).
             if (e.PropertyName == nameof(DocumentTabsViewModel.SelectedTab) &&
                 (window.IsActive || ReferenceEquals(_activeSession?.Window, window)) &&
-                tabs.SelectedTab?.Session is { IsDisposed: false } shown)
+                tabs.SelectedTab?.Session is DocumentSession { IsDisposed: false } shown)
                 _activeSession = shown;
             NotifyOpenDocumentsChanged();
         };
@@ -168,7 +163,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
 
     /// <summary>The session <paramref name="window"/> currently shows.</summary>
     internal DocumentSession? SessionShownIn(Window window) =>
-        (window as MainWindow)?.DocumentTabs?.SelectedTab?.Session
+        (window as MainWindow)?.DocumentTabs?.SelectedTab?.Session as DocumentSession
         ?? _sessions.FirstOrDefault(s => ReferenceEquals(s.Window, window)
                                          && ReferenceEquals(window.DataContext, s.ViewModel))
         ?? _sessions.FirstOrDefault(s => ReferenceEquals(s.Window, window));
@@ -525,12 +520,12 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     {
         if (tab.Session.IsDisposed)
             return Task.CompletedTask;
-        Activate(tab.Session);
+        Activate((DocumentSession)tab.Session);
         return ExecuteAsync(tab.Session.ViewModel.CloseDocumentCommand);
     }
 
     void DocumentTabsViewModel.ITabsHost.MoveTabToNewWindow(DocumentTabsViewModel tabs, DocumentTabViewModel tab) =>
-        MoveToNewWindow(tab.Session);
+        MoveToNewWindow((DocumentSession)tab.Session);
 
     /// <summary>
     /// The strip's "+" button (#1628): pick documents and open them as tabs of

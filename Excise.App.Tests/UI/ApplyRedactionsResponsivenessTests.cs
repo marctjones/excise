@@ -60,13 +60,13 @@ public class ApplyRedactionsResponsivenessTests : IDisposable
         vm.RedactionWorkflow.MarkArea(PdfPageRect.FromContentPoints(1, new PdfRectangle(0, 0, 612, 792)), "mark");
         vm.FileState.PendingRedactionsCount = vm.RedactionWorkflow.PendingCount;
         var output = Path.Combine(_dir, "redacted.pdf");
-        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
         using var started = new ManualResetEventSlim(false);
         using var release = new ManualResetEventSlim(false);
         var real = new RedactionWorkflowService(
             new RedactionService(NullLogger<RedactionService>.Instance, NullLoggerFactory.Instance),
             NullLogger<RedactionWorkflowService>.Instance);
-        vm.SetRedactedCopyRunnerForTests(request =>
+        vm.Redaction.SetRedactedCopyRunnerForTests(request =>
         {
             started.Set();
             release.Wait(TimeSpan.FromSeconds(60));
@@ -85,7 +85,7 @@ public class ApplyRedactionsResponsivenessTests : IDisposable
         vm.DocumentPath.Should().Be(source);
         vm.FileState.AnnotationEditsCount.Should().Be(1);
         vm.RedactionWorkflow.PendingCount.Should().Be(1);
-        dialogs.LastMessage.Should().StartWith(MainWindowViewModel.RedactedCopyWithoutLaterEdits);
+        dialogs.LastMessage.Should().StartWith(RedactionFeature.RedactedCopyWithoutLaterEdits);
     }
 
     [FixedAvaloniaFact(Timeout = 120000)]
@@ -104,7 +104,7 @@ public class ApplyRedactionsResponsivenessTests : IDisposable
         vm.FileState.PendingRedactionsCount = vm.RedactionWorkflow.PendingCount;
 
         var output = Path.Combine(_dir, "redacted.pdf");
-        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
 
         // The engine call: signals it started, holds until released, then does the real work.
         using var started = new ManualResetEventSlim(false);
@@ -113,7 +113,7 @@ public class ApplyRedactionsResponsivenessTests : IDisposable
         var real = new RedactionWorkflowService(
             new RedactionService(NullLogger<RedactionService>.Instance, NullLoggerFactory.Instance),
             NullLogger<RedactionWorkflowService>.Instance);
-        vm.SetRedactedCopyRunnerForTests(request =>
+        vm.Redaction.SetRedactedCopyRunnerForTests(request =>
         {
             Interlocked.Increment(ref runs);
             started.Set();

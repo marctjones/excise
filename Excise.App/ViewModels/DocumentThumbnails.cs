@@ -1,3 +1,4 @@
+using Excise.App.Models;
 using Excise.Core.Document;
 
 namespace Excise.App.ViewModels;

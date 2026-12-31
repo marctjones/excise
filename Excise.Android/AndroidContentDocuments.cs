@@ -6,7 +6,7 @@ using Android.OS;
 using Android.Provider;
 using Android.Runtime;
 using AndroidX.Core.Content;
-using Excise.App.SingleView;
+using Excise.App.Services;
 using AndroidUri = Android.Net.Uri;
 
 namespace Excise.Android;

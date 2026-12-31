@@ -384,7 +384,7 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
         {
             // Several tabs: the command Ctrl+Tab / Ctrl+Shift+Tab executes.
             var index = tabs.Tabs.IndexOf(tab);
-            target = tabs.Tabs[Modulo(index + offset, tabs.Tabs.Count)].Session;
+            target = (DocumentSession)tabs.Tabs[Modulo(index + offset, tabs.Tabs.Count)].Session;
             var command = offset > 0 ? tabs.SelectNextTabCommand : tabs.SelectPreviousTabCommand;
             performSwitch = () =>
             {

@@ -2,9 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Excise.App.Services;
-using Excise.App.SingleView;
 using Microsoft.Extensions.Logging;
-using Excise.App.Workspace;
 
 namespace Excise.App.ViewModels;
 

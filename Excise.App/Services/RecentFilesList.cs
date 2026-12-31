@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
 using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
 
@@ -89,7 +85,7 @@ internal sealed class RecentFilesList
     {
         try
         {
-            foreach (var path in _store.Load().Take(MaxCount).Where(SingleView.OpenedCopies.CanReopen))
+            foreach (var path in _store.Load().Take(MaxCount).Where(Services.OpenedCopies.CanReopen))
                 Files.Add(path);
             _logger.LogInformation("Loaded {Count} recent files", Files.Count);
         }

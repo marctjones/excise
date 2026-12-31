@@ -716,7 +716,7 @@ def app_area(run_dir):
     every rebuild of the ad-hoc-signed bundle is a new app to it, so the app's
     first file read there blocks on an "Excise would like to access files in
     your Documents folder" prompt (2026-09-17: four launches stuck in
-    WindowSettings.Load until killed). Results stay in logs/; only the files
+    WindowSettingsFile.Load until killed). Results stay in logs/; only the files
     the app itself touches live here."""
     rel = pathlib.Path(run_dir).resolve().relative_to(ROOT / "logs")
     area = pathlib.Path("/private/tmp/excise-reader-bench") / rel

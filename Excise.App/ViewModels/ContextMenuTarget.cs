@@ -11,6 +11,9 @@ internal sealed class ContextMenuTarget : ViewModelBase
     /// <summary>1-based page the menu was opened on, 0 when none.</summary>
     public int PageNumber { get; set; }
 
+    /// <summary>Where on the page it was opened, in PDF points; the viewer sets it.</summary>
+    public global::Avalonia.Point? PagePoint { get; set; }
+
     /// <summary>The annotation that was right-clicked, or null (#1815).</summary>
     public PdfAnnotation? Annotation
     {

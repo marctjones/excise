@@ -136,7 +136,7 @@ public class SelectionRedactionApplyTests : IDisposable
         vm.FileState.PendingRedactionsCount = vm.RedactionWorkflow.PendingCount;
 
         var output = Path.Combine(_dir, "redacted.pdf");
-        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
         await vm.ApplyAllRedactionsCommand!.Execute();
         File.Exists(output).Should().BeTrue("Apply must save the redacted copy");
 

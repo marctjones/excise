@@ -1,32 +1,10 @@
-using Excise.Core.Document;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : IAnnotationSelectionHost
+internal partial class MainWindowViewModel
 {
-    /// <summary>Counting annotation edits, and undoing an added annotation.</summary>
-    internal AnnotationEdits AnnotationEdits { get; private set; } = null!;
-
-    /// <summary>The armed annotation tools and the toolbar row and palette that offer them.</summary>
-    public AnnotationToolModes AnnotationTools { get; private set; }
-
-    /// <summary>What the viewer's gestures become, and arming a tool for them.</summary>
-    public AnnotationGestureActions AnnotationGestures { get; private set; } = null!;
-
-    /// <summary>Markup, shapes, stamps, paths, the modal sticky note, and deleting an annotation.</summary>
-    public AnnotationActions Annotations { get; private set; }
-
-    /// <summary>What is being typed or drawn on the page and not yet in the document.</summary>
-    internal PageTyping PageTyping { get; private set; } = null!;
-
-    /// <summary>Click-to-place, click-to-reopen, the open card, moving it, and their undo.</summary>
-    public StickyNoteActions StickyNotes { get; private set; }
-
     // ── The annotation selected on the page (#2643, #2752) ─────────────────
-
-    /// <summary>The selected annotation, moving it, and cut, copy and paste.</summary>
-    public AnnotationSelectionActions AnnotationSelection { get; private set; }
 
     /// <summary>Whether Edit > Cut has something to act on: a focused text box or a selected annotation.</summary>
     public bool CanCut => ClipboardEdit.CanCutFocusedText || AnnotationSelection.Selected != null;
@@ -46,16 +24,11 @@ internal partial class MainWindowViewModel : IAnnotationSelectionHost
     }
 
     /// <summary>Where the context menu was opened, in PDF points. Bound one-way-to-source from the viewer.</summary>
-    public global::Avalonia.Point? ContextMenuPagePoint { get; set; }
+    public global::Avalonia.Point? ContextMenuPagePoint
+    {
+        get => ContextMenu.PagePoint;
+        set => ContextMenu.PagePoint = value;
+    }
 
-    /// <summary>Raised to scroll the page so an area of it shows; the window hands it to its viewer.</summary>
-    internal event EventHandler<PdfPageRect>? PageAreaRevealRequested;
-
-    int IAnnotationSelectionHost.CommandTargetPageIndex => CommandTargetPageIndex;
-
-    bool IAnnotationSelectionHost.CanCopyContent => Permissions.CanCopyContent;
-
-    Task IAnnotationSelectionHost.CommitOpenOnPageEditorsAsync() => PageTyping.CommitOpenEditorsAsync();
-
-    void IAnnotationSelectionHost.RevealOnPage(PdfPageRect area) => PageAreaRevealRequested?.Invoke(this, area);
+    public bool ContextMenuAnnotationIsSignature => Signatures.ContextMenuAnnotationIsSignature;
 }

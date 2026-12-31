@@ -1,7 +1,3 @@
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using Excise.App.ViewModels;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services;
@@ -51,5 +47,5 @@ internal sealed class BookmarkStore(ILogger<BookmarkStore> logger)
     });
 
     private static BookmarkedDocument? Find(IReadOnlyList<BookmarkedDocument> documents, string documentPath) =>
-        documents.FirstOrDefault(d => EditingStateText.SamePath(d.Path, documentPath));
+        documents.FirstOrDefault(d => FilePaths.AreSame(d.Path, documentPath));
 }

@@ -86,7 +86,7 @@ public class SecondRedactionSaveScrubTests : IDisposable
         await vm.LoadDocumentAsync(source);
 
         // ── first pass: the redacted-copy workflow, which DOES scrub ──────────
-        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(copy));
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(copy));
         vm.IsRedactionMode = true;
         vm.RedactionWorkflow.MarkArea(
             PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 675, 560, 750)), Secret);
@@ -129,7 +129,7 @@ public class SecondRedactionSaveScrubTests : IDisposable
         // with the second redaction simply absent from the output. Filed
         // separately; it is not what #898 asks about.
         var copy2 = Path.Combine(_tempDir, "redacted-copy-2.pdf");
-        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(copy2));
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(copy2));
         vm.IsRedactionMode = true;
         vm.RedactionWorkflow.MarkArea(
             PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 560, 560, 640)), Secret);

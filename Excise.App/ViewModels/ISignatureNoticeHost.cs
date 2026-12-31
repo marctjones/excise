@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>What <see cref="SignatureNoticeViewModel"/> needs from the window's view-model (#2666).</summary>
+/// <summary>What <see cref="SignatureNoticeViewModel"/> needs from the rest of the window (#2666).</summary>
 internal interface ISignatureNoticeHost
 {
     /// <summary>The PDF on disk that is checked: for an opened image, its converted copy.</summary>

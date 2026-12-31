@@ -63,7 +63,7 @@ internal sealed class SingleMainViewSigning
         dialog.Opened += (_, _) => panel.FocusText();
         var typed = await dialog.ShowAsync<string?>();
         if (typed != null && _view.Connected is { } viewModel)
-            await viewModel.PlaceTextAsync(typed);
+            await viewModel.Comments.PlaceTextAsync(typed);
     }
 
     // ── placing ─────────────────────────────────────────────────────────────

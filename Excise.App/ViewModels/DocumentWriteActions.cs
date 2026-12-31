@@ -1,8 +1,5 @@
-using System;
-using System.IO;
-using System.Threading.Tasks;
+using Excise.App.Models;
 using Excise.App.Services;
-using Excise.App.SingleView;
 using Excise.Signatures;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
@@ -118,7 +115,7 @@ internal sealed class DocumentWriteActions
             _undoPastSave.Keep(outcome.Previous!);
             _editingState.MarkSavedKeepingMarks();
             // #1989: say which file is the output and that the original was left alone.
-            if (EditingStateText.SamePath(filePath, sourcePath))
+            if (FilePaths.AreSame(filePath, sourcePath))
                 _editingState.ClearSaveFailure();
             else
                 _editingState.RecordSavedOutput(filePath, sourcePath, isRedactedCopy: false);

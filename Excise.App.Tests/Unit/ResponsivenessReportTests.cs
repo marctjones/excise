@@ -1,11 +1,8 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Excise.App.Models;
 using Excise.App.Services;
-using Excise.App.ViewModels;
-using System;
-using System.IO;
 using System.Text.Json;
-using Xunit;
 
 namespace Excise.App.Tests.Unit;
 

@@ -1,9 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reactive.Linq;
-using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Excise.App.Services;
@@ -13,7 +8,6 @@ using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Excise.App.Models;
 
 namespace Excise.App.SingleView;
 
@@ -455,6 +449,6 @@ internal sealed class SingleViewSession
             ViewModel.ToastService.ShowError(Strings.TheFileCouldNotBeRead);
             return;
         }
-        await App.OpenPathAsync(ViewModel, path, _logger);
+        await ActivatedFile.OpenAsync(ViewModel, path, _logger);
     }
 }

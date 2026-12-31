@@ -1,14 +1,11 @@
 using System.Reactive.Linq;
 using AwesomeAssertions;
-using Avalonia.Headless;
 using Avalonia.Threading;
 using Excise.App.Services;
-using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Objects.Primitives;
-using Xunit;
 
 namespace Excise.App.Tests.UI;
 
@@ -425,7 +422,7 @@ public class UnsavedChangesOnCloseTests : IDisposable
         await MakeDirtyAsync(vm);
 
         dialog.Decision = UnsavedChangesDecision.Cancel;
-        await Excise.App.App.OpenPathAsync(
+        await ActivatedFile.OpenAsync(
             vm, second, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
 
         dialog.UnsavedPromptCount.Should().Be(1,

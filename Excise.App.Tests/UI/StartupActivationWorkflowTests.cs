@@ -1,16 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
-using Xunit;
 
 namespace Excise.App.Tests.UI;
 
@@ -20,7 +14,7 @@ namespace Excise.App.Tests.UI;
 /// --mode direct-exec</c> (a shell script) and
 /// (a source-text check that the docs mention the handler, not that it works).
 ///
-/// <see cref="Excise.App.StartupDocumentResolver"/> is already unit-tested
+/// <see cref="Excise.App.Workspace.StartupDocumentResolver"/> is already unit-tested
 /// (arg-parsing precedence, PSN skip, file URIs, missing/non-pdf rejection —
 /// see <c>StartupDocumentResolverTests</c>), but that only proves a path can be
 /// EXTRACTED from argv; it never proves the extracted path actually reaches
@@ -57,13 +51,13 @@ public class StartupActivationWorkflowTests
             // a platform option ahead of the real path, exactly like a user
             // running `excise --some-flag file.pdf`.
             var processArgs = new[] { "--some-flag", path };
-            var resolved = Excise.App.StartupDocumentResolver.Resolve(lifetimeArgs: null, processArgs);
+            var resolved = Excise.App.Workspace.StartupDocumentResolver.Resolve(lifetimeArgs: null, processArgs);
             resolved.Should().Be(Path.GetFullPath(path), "sanity: the resolver must find the path before we test loading it");
 
             var vm = MainWindowViewModelTestFactory.Create();
             vm.IsDocumentLoaded.Should().BeFalse("fixture sanity — nothing loaded yet");
 
-            await Excise.App.App.OpenPathAsync(vm, resolved!, NullLogger.Instance);
+            await ActivatedFile.OpenAsync(vm, resolved!, NullLogger.Instance);
 
             vm.IsDocumentLoaded.Should().BeTrue(
                 "the path StartupDocumentResolver extracts from command-line args must actually end up loaded — " +
@@ -103,7 +97,7 @@ public class StartupActivationWorkflowTests
                 "it must skip the non-pdf file and the pdf that doesn't exist, and pick the real one");
 
             var vm = MainWindowViewModelTestFactory.Create();
-            await Excise.App.App.OpenPathAsync(vm, resolved!, NullLogger.Instance);
+            await ActivatedFile.OpenAsync(vm, resolved!, NullLogger.Instance);
 
             vm.IsDocumentLoaded.Should().BeTrue(
                 "the path resolved from a macOS file-activation event must actually end up loaded");

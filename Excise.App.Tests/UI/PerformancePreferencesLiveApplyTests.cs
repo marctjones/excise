@@ -1,11 +1,5 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 using System.Reactive.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -17,11 +11,9 @@ using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Tests.Controls;
-using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
-using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.Tests.UI;
@@ -310,11 +302,11 @@ public class PerformancePreferencesLiveApplyTests
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.ContinuousTileCacheByteBudget.Should().Be(64 * MiB);
 
-            WindowSettings.Load().PerformancePreset.Should().Be("Lean", "Save persists immediately");
+            WindowSettingsFile.Load().PerformancePreset.Should().Be("Lean", "Save persists immediately");
 
             window.Close();
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            var afterClose = WindowSettings.Load();
+            var afterClose = WindowSettingsFile.Load();
             afterClose.PerformancePreset.Should().Be("Lean", "the window-close writer must not revert a Preferences save");
             afterClose.TileCacheBudgetMb.Should().Be(64);
         }

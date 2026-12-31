@@ -6,7 +6,7 @@ using Excise.Objects.Encryption;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="FormFieldActions"/> needs from the window's view-model: the open document and
+/// What <see cref="FormFieldActions"/> needs from the rest of the window: the open document and
 /// page, the /P gate, telling the Save button and status bar that the document became dirty,
 /// rebuilding the view after an undo or redo, and the save steps a flattened copy shares with
 /// every other save.

@@ -1,8 +1,4 @@
-using System;
-using System.Globalization;
-using System.IO;
 using Excise.App.Models;
-using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services.Host;
 
@@ -46,43 +42,4 @@ internal interface ISettingsStore
 
     /// <summary>Persists <paramref name="zoom"/>.</summary>
     void SaveZoom(double zoom);
-}
-
-/// <summary>
-/// The production <see cref="ISettingsStore"/>.
-/// </summary>
-/// <remarks>
-/// Delegates to <see cref="WindowSettings"/>'s existing statics rather than
-/// re-implementing them, so the lock discipline in
-/// <see cref="WindowSettings.Update"/> keeps working unchanged,
-/// and the tests that call those statics directly still observe what the app
-/// writes.
-/// </remarks>
-internal sealed class FileSettingsStore(ILogger<FileSettingsStore>? logger = null) : ISettingsStore
-{
-    /// <inheritdoc />
-    public WindowSettings Load() => WindowSettings.Load(logger);
-
-    /// <inheritdoc />
-    public void Update(Action<WindowSettings> mutate) => WindowSettings.Update(mutate, logger);
-
-    /// <inheritdoc />
-    public double? LoadZoom()
-    {
-        var path = AppPaths.ZoomSettingsPath;
-        if (!File.Exists(path))
-            return null;
-
-        var text = File.ReadAllText(path).Trim();
-        return double.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var zoom)
-            ? zoom
-            : null;
-    }
-
-    /// <inheritdoc />
-    public void SaveZoom(double zoom)
-    {
-        // AppPaths.ConfigDir ensures the directory exists.
-        File.WriteAllText(AppPaths.ZoomSettingsPath, zoom.ToString(CultureInfo.InvariantCulture));
-    }
 }

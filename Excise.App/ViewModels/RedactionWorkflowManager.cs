@@ -52,6 +52,25 @@ internal class RedactionWorkflowManager : ReactiveObject
         _pending.CollectionChanged += (_, _) => RefreshEntries();
     }
 
+    private RedactionPreferences _preferences = new();
+
+    /// <summary>
+    /// The user's redaction preferences (#1840): committed by replacing the
+    /// record, never by editing one in place (the Preferences dialog edits its
+    /// own copy). <see cref="RedactionPreferences.ToOptions"/> turns them into
+    /// the engine's options.
+    /// </summary>
+    public RedactionPreferences Preferences
+    {
+        get => _preferences;
+        set => this.RaiseAndSetIfChanged(ref _preferences, value);
+    }
+
+    /// <summary>
+    /// The marks are being applied to a private copy (#2074). A mark or an edit made now would be left out of it.
+    /// </summary>
+    public bool IsApplying { get; set; }
+
     private readonly Dictionary<SearchTerm, PendingRedactionGroup> _groups = new();
     private IReadOnlyList<object> _entries = [];
 

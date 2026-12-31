@@ -1,9 +1,8 @@
-using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Threading.Tasks;
 using Avalonia.Controls;
+using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services.Printing;

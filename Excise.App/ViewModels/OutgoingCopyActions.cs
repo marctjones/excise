@@ -1,18 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Objects.Encryption;
 using Excise.Redaction;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>What <see cref="OutgoingCopyActions"/> needs from the window's view-model.</summary>
+/// <summary>What <see cref="OutgoingCopyActions"/> needs from the rest of the window.</summary>
 internal interface IOutgoingCopyHost : IOperationStatus
 {
     /// <summary>Put a form field, text box or note still being typed into the document.</summary>
@@ -111,8 +106,8 @@ internal sealed class OutgoingCopyActions
     {
         while (await pick() is { Length: > 0 } path)
         {
-            var isOpen = _documentService.CurrentFilePath is { } open && EditingStateText.SamePath(path, open);
-            if (!isOpen && sources?.Any(source => EditingStateText.SamePath(path, source)) != true)
+            var isOpen = _documentService.CurrentFilePath is { } open && FilePaths.AreSame(path, open);
+            if (!isOpen && sources?.Any(source => FilePaths.AreSame(path, source)) != true)
                 return path;
             await _dialogService.ShowMessageAsync(Strings.ChooseAnotherName,
                 isOpen

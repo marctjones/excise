@@ -4,6 +4,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services.Assistant;
+using Excise.App.Services;
 
 namespace Excise.App.Tests.Unit;
 
@@ -258,12 +259,12 @@ public sealed class AssistantModelTests : IDisposable
     [Fact]
     public void TheChoice_IsKept_WithoutTheKey()
     {
-        WindowSettings.Update(s => s.Assistant = new AssistantSettings
+        WindowSettingsFile.Update(s => s.Assistant = new AssistantSettings
         {
             Provider = nameof(AssistantProvider.LocalServer),
             LocalModel = "qwen3:8b",
         });
-        var loaded = WindowSettings.Load().Assistant;
+        var loaded = WindowSettingsFile.Load().Assistant;
         loaded.GetProvider().Should().Be(AssistantProvider.LocalServer);
         loaded.LocalModel.Should().Be("qwen3:8b");
         typeof(AssistantSettings).GetProperties().Should().NotContain(p => p.Name.Contains("Key"));

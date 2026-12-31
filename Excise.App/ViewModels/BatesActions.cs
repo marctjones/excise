@@ -1,5 +1,6 @@
 using System.Reactive;
 using System.Globalization;
+using Excise.App.Models;
 using Excise.App.Services.Host;
 using Excise.Authoring.Editing;
 using Microsoft.Extensions.Logging;

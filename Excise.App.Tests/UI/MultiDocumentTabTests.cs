@@ -1,4 +1,3 @@
-using Excise.App.Tests.Utilities;
 using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
@@ -14,7 +13,6 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.App.Workspace;
 using Excise.Avalonia.Controls;
-using Xunit;
 using Harness = Excise.App.Tests.UI.MultiDocumentSessionTests.Harness;
 
 namespace Excise.App.Tests.UI;
@@ -135,7 +133,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         window.DataContext.Should().BeSameAs(tabs.SelectedTab.Session.ViewModel);
         window.DataContext.Should().NotBeSameAs(first.ViewModel);
         harness.Workspace.ActiveSession!.ViewModel.DocumentName.Should().Be("t2.pdf");
-        first.Window.Should().BeSameAs(tabs.SelectedTab.Session.Window, "both sessions are hosted by the one window");
+        first.Window.Should().BeSameAs(((DocumentSession)tabs.SelectedTab.Session).Window, "both sessions are hosted by the one window");
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -271,7 +269,7 @@ public sealed class MultiDocumentTabTests : IDisposable
     {
         using var harness = new Harness();
         var (_, window, tabs) = await OpenTabsAsync(harness, NewPdf("m1.pdf", "M1"), NewPdf("m2.pdf", "M2"));
-        var moving = tabs.Tabs[1].Session;
+        var moving = (DocumentSession)tabs.Tabs[1].Session;
         await moving.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         await tabs.Tabs[1].MoveToNewWindowCommand.Execute();

@@ -95,7 +95,7 @@ public class EditingStateClarityTests : IDisposable
         var sourceBytes = File.ReadAllBytes(source);
         using var h = await OpenAsync(source);
         var vm = h.Vm;
-        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
 
         vm.IsRedactionMode = true;
         MarkWholePage(vm);

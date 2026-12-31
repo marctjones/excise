@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="HiddenTextRevealViewModel"/> needs from the window's view-model: whether a
+/// What <see cref="HiddenTextRevealViewModel"/> needs from the rest of the window: whether a
 /// document is open, the file it scans (fresh from disk), and the page it scans.
 /// </summary>
 internal interface IHiddenTextHost

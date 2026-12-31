@@ -155,7 +155,7 @@ public class RedactionAndSearchCommandTests
         await vm.LoadDocumentAsync(sourcePath);
 
         // Stub the save-path dialog (headless has no picker / desktop MainWindow).
-        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(outputPath));
+        vm.Redaction.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(outputPath));
 
         // Mark a pending redaction over the top token only, in content space.
         vm.IsRedactionMode = true;

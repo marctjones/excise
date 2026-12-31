@@ -4,7 +4,7 @@ using Android.App;
 using Android.Content;
 using AwesomeAssertions;
 using Excise.Android;
-using Excise.App.SingleView;
+using Excise.App.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using AndroidUri = Android.Net.Uri;
 

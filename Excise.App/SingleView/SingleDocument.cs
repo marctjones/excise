@@ -7,7 +7,6 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.Services.Recovery;
 using Excise.App.ViewModels;
-using Excise.App.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Excise.App.SingleView;

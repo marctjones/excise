@@ -40,14 +40,14 @@ internal sealed class MainWindowViewerConnection
         redactions.RevealRequested += reveal;
         review.RevealRequested += reveal;
         review.ListReady += _window.OnRedactionReviewReady;
-        viewModel.PageAreaRevealRequested += reveal;
+        viewModel.ViewerRequests.PageAreaRevealRequested += reveal;
         remember(() =>
         {
             hidden.RevealRequested -= reveal;
             redactions.RevealRequested -= reveal;
             review.RevealRequested -= reveal;
             review.ListReady -= _window.OnRedactionReviewReady;
-            viewModel.PageAreaRevealRequested -= reveal;
+            viewModel.ViewerRequests.PageAreaRevealRequested -= reveal;
         });
 
         // The pane's findings at their boxes, while it is open.

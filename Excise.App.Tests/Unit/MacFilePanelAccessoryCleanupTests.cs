@@ -1,8 +1,6 @@
-using System;
 using System.Runtime.InteropServices;
+using Excise.App.Services.Host;
 using AwesomeAssertions;
-using Excise.App.Services;
-using Xunit;
 
 namespace Excise.App.Tests.Unit;
 

@@ -6,7 +6,7 @@ using Excise.Redaction;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>What <see cref="RedactionReviewViewModel"/> needs from the window's view-model.</summary>
+/// <summary>What <see cref="RedactionReviewViewModel"/> needs from the rest of the window.</summary>
 internal interface IRedactionReviewHost
 {
     /// <summary>The open document as edited, or null.</summary>

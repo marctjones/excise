@@ -1,6 +1,5 @@
-using System;
-using System.Threading.Tasks;
 using Excise.Annotations;
+using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Core.Document;
 using ReactiveUI;
@@ -15,14 +14,15 @@ namespace Excise.App.ViewModels;
 internal sealed class AnnotationInventory : ViewModelBase
 {
     private readonly PdfDocumentService _documentService;
-    private readonly CommentsPaneViewModel _comments;
     private int _version;
 
-    public AnnotationInventory(PdfDocumentService documentService, CommentsPaneViewModel comments)
+    public AnnotationInventory(PdfDocumentService documentService)
     {
         _documentService = documentService;
-        _comments = comments;
     }
+
+    /// <summary>The comments were read again; the pane lists them.</summary>
+    internal event EventHandler<IReadOnlyList<PdfComment>>? CommentsRead;
 
     private int _redactMarkCount;
 
@@ -110,6 +110,6 @@ internal sealed class AnnotationInventory : ViewModelBase
         RedactMarkCount = inventory.RedactMarkCount;
         HasSignaturePictures = inventory.HasSignaturePictures;
         this.RaisePropertyChanged(nameof(RedactMarkNotice));
-        _comments.Show(inventory.Comments);
+        CommentsRead?.Invoke(this, inventory.Comments);
     }
 }

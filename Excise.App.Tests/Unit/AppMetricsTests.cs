@@ -1,20 +1,13 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics.Metrics;
 using System.Globalization;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
-using System.Threading.Tasks;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Excise.App.Services;
-using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
-using Excise.Core.Document;
 
 namespace Excise.App.Tests.Unit;
 

@@ -1,5 +1,4 @@
 using Excise.Avalonia.Controls;
-using Excise.Objects.Encryption;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -8,12 +7,8 @@ namespace Excise.App.ViewModels;
 /// The active tool. It lives on <see cref="ViewModels.PageTool"/>; here is what the window does when it
 /// changes, and the <c>Is…Mode</c> names bindings and tests use.
 /// </summary>
-internal partial class MainWindowViewModel : IAnnotationToolHost
+internal partial class MainWindowViewModel
 {
-    internal PageTool PageTool { get; } = new();
-
-    public AreaToolActions AreaTools { get; private set; } = null!;
-
     /// <summary>The active tool. Set it through <see cref="PageTool"/> or the <c>Is…Mode</c> properties.</summary>
     public ActiveTool ActiveTool => PageTool.Active;
 
@@ -82,17 +77,5 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
             case ActiveTool.Crop: this.RaisePropertyChanged(nameof(IsCropMode)); break;
             case ActiveTool.CopyArea: this.RaisePropertyChanged(nameof(IsCopyAreaMode)); break;
         }
-    }
-
-    bool IAnnotationToolHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        Permissions.EnsureDocumentPermission(action, actionDescription);
-
-    void IAnnotationToolHost.FinishDrawing() => PageTyping.FinishDrawing();
-
-    void IAnnotationToolHost.RaiseArmedToolChanged()
-    {
-        this.RaisePropertyChanged(nameof(CurrentModeText));
-        this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
-        RaiseToolSelection(); // #1988: arming Highlight moves the selection off Select Text
     }
 }

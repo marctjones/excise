@@ -1,18 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reactive.Linq;
-using System.Threading.Tasks;
-using Avalonia.Platform.Storage;
 using AwesomeAssertions;
 using Excise.App.Services.Host;
-using Excise.App.Tests.Utilities;
+using Excise.App.Services;
 using Excise.App.Tests.Utilities.Fakes;
-using Moq;
-using Xunit;
-using Excise.App.Models;
-using Excise.App.ViewModels;
 
 namespace Excise.App.Tests.UI;
 
@@ -240,7 +230,7 @@ public class HostSeamTests
     [InlineData("F3", false, "F3")]
     public void ShortcutNotation_FormatsPerPlatform(string chord, bool mac, string expected)
     {
-        Excise.App.Services.ShortcutNotation.Format(chord, mac).Should().Be(expected);
+        Excise.App.Services.Input.ShortcutNotation.Format(chord, mac).Should().Be(expected);
     }
 
     [Fact]
@@ -256,7 +246,7 @@ public class HostSeamTests
         var vm = MainWindowViewModelTestFactory.Create(filePicker: picker);
 
         var suggested = Path.Combine(Path.GetTempPath(), "case-notes.pdf");
-        var request = vm.BuildRedactedSaveRequest(suggested);
+        var request = vm.Redaction.BuildRedactedSaveRequest(suggested);
 
         request.Title.Should().Be("Save Redacted PDF (0 areas will be redacted)");
         request.DefaultExtension.Should().Be("pdf");

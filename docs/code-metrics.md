@@ -157,7 +157,7 @@ A record, not a baseline: nothing reads this list, and line numbers are left out
 | 27 | `CompositeDeviceCmykGroupBitmap` | `Excise.Rendering/SkiaRenderer.XObjects.cs` |
 | 27 | `Next` | `Excise.XfaJavaScript/JsLexer.cs` |
 | 26 | `.ctor` | `Excise.App/Models/InvoiceSheet.cs` |
-| 26 | `Sweep` | `Excise.App/Services/MacFilePanelAccessoryCleanup.cs` |
+| 26 | `Sweep` | `Excise.App/Services/Host/MacFilePanelAccessoryCleanup.cs` |
 | 26 | `SignAsync` | `Excise.App/ViewModels/CertificateSigningActions.cs` |
 | 26 | `RunStep` | `Excise.Avalonia/Controls/Viewer/ContinuousLookAheadScheduler.cs` |
 | 26 | `ExecuteColorOperator` | `Excise.Content/ContentStreamWalker.Operators.cs` |

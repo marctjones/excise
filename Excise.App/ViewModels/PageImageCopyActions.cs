@@ -141,7 +141,7 @@ internal sealed class PageImageCopyActions
     }
 }
 
-/// <summary>What <see cref="PageImageCopyActions"/> needs from the window's view-model.</summary>
+/// <summary>What <see cref="PageImageCopyActions"/> needs from the rest of the window.</summary>
 internal interface IPageImageCopyHost
 {
     /// <summary>The page the command acts on: the selected page, else the page on screen.</summary>

@@ -1068,7 +1068,7 @@ internal sealed class FormFieldActions : ViewModelBase
     private async Task WriteFlattenedFormCopyAsync(string filePath, MarkedAreasDecision marked)
     {
         // #2589: the open document keeps its form and signatures, so its own file must keep them too.
-        if (_host.CurrentFilePath is { Length: > 0 } openPath && EditingStateText.SamePath(filePath, openPath))
+        if (_host.CurrentFilePath is { Length: > 0 } openPath && FilePaths.AreSame(filePath, openPath))
         {
             _toastService.ShowError(
                 Strings.TheCopyWasNotSaved,
