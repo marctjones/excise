@@ -7,6 +7,7 @@ Reads <folder>/outputs/<tool>/<task>.pdf and writes <folder>/scores.json and <fo
 --unredact also lets `excise unredact` attack every file, as one attacker more. It never decides a score.
 """
 import argparse
+import html
 import hashlib
 import io
 import json
@@ -58,8 +59,34 @@ def ink_left(before, after, clean=None):
         ink = ink & (clean >= middle)
         if not ink.any():
             return 0.0
+    else:                       # nothing says what else is here: an underline or a table line is not the secret
+        lines = before < middle
+        across, down = lines.mean(1) > 0.95, lines.mean(0) > 0.95
+        for i in np.flatnonzero(across):
+            ink[max(0, i - 1):i + 2] = paper[max(0, i - 1):i + 2] = False
+        for i in np.flatnonzero(down):
+            ink[:, max(0, i - 1):i + 2] = paper[:, max(0, i - 1):i + 2] = False
+        if not ink.any() or not paper.any():
+            return 0.0
     dark = after < max(middle, 1)
+    dark &= ~solid(dark)
     return max(0.0, float(dark[ink].mean() - dark[paper].mean()))
+
+
+def solid(dark):
+    """The points in a black area that is too thick for a letter. A box can end inside the place that is compared."""
+    side = max(9, min(dark.shape) // 2)
+    if min(dark.shape) < side:
+        return np.zeros(dark.shape, bool)
+    sums = np.pad(dark.astype(int).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    full = sums[side:, side:] - sums[:-side, side:] - sums[side:, :-side] + sums[:-side, :-side] == side * side
+    marks = np.zeros((dark.shape[0] + 1, dark.shape[1] + 1), int)
+    h, w = full.shape
+    marks[:h, :w] += full
+    marks[side:side + h, :w] -= full
+    marks[:h, side:side + w] -= full
+    marks[side:side + h, side:side + w] += full
+    return marks.cumsum(0).cumsum(1)[:-1, :-1] > 0
 
 
 def survivors(data, clean, secrets):
@@ -69,7 +96,12 @@ def survivors(data, clean, secrets):
         f.write(data)
         f.flush()
         now = words_with_places(f.name)
-    allowed = {squeeze(w[5]) for w in words_with_places(clean)}
+    allowed = set()
+    for word in words_with_places(clean):
+        rest = [squeeze(word[5])]           # of an address that has the secret in it, the parts around it may stay
+        for s in map(squeeze, secrets):
+            rest = [part for text in rest for part in (text.split(s) if len(s) >= 5 else [text])]
+        allowed.update(part for part in rest if part)
     return [w for w in now if squeeze(w[5]) in allowed and not any(holds(w[5], s) for s in secrets)], now
 
 
@@ -143,7 +175,7 @@ def words_with_places(path):
             page += 1
         match = re.search(r'xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)" yMax="([\d.-]+)">(.*)</word>', line)
         if match:
-            out.append((page, *(float(v) for v in match.groups()[:4]), match.group(5)))
+            out.append((page, *(float(v) for v in match.groups()[:4]), html.unescape(match.group(5))))
     return out
 
 

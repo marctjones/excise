@@ -6,7 +6,6 @@
 real-tasks.json says what to redact in each document, and in how many places it is. The documents come from
 scripts/download-redaction-files.py. They were never made without the secret, so there is no clean copy to compare with.
 """
-import html
 import io
 import json
 import shutil
@@ -36,7 +35,7 @@ def inside(source, area):
     with pikepdf.open(source) as pdf:
         height = float(pdf.pages[area["page"] - 1].mediabox[3])
     l, b, r, t = area["rect"]
-    return [html.unescape(w) for page, x0, y0, x1, y1, w in words_with_places(source)
+    return [w for page, x0, y0, x1, y1, w in words_with_places(source)
             if page == area["page"] and min(x1, r) > max(x0, l) and min(y1, height - b) - max(y0, height - t) > 0.3 * (y1 - y0)]
 
 
