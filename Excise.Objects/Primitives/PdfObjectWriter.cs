@@ -1,8 +1,7 @@
 using System.Globalization;
 using System.Text;
-using Excise.Objects.Primitives;
 
-namespace Excise.Objects.IO;
+namespace Excise.Objects.Primitives;
 
 /// <summary>
 /// Serializes PDF objects to their text representation.

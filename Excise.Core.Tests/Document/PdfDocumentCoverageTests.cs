@@ -4,7 +4,7 @@ using Excise.Content;
 using Excise.Content.Layers;
 using Excise.Core.Document;
 using Excise.Forms;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using System.Text;

@@ -4,10 +4,10 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Fonts;
 using Excise.HiddenContent;
+using Excise.Objects;
 using Excise.Objects.ColorSpaces;
 using Excise.Objects.Filters.Jbig2;
 using Excise.Objects.IO;
-using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;
 using Excise.Redaction;
 using Excise.Xfa.FormCalc;
@@ -218,7 +218,7 @@ public class DamagedFileLimitTests
     private static PdfObject? TryGet(PdfDocument doc, int number)
     {
         try { return doc.GetObject(number); }
-        catch (Excise.Objects.Parsing.PdfParseException) { return null; }
+        catch (Excise.Objects.PdfParseException) { return null; }
     }
 
     // #2652 ------------------------------------------------------------------

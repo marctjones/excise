@@ -9,7 +9,7 @@ using Excise.Avalonia.Controls;
 using Excise.Avalonia.Imaging;
 using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using Excise.Rendering;
 using Excise.TestSupport;
 using SkiaSharp;

@@ -471,7 +471,7 @@ internal sealed class CidCMap
             // CMap needs about 29,000 writes; a full 2-byte range 65,536.
             _rangeWrites += end - lowCode + 1;
             if (_rangeWrites > MaxTotalRangeWrites)
-                throw new Excise.Objects.Parsing.PdfParseException(
+                throw new Excise.Objects.PdfParseException(
                     $"CMap ranges expand to more than {MaxTotalRangeWrites} code mappings; refused (#2300).");
 
             for (var code = (long)lowCode; code <= end; code++)

@@ -77,7 +77,7 @@ public partial class PdfPage
         if (contentsObj is PdfArray array)
         {
             // Multiple content streams - concatenate
-            const long limit = Excise.Objects.Filters.StreamDecodeLimits.MaxDecompressedBytes;
+            const long limit = Excise.Objects.StreamDecodeLimits.MaxDecompressedBytes;
             var complete = true;
             var parts = new List<byte[]>();
             var total = 0L;
@@ -92,7 +92,7 @@ public partial class PdfPage
                 if (total > 0 && contentStream.DecodesToMoreThan(limit - total))
                 {
                     if (!skipRecoverableContentStreams)
-                        Excise.Objects.Filters.StreamDecodeLimits.ThrowIfExceeded(long.MaxValue, limit);
+                        Excise.Objects.StreamDecodeLimits.ThrowIfExceeded(long.MaxValue, limit);
                     warningList.Add(ContentStreamReadWarning.TooMuchContent(
                         contentStream.ObjectNumber ?? 0, contentStream.GenerationNumber ?? 0));
                     complete = false;

@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Excise.Objects.Encryption;
-using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;
 using Xunit;
 

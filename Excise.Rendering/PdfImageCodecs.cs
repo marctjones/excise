@@ -1,3 +1,4 @@
+using Excise.Objects;
 using BitMiracle.LibJpeg.Classic;
 using Excise.Objects.Filters;
 

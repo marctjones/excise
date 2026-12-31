@@ -1,7 +1,6 @@
+using Excise.Objects;
 using BitMiracle.LibJpeg.Classic;
 using Excise.Objects.ColorSpaces;
-using Excise.Objects.Filters;
-using Excise.Objects.Parsing;
 using Excise.Objects.Pictures;
 using SkiaSharp;
 
@@ -485,7 +484,7 @@ internal static class DctImageDecoder
     }
 
     /// <summary>The 1/d scale to read the samples at; <paramref name="reducedForCeiling"/> when full size is past the decode ceiling.</summary>
-    /// <exception cref="Excise.Objects.Parsing.PdfParseException">Past the decode ceiling at any scale.</exception>
+    /// <exception cref="Excise.Objects.PdfParseException">Past the decode ceiling at any scale.</exception>
     private static int ChooseColorantScale(
         jpeg_decompress_struct decompressor, DctColorantDecodeRequest request, out bool reducedForCeiling)
     {
@@ -563,7 +562,7 @@ internal static class DctImageDecoder
     /// The JPEG's components as they are stored, one byte each and with no colour transform, for a caller
     /// that knows what they mean. Null for a JPEG that cannot be decoded or has another number of them.
     /// </summary>
-    /// <exception cref="Excise.Objects.Parsing.PdfParseException">Past the decode ceiling.</exception>
+    /// <exception cref="Excise.Objects.PdfParseException">Past the decode ceiling.</exception>
     internal static (byte[] Samples, int Width, int Height)? DecodeSamples(byte[] jpeg, int components)
     {
         var decompressor = new jpeg_decompress_struct();
@@ -804,19 +803,19 @@ internal static class DctImageDecoder
     /// The typed resource guard for an image past the ceiling either in its
     /// decoded output or, for a multi-scan JPEG, in its coefficient buffers.
     /// </summary>
-    private static Excise.Objects.Parsing.PdfParseException CeilingRefusal(
+    private static Excise.Objects.PdfParseException CeilingRefusal(
         string what, long width, long height, long bytesPerPixel, long coefficientBytes, long maxBytes)
     {
         try
         {
             StreamDecodeLimits.ThrowIfImageExceeds(what, width, height, bytesPerPixel, maxBytes);
         }
-        catch (Excise.Objects.Parsing.PdfParseException ex) when (ex.IsResourceGuard)
+        catch (Excise.Objects.PdfParseException ex) when (ex.IsResourceGuard)
         {
             return ex;
         }
 
-        return new Excise.Objects.Parsing.PdfParseException(
+        return new Excise.Objects.PdfParseException(
             $"{what} declares {width:N0} x {height:N0}, whose multi-scan decode needs {coefficientBytes:N0} bytes " +
             $"of whole-image coefficient buffers, past the {maxBytes:N0}-byte decode ceiling (ISO 32000-2 §7.4) " +
             "-- refused before allocating.")

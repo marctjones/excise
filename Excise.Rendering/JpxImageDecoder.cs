@@ -1,5 +1,5 @@
+using Excise.Objects;
 using Excise.Objects.ColorSpaces;
-using Excise.Objects.Filters;
 using Excise.Objects.Filters.Jpx;
 using SkiaSharp;
 

@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Excise.Objects.Filters;
-using Excise.Objects.Filters.Ccitt;
 using Excise.Objects.Primitives;
 using Xunit;
 

@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Excise.Attachments;
 using Excise.Core.Document;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using Excise.Redaction;
 
 namespace Excise.Native;

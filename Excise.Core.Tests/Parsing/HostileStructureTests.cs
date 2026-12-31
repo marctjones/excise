@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Content;
 using Excise.Core.Document;
+using Excise.Objects;
 using Excise.Objects.Filters;
 using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;

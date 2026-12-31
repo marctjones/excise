@@ -2,6 +2,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Assembly;
 using Excise.Core.Document;
+using Excise.Objects;
 using Excise.Objects.Encryption;
 using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;

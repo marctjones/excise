@@ -1,6 +1,6 @@
 using Excise.Assembly;
 using Excise.Core.Document;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;

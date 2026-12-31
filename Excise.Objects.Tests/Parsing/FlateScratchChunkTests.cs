@@ -60,7 +60,7 @@ public class FlateScratchChunkTests
     {
         var decoded = new byte[50_000];
         var act = () => FlateFilterDecoder.DecodeFlateData(Flate(decoded), maxDecodedBytes: 10_000);
-        act.Should().Throw<Excise.Objects.Parsing.PdfParseException>();
+        act.Should().Throw<Excise.Objects.PdfParseException>();
     }
 
     private static byte[] Flate(byte[] data)

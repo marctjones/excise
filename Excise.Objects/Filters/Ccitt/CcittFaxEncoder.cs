@@ -1,5 +1,5 @@
 using System.Numerics;
-using Tables = Excise.Objects.Filters.Ccitt.CcittFaxFilterDecoder.CcittTables;
+using Tables = Excise.Objects.Filters.Ccitt.CcittFaxDecoder.CcittTables;
 
 namespace Excise.Objects.Filters.Ccitt;
 

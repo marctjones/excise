@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;
 
 // #2363: the PDF standard security handler (ISO 32000-2 §7.6.4) mandates MD5 and RC4 for

@@ -175,7 +175,7 @@ public class CodestreamParserTests
 
         var decode = () => JpxDecoder.TryDecodeManaged(data);
 
-        decode.Should().Throw<Excise.Objects.Parsing.PdfParseException>().Where(ex => ex.IsResourceGuard);
+        decode.Should().Throw<Excise.Objects.PdfParseException>().Where(ex => ex.IsResourceGuard);
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(50_000_000);
     }
 

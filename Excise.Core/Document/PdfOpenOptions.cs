@@ -12,7 +12,7 @@ public sealed record PdfOpenOptions
     /// <summary>
     /// When false (default), an encrypted PDF that no security handler can decrypt
     /// (unsupported handler, wrong password, missing or unreadable /Encrypt) throws
-    /// <see cref="Excise.Objects.Parsing.PdfEncryptionNotSupportedException"/>: its streams
+    /// <see cref="Excise.Objects.PdfEncryptionNotSupportedException"/>: its streams
     /// would read as ciphertext, and extraction and redaction would find nothing and
     /// report success. When true it opens for inspection with ciphertext streams and
     /// <see cref="PdfDocument.IsDecrypting"/> false.

@@ -1,5 +1,5 @@
+using Excise.Objects;
 using AwesomeAssertions;
-using Excise.Objects.Parsing;
 using Excise.TestSupport;
 using System.Diagnostics;
 using Xunit;

@@ -391,9 +391,9 @@ public class ObjectStreamResolutionTests
         compressed.Should().NotBeEmpty("fixture must exercise the /ObjStm path");
 
         var ascending = compressed
-            .ToDictionary(n => n, n => Excise.Objects.IO.PdfObjectWriter.Serialize(docAsc.GetObject(n)));
+            .ToDictionary(n => n, n => Excise.Objects.Primitives.PdfObjectWriter.Serialize(docAsc.GetObject(n)));
         var descending = ((IEnumerable<int>)compressed).Reverse()
-            .ToDictionary(n => n, n => Excise.Objects.IO.PdfObjectWriter.Serialize(docDesc.GetObject(n)));
+            .ToDictionary(n => n, n => Excise.Objects.Primitives.PdfObjectWriter.Serialize(docDesc.GetObject(n)));
 
         foreach (var n in compressed)
         {

@@ -23,6 +23,11 @@ it is for. `Excise.Redaction` and `Excise.Unredact` don't refer to each other, a
 Core reads form fields and comments, and does not change them. Their text is part of a page's
 text, and redaction can only remove text that Excise reads. If reading them were in a library
 that a program can leave out, that program would miss the text without a word.
+
+The folders of `Excise.Objects` point one way: color spaces, encryption and the parser use the objects,
+and the codecs in `Filters/Ccitt`, `Jbig2` and `Jpx` know no PDF object. `Primitives` and `Filters` refer
+to each other on purpose: a stream decodes its own data, and a filter reads its parameters from the
+stream's dictionary. What every folder needs (the exceptions, the size limits of decoding) is in the root.
  Delivery projects translate user or
 automation intent and must not create substitute PDF engines.
 

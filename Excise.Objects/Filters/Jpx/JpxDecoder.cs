@@ -213,7 +213,7 @@ internal static class JpxDecoder
                    * CeilDiv(CeilDiv(info.Height, 1L << levels), info.CodeBlockHeight);
         if (info.TileDataLength < blocks)
         {
-            throw new Excise.Objects.Parsing.PdfParseException(
+            throw new Excise.Objects.PdfParseException(
                 $"JPXDecode image declares {info.Width:N0} x {info.Height:N0} x {info.Components:N0} samples but holds " +
                 $"{info.TileDataLength:N0} bytes of tile data, too few for the image (#2577) -- refused before allocating.")
             {

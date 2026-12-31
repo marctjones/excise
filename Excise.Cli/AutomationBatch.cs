@@ -6,7 +6,7 @@ using System.Text.Json.Serialization.Metadata;
 using Excise.Attachments;
 using Excise.Cli.Commands;
 using Excise.Commands;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using Excise.Redaction;
 
 namespace Excise.Cli;

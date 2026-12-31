@@ -1,5 +1,4 @@
 using System.IO;
-using Excise.Objects.Filters.Ccitt;
 using Excise.Objects.Primitives;
 
 namespace Excise.Objects.Filters;

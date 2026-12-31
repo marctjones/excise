@@ -1,3 +1,4 @@
+using Excise.Objects;
 using AwesomeAssertions;
 using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;

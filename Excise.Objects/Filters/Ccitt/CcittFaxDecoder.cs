@@ -1,12 +1,10 @@
-using Excise.Objects.Primitives;
-
 namespace Excise.Objects.Filters.Ccitt;
 
 /// <summary>
-/// Decodes PDF /CCITTFaxDecode image data.
+/// Decodes fax data (ITU-T T.4 and T.6): PDF /CCITTFaxDecode, and the MMR parts of JBIG2.
 /// ISO 32000-2:2020 Section 8.3.5.
 /// </summary>
-internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
+internal static class CcittFaxDecoder
 {
     private const int EolCode = 0b000000000001;
     private const int EolBitCount = 12;
@@ -14,39 +12,15 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     private const int EofbBitCount = EolBitCount * 2;
     private const int InitialOutputCapacityLimit = 16 << 20;
 
-    public CcittFaxFilterDecoder()
-        : base("CCITTFaxDecode", "CCF")
-    {
-    }
-
-    public override byte[] Decode(byte[] data, PdfFilterDecodeContext context)
-        => DecodeCCITTFax(data, context.DecodeParms, context.Stream, StreamDecodeLimits.MaxDecompressedBytes);
-
-    /// <summary>
-    /// <see cref="Decode(byte[], PdfFilterDecodeContext)"/> with an explicit
-    /// decode ceiling, for the #2104 bomb tests (the production ceiling is
-    /// 512 MiB of real allocation).
-    /// </summary>
-    internal byte[] Decode(byte[] data, PdfFilterDecodeContext context, long maxDecodedBytes)
-        => DecodeCCITTFax(data, context.DecodeParms, context.Stream, maxDecodedBytes);
-
     /// <summary>
     /// Decode CCITTFaxDecode (Group 3 and Group 4 fax encoding).
     /// ISO 32000-2:2020 Section 8.3.5.
     /// </summary>
-    private static byte[] DecodeCCITTFax(byte[] data, PdfDictionary? parms, PdfStream? stream, long maxDecodedBytes)
+    public static byte[] Decode(byte[] data, CcittFaxParameters parameters, long maxDecodedBytes = StreamDecodeLimits.MaxDecompressedBytes)
     {
+        var (K, columns, rows, blackIs1, endOfLine, encodedByteAlign) = parameters;
         try
         {
-            int K = parms?.GetDirectInt("K", 0) ?? 0;
-            int columns = parms?.GetDirectInt("Columns", 1728) ?? 1728;
-            int rows = parms?.GetDirectInt("Rows", 0) ?? 0;
-            if (rows <= 0)
-                rows = stream?.GetDirectInt("Height", 0) ?? 0;
-            bool blackIs1 = parms?.GetDirectBool("BlackIs1", false) ?? false;
-            bool endOfLine = parms?.GetDirectBool("EndOfLine", false) ?? false;
-            bool encodedByteAlign = parms?.GetDirectBool("EncodedByteAlign", false) ?? false;
-
             // #2104: one bit of Group 4 (a V0 against an all-white reference
             // row) emits a whole row, so a few bytes and a large /Columns are a
             // bomb. Refuse a declared geometry past the ceiling before the
@@ -162,7 +136,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// One packed bitmap per plane, in decode order, 1 = black, MSB-first,
     /// rows padded to byte boundaries.
     /// </returns>
-    internal byte[][] DecodeSequentialGroup4Planes(byte[] data, int columns, int rows, int planeCount)
+    internal static byte[][] DecodeSequentialGroup4Planes(byte[] data, int columns, int rows, int planeCount)
     {
         if (columns <= 0 || rows <= 0 || planeCount <= 0)
             throw new ArgumentException("Invalid JBIG2 MMR gray-plane dimensions");

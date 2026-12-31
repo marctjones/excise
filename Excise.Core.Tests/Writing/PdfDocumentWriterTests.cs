@@ -1157,7 +1157,7 @@ public class PdfDocumentWriterTests
     private static string SerializeObject(PdfObject obj)
     {
         // This will call the PdfObjectWriter.Serialize method when implemented
-        return Excise.Objects.IO.PdfObjectWriter.Serialize(obj);
+        return Excise.Objects.Primitives.PdfObjectWriter.Serialize(obj);
     }
 
     private static void AddPdfAMetadata(PdfDocument doc, int part)

@@ -309,7 +309,7 @@ internal static class FormXObjectFlattener
             ctx.RepeatedOperators += formOps.Count + form.DecodedData.Length / 16 + 8;
             // Refused, never cut short: what was left out would stay in the file unredacted.
             if (ctx.RepeatedOperators > MaxRepeatedOperators)
-                throw new Excise.Objects.Parsing.PdfParseException(
+                throw new Excise.Objects.PdfParseException(
                     "This page repeats its form XObjects too often to redact safely (#2648)");
         }
         var formResources = ctx.Resolve(form.GetOptional("Resources")) as PdfDictionary

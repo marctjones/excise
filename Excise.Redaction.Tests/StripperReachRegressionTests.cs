@@ -206,7 +206,7 @@ public class StripperReachRegressionTests
         using var doc = PdfDocument.Open(input);
         RedactionReport report;
         try { report = doc.GetPage(1).RedactAreaWithReport(VisibleBox, RedactionOptions.Default); }
-        catch (Excise.Objects.Parsing.PdfParseException) { return; }   // refused loudly: no saved copy
+        catch (Excise.Objects.PdfParseException) { return; }   // refused loudly: no saved copy
         NeverLeakAndClean(doc.SaveToBytes(), "UNTREEDPAGESECRET", report);
     }
 

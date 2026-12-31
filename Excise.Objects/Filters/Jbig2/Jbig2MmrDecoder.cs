@@ -1,6 +1,5 @@
 using System;
 using Excise.Objects.Filters.Ccitt;
-using Excise.Objects.Primitives;
 
 namespace Excise.Objects.Filters.Jbig2;
 
@@ -12,15 +11,8 @@ internal static class Jbig2MmrDecoder
         if (width <= 0 || height <= 0)
             throw new ArgumentException("Invalid JBIG2 MMR bitmap dimensions");
 
-        var parms = new PdfDictionary();
-        parms.SetInt("K", -1);
-        parms.SetInt("Columns", width);
-        parms.SetInt("Rows", height);
-        parms.SetBool("BlackIs1", true);
-
         Jbig2Bitmap.ThrowIfOverPixelBudget(width, height);
-        var decoder = new CcittFaxFilterDecoder();
-        byte[] output = decoder.Decode(data, new PdfFilterDecodeContext(parms, Stream: null));
+        byte[] output = CcittFaxDecoder.Decode(data, new CcittFaxParameters(K: -1, Columns: width, Rows: height, BlackIs1: true));
         int expectedLength = checked(((width + 7) / 8) * height);
         if (output.Length == expectedLength)
             return output;

@@ -114,7 +114,7 @@ public class ChoiceStoredValueTests
         using var saved = PdfDocument.Open(filled.SaveToBytes());
         foreach (var (_, _, obj) in saved.GetAllObjects())
         {
-            var text = obj is PdfStream stream ? Encoding.Latin1.GetString(stream.DecodedData) : Excise.Objects.IO.PdfObjectWriter.Serialize(obj);
+            var text = obj is PdfStream stream ? Encoding.Latin1.GetString(stream.DecodedData) : Excise.Objects.Primitives.PdfObjectWriter.Serialize(obj);
             text.Should().NotContain("Second");
         }
         Field(saved).Value.Should().NotBe("2", "it names the option as plainly as its words did");

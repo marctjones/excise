@@ -4,7 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Objects.Parsing;
+using Excise.Objects;
 using Excise.TestSupport;
 using Xunit;
 namespace Excise.Core.Tests.Conformance;

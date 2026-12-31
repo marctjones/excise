@@ -153,7 +153,7 @@ public partial class PdfPage
 
     /// <summary>What reading a page's content throws when its bytes are damaged or refused.</summary>
     private static bool IsDamagedContent(Exception ex) =>
-        ex is Excise.Objects.Parsing.PdfParseException or InvalidOperationException and not ObjectDisposedException or NotSupportedException or InvalidDataException;
+        ex is Excise.Objects.PdfParseException or InvalidOperationException and not ObjectDisposedException or NotSupportedException or InvalidDataException;
 
     /// <summary>
     /// Get all letters extracted from the page with position information.

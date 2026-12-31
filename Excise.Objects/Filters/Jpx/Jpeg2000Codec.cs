@@ -3,7 +3,6 @@ namespace Excise.Objects.Filters.Jpx;
 using CoreJ2K;
 using CoreJ2K.Configuration;
 using CoreJ2K.j2k.util;
-using Excise.Objects.Parsing;
 
 /// <summary>
 /// The one JPEG 2000 pixel decoder (#2360, #2366): CoreJ2K, the maintained
