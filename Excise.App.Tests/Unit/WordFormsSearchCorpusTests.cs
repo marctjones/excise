@@ -15,7 +15,8 @@ namespace Excise.App.Tests.Unit;
 /// #2067 on the smoke corpus: the word-forms option is off by default, and default Find
 /// finds exactly what it found before the option existed. The expected counts were taken
 /// from develop at 23d1c650, before the option was written, so this compares against the
-/// old matcher, not against itself. With the option on, Find shows what redaction removes,
+/// old matcher, not against itself. Two counts are higher since 3.58.0, which also finds words
+/// that a hyphen splits at the end of a line. With the option on, Find shows what redaction removes,
 /// and an independent reader (mutool) finds none of it in the saved copy.
 /// </summary>
 public sealed class WordFormsSearchCorpusTests : IDisposable
@@ -35,9 +36,9 @@ public sealed class WordFormsSearchCorpusTests : IDisposable
     [InlineData("irs-w4.pdf", "pay", 47)]
     [InlineData("irs-w4.pdf", "child", 6)]
     [InlineData("irs-w4.pdf", "file", 7)]
-    [InlineData("irs-1040-instructions.pdf", "children", 44)]
+    [InlineData("irs-1040-instructions.pdf", "children", 45)]
     [InlineData("irs-1040-instructions.pdf", "paid", 164)]
-    [InlineData("irs-1040-instructions.pdf", "filing", 506)]
+    [InlineData("irs-1040-instructions.pdf", "filing", 510)]
     [InlineData("scotus-trump-v-anderson.pdf", "state", 129)]
     [InlineData("scotus-trump-v-anderson.pdf", "held", 1)]
     public void DefaultFind_IsUnchanged(string file, string term, int expected)
