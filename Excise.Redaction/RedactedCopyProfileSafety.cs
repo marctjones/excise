@@ -18,7 +18,7 @@ internal static class RedactedCopyProfileSafety
         // other way to say it.
         var profileRefusals = new List<CarrierResult>();
         work.ProfileRemovals = RedactionFeatureStripper.Apply(work.Document, work.Redaction, profileRefusals).ToList();
-        if (SignatureDictionaryRemover.RemoveVoidedSignatures(work.Document, work.Redaction, profileRefusals) is { } signatures)
+        if (VoidedSignatures.RemoveUnder(work.Document, work.Redaction, profileRefusals) is { } signatures)
             work.ProfileRemovals.Add(signatures);
         foreach (var row in profileRefusals)
             work.Warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");

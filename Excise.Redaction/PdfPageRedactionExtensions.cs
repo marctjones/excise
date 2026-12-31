@@ -306,7 +306,7 @@ public static class PdfPageRedactionExtensions
         foreach (var xfaRow in page.Document.RedactionLedger.XfaRemovals.Skip(xfaRowsBefore))
             carriers.Add(new CarrierResult(xfaRow, true, null));
         var removals = RedactionFeatureStripper.Apply(page.Document, options, carriers).ToList();
-        if (SignatureDictionaryRemover.RemoveVoidedSignatures(page.Document, options, carriers) is { } signatures)
+        if (VoidedSignatures.RemoveUnder(page.Document, options, carriers) is { } signatures)
             removals.Add(signatures);
         // #2045: the area's own annotation removal cut the structure tree's /OBJR too.
         ReportRows.AddAnnotationCutRows(

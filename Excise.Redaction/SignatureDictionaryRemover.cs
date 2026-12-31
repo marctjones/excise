@@ -4,23 +4,11 @@ using Excise.Objects.Primitives;
 namespace Excise.Redaction;
 
 /// <summary>
-/// Removes signature dictionaries, /Perms references and the /DSS store after a flatten (#1861),
-/// and the Standard-profile voided-signature pass.
+/// Removes signature dictionaries, /Perms references and the /DSS store after a flatten (#1861) or with
+/// <see cref="VoidedSignatures"/>.
 /// </summary>
 internal static class SignatureDictionaryRemover
 {
-    /// <summary>
-    /// The certificate signatures that Standard takes out; Maximum's flatten has its own rows. After what the
-    /// boxes show was searched, and before the certificates are, so that neither is reported wrongly.
-    /// </summary>
-    internal static RedactedFeatureRemoval? RemoveVoidedSignatures(
-        PdfDocument document, RedactionOptions options, ICollection<CarrierResult> refusals) =>
-        options.RemoveVoidedCertification && !options.FlattenInteractiveContent
-        && VoidedSignatures.Remove(document, keepsBoxes: true, refusals) is > 0 and var count
-            ? new RedactedFeatureRemoval("certificate signature(s)", count,
-                "they do not match a redacted copy; the original keeps them")
-            : null;
-
     /// <summary>
     /// #1861: with every signature field flattened away, a signature dictionary is
     /// still reached from <c>/Perms</c> (§12.8.4.1: DocMDP and UR3 each name one),

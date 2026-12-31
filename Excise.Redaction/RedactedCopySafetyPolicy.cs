@@ -13,7 +13,7 @@ namespace Excise.Redaction;
 public static class RedactedCopySafetyPolicy
 {
     /// <summary>Prefix of the note a redaction of a file repaired on open carries (#2276).</summary>
-    public const string SourceRepairedNotePrefix = "SOURCE REPAIRED ON OPEN: ";
+    public const string SourceRepairedNotePrefix = RedactedCopyTermSetup.SourceRepairedNotePrefix;
 
     /// <summary>Evaluate and, where requested, scrub an in-memory document.</summary>
     public static RedactedCopySafetyReport Evaluate(

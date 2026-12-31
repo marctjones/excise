@@ -251,7 +251,7 @@ public static class PdfDocumentRedactionExtensions
 
         private void RemoveSignatures()
         {
-            if (SignatureDictionaryRemover.RemoveVoidedSignatures(document, options, _carrierResults) is { } row)
+            if (VoidedSignatures.RemoveUnder(document, options, _carrierResults) is { } row)
                 _profileRemovals.Add(row);
         }
 

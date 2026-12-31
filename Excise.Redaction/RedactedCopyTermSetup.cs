@@ -10,6 +10,9 @@ namespace Excise.Redaction;
 /// </summary>
 internal static class RedactedCopyTermSetup
 {
+    /// <summary><see cref="RedactedCopySafetyPolicy.SourceRepairedNotePrefix"/></summary>
+    internal const string SourceRepairedNotePrefix = "SOURCE REPAIRED ON OPEN: ";
+
     private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
 
     internal static void Collect(RedactedCopySafetyWork work)
@@ -42,7 +45,7 @@ internal static class RedactedCopyTermSetup
         // What the damage cut off or overwrote was never read, so it was never
         // checked; say so rather than let the copy pass as a plain success.
         foreach (var loadWarning in request.SourceLoadWarnings ?? work.Document.LoadWarnings)
-            work.Warnings.Add(MessageText.Format(Messages.TheRedactionCoversOnlyWhatThe, RedactedCopySafetyPolicy.SourceRepairedNotePrefix, loadWarning));
+            work.Warnings.Add(MessageText.Format(Messages.TheRedactionCoversOnlyWhatThe, SourceRepairedNotePrefix, loadWarning));
     }
 
     internal static string[] CleanTerms(IEnumerable<string?> raw) => raw

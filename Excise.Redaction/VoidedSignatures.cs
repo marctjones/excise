@@ -18,6 +18,18 @@ namespace Excise.Redaction;
 /// </remarks>
 internal static class VoidedSignatures
 {
+    /// <summary>
+    /// The certificate signatures that Standard takes out; Maximum's flatten has its own rows. After what the
+    /// boxes show was searched, and before the certificates are, so that neither is reported wrongly.
+    /// </summary>
+    internal static RedactedFeatureRemoval? RemoveUnder(
+        PdfDocument document, RedactionOptions options, ICollection<CarrierResult> refusals) =>
+        options.RemoveVoidedCertification && !options.FlattenInteractiveContent
+        && Remove(document, keepsBoxes: true, refusals) is > 0 and var count
+            ? new RedactedFeatureRemoval("certificate signature(s)", count,
+                "they do not match a redacted copy; the original keeps them")
+            : null;
+
     /// <summary>Remove them, with their boxes unless the form stays to be signed again. Returns how many there were.</summary>
     /// <param name="keepsBoxes">Keep each signature field, empty.</param>
     /// <param name="refusals">Gets what the file still reaches.</param>
