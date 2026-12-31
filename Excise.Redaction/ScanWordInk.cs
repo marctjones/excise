@@ -145,7 +145,7 @@ internal sealed class ScanWordInk
         {
             if (op.GraphicsTransform is not { } placed || !placed.UnitSquareBounds().IntersectsWith(reach)
                 || ImageRedactor.ResolveImageStream(op, page) is not { } image
-                || !placed.TryInvert(out var toUnit) || PictureSamples.Read(page, image) is not { } samples)
+                || !placed.TryInvert(out var toUnit) || PictureSamples.HasMask(image) || PictureSamples.Read(page, image) is not { } samples)
                 continue;
             var across = samples.Width / Math.Max(1e-6, Math.Sqrt(placed.A * placed.A + placed.B * placed.B));
             var up = samples.Height / Math.Max(1e-6, Math.Sqrt(placed.C * placed.C + placed.D * placed.D));

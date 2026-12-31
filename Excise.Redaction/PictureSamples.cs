@@ -31,15 +31,13 @@ internal sealed class PictureSamples
     /// <summary>A copy of the samples to edit. The image's own stay as they are (#1493).</summary>
     public byte[] CopyData() => (byte[])_data.Clone();
 
+    /// <summary>Whether something beside the pixels decides what shows, so the pixels alone don't tell the ink.</summary>
+    public static bool HasMask(PdfStream image) => image.GetOptional("SMask") != null || image.GetOptional("Mask") != null;
+
+    /// <summary>The pixels themselves. A mask has its own.</summary>
     /// <returns>Null when the image's pixels can't be edited, so a redaction has to drop it whole.</returns>
     public static PictureSamples? Read(PdfPage page, PdfStream image)
     {
-        // Leak-vector guard: a mask/soft-mask can carry glyph shapes that would
-        // show the term through the blacked base. Region-editing the mask too is
-        // a follow-up; for now such an image drops wholesale.
-        if (image.GetOptional("SMask") != null || image.GetOptional("Mask") != null)
-            return null;
-
         // Region-edit only filters whose decode→Flate re-encode is
         // pixel-faithful. JBIG2's decoder normalizes its output to PDF 1-bit
         // samples, so it uses the same lossless Flate re-embed path as CCITT.

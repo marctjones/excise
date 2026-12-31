@@ -1882,7 +1882,7 @@ internal partial class RenderContext : IDisposable
 
     private void RenderInlineImage(PdfDictionary imageParams, byte[] dataBytes)
     {
-        var dict = NormalizeInlineImageDictionary(imageParams);
+        var dict = InlineImageNames.WithFullNames(imageParams);
         if (!dict.ContainsKey("Width") || !dict.ContainsKey("Height"))
             return;
 
@@ -1908,49 +1908,6 @@ internal partial class RenderContext : IDisposable
         {
             // Single bad inline image shouldn't kill the page.
         }
-    }
-
-    private static PdfDictionary NormalizeInlineImageDictionary(PdfDictionary imageParams)
-    {
-        var dict = new PdfDictionary();
-        foreach (var (keyObj, value) in imageParams)
-        {
-            var key = InlineImageNames.FullKey(keyObj.Value);
-            dict[key] = NormalizeInlineImageValue(key, value);
-        }
-        return dict;
-    }
-
-    private static PdfObject NormalizeInlineImageValue(string key, PdfObject value)
-    {
-        if (value is PdfName name)
-        {
-            var expanded = key switch
-            {
-                "Filter" => InlineImageNames.FullFilter(name.Value),
-                "ColorSpace" => InlineImageNames.FullColorSpace(name.Value),
-                _ => name.Value,
-            };
-            return new PdfName(expanded);
-        }
-
-        if (value is PdfArray array)
-        {
-            var normalized = new PdfArray();
-            foreach (var item in array)
-                normalized.Add(NormalizeInlineImageValue(key, item));
-            return normalized;
-        }
-
-        if (value is PdfDictionary dict)
-        {
-            var normalized = new PdfDictionary();
-            foreach (var (childKey, childValue) in dict)
-                normalized[childKey] = NormalizeInlineImageValue(childKey.Value, childValue);
-            return normalized;
-        }
-
-        return value;
     }
 
     #endregion

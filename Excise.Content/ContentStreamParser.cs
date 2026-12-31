@@ -298,6 +298,7 @@ public class ContentStreamParser
         if (ComputeOperatorMetadata)
         {
             op.BoundingBox = _walker.TransformBounds(0, 0, 1, 1);
+            op.GraphicsTransform = _walker.Ctm;
             op.EnclosingSpans = _openSpans;
         }
         op.InlineImageData = imageData;
