@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Redaction;
@@ -739,14 +740,13 @@ public class RedactionCollateralHarness
     private static bool ContainsFolded(string haystack, string needle) =>
         FoldForOracle(haystack).Contains(FoldForOracle(needle), StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>How often a text holds the term, also split by a hyphen at the end of a line ("ma-" / "chine").</summary>
     private static int CountOccurrences(string haystack, string needle)
     {
-        haystack = FoldForOracle(haystack);
         needle = FoldForOracle(needle);
         if (needle.Length == 0) return 0;
-        int n = 0, i = 0;
-        while ((i = haystack.IndexOf(needle, i, StringComparison.OrdinalIgnoreCase)) >= 0) { n++; i += needle.Length; }
-        return n;
+        var pattern = string.Join(@"(?:[-\u00AD\u2010][ \t]*\r?\n[ \t]*)?", needle.Select(c => Regex.Escape(c.ToString())));
+        return Regex.Count(FoldForOracle(haystack), pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 
     private static Dictionary<string, int> LoadBaseline()
