@@ -397,23 +397,26 @@ internal sealed class PageLines
 
     private double CentreAt(int v) => (_rectAt[v].Bottom + _rectAt[v].Top) / 2;
 
-    /// <summary>The size a wrap is measured in: the larger of the font size and the glyph
-    /// height, because a unit font scaled by <c>Tm</c> reports a size of 1.</summary>
-    private double SizeAt(int v) => Math.Max(View[v].FontSize, _rectAt[v].Height);
+    /// <summary>The size lines and gaps are measured in: the drawn one. The font size alone says nothing where the
+    /// text matrix scales it: a page can draw at size 1 or at 220.</summary>
+    private double SizeAt(int v) => LetterGeometry.DrawnEm(View[v], _rectAt[v]);
 
-    /// <summary>Do the two glyphs sit on one line: one direction, centres within half a font size.</summary>
+    /// <summary>Do the two glyphs sit on one line: one direction, centres within half the drawn size.</summary>
 #pragma warning disable CA1822 // #2363: called through an instance, like its siblings
-    public bool SameLine(Letter a, Letter b) =>
+    public bool SameLine(Letter a, Letter b)
 #pragma warning restore CA1822
-        !TextSelectionEngine.WritingModeChanges(a, b)
-        && OneLine(FrameOf(a), FrameOf(b), Math.Max(a.FontSize, b.FontSize));
+    {
+        if (TextSelectionEngine.WritingModeChanges(a, b)) return false;
+        var (first, second) = (FrameOf(a), FrameOf(b));
+        return OneLine(first, second, Math.Max(LetterGeometry.DrawnEm(a, first), LetterGeometry.DrawnEm(b, second)));
+    }
 
     /// <summary><see cref="SameLine"/> for two view letters.</summary>
     public bool SameLineAt(int a, int b) =>
-        _dirAt[a] == _dirAt[b] && OneLine(_rectAt[a], _rectAt[b], Math.Max(View[a].FontSize, View[b].FontSize));
+        _dirAt[a] == _dirAt[b] && OneLine(_rectAt[a], _rectAt[b], Math.Max(SizeAt(a), SizeAt(b)));
 
-    private static bool OneLine(PdfRectangle a, PdfRectangle b, double fontSize) =>
-        !(Math.Abs((a.Bottom + a.Top) / 2 - (b.Bottom + b.Top) / 2) > 0.5 * fontSize);
+    private static bool OneLine(PdfRectangle a, PdfRectangle b, double size) =>
+        !(Math.Abs((a.Bottom + a.Top) / 2 - (b.Bottom + b.Top) / 2) > 0.5 * size);
 
     /// <summary>
     /// #1791: whether view letter <paramref name="next"/> could start the line
@@ -450,7 +453,7 @@ internal sealed class PageLines
         var medianAdvance = _medianAdvance;
         if (string.IsNullOrWhiteSpace(prev.Value) || string.IsNullOrWhiteSpace(cur.Value))
             return false;
-        var fontSize = Math.Max(prev.FontSize, cur.FontSize);
+        var fontSize = Math.Max(SizeAt(previous), SizeAt(current));
         if (fontSize <= 0) return false;
         // Same line only — a line change is not a word gap.
         if (!SameLineAt(previous, current)) return false;
@@ -464,9 +467,7 @@ internal sealed class PageLines
         // cannot by itself prove a word boundary.  Require meaningful blank
         // space between the painted bounds before applying the relative
         // advance rule (#1198).
-        // FontSize is not a dependable scale here: a text matrix can make it
-        // report 1 while the painted glyph is several points wide. Require a
-        // gap that is material relative to the preceding painted glyph too.
+        // Require a gap that is material relative to the preceding painted glyph too.
         // This preserves a word split across text operators with a small
         // positioning adjustment (freeculture.pdf's visible "th" + "at")
         // without allowing a genuine word-sized gap to concatenate words.
@@ -495,7 +496,7 @@ internal sealed class PageLines
     {
         var (prev, cur) = (letters[k - 1], letters[k]);
         if (string.IsNullOrWhiteSpace(prev.Value) || string.IsNullOrWhiteSpace(cur.Value)) return false;
-        var size = Math.Max(Math.Max(prev.FontSize, FrameOf(prev).Height), Math.Max(cur.FontSize, FrameOf(cur).Height));
+        var size = Math.Max(LetterGeometry.DrawnEm(prev), LetterGeometry.DrawnEm(cur));
         return TextSelectionEngine.RightToLeftGap(letters, k) > TextSelectionEngine.LooseWordGapEm * size;
     }
 

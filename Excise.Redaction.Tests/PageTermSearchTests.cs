@@ -1,7 +1,11 @@
 using AwesomeAssertions;
 using Excise.Content.Text;
 using Excise.Content.Text.Search;
+using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.TestSupport;
+using Excise.TestSupport.Content;
+using Excise.TestSupport.Fixtures;
 
 namespace Excise.Redaction.Tests;
 
@@ -45,6 +49,33 @@ public class PageTermSearchTests
         TextOf(columns, LineEnds.WordsJoined).Should().Be("Ander-son");
         TextOf(columns, LineEnds.AllJoined).Should().Be("Anderson");
         TextOf(columns, LineEnds.AllJoinedWithHyphens).Should().Be("Ander-son");
+    }
+
+    /// <summary>
+    /// A page can set the font size to 1, or to 220, and scale it with the text matrix. Small capitals between large ones
+    /// are on their line all the same, and the next line is another one. mutool reads what is left.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(220)]
+    public void APhrase_IsFoundAndRedacted_WhateverSizeTheFontIsSetTo(double fontSize)
+    {
+        string At(double size, double x, double y, string text) =>
+            FormattableString.Invariant($"{size / fontSize:0.######} 0 0 {size / fontSize:0.######} {x} {y} Tm ({text}) Tj ");
+        var pdf = ContentStreamFixture.Build(FormattableString.Invariant($"BT /F1 {fontSize} Tf ")
+            + At(10, 120, 700, "M") + At(7.6, 128.9, 700, "OUNTAIN") + At(10, 170, 700, "V") + At(7.6, 177.2, 700, "ALLEY")
+            + At(10, 72, 600, "They wrote about the Mountain") + At(10, 72, 588, "Valley pipeline") + "ET");
+        using var document = PdfDocument.Open(pdf);
+
+        new PageFind(document.GetPage(1).Letters)
+            .Find(new TermQuery("Mountain Valley", new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Exact))).Should().HaveCount(2);
+        document.RedactText("Mountain Valley", RedactionOptions.Default).VerifiedRemovals.Should().Be(2);
+
+        var saved = document.SaveToBytes();
+        SavedPdfLeakScanner.FindTerm(saved, "Mountain").Should().BeEmpty();
+        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        MutoolTextOracle.ExtractAllPages(saved).Should().NotContainEquivalentOf("valley").And.Contain("pipeline");
     }
 
     [Theory]
