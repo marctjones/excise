@@ -75,6 +75,7 @@ $P bench/redaction-quality/locate.py some.pdf "Quigley"
 - `covered` means that it is only seen once a plain box over it is taken away, the classic failed redaction.
 - Everything else in the file is read object by object, also what nothing uses, the bytes between the objects, and earlier versions.
 - For pictures and drawings, more than 10% of the secret's ink has to show, on the page without boxes or in a stored picture.
+  Lines that run through the whole place, such as an underline, and solid black areas don't count as its ink.
 
 **A clue** helps to guess it: the space between its neighbors is still exactly as wide, letters that only the secret
 needed are still in a font, or a longer value, such as an address, has a hole where it was. `--unredact` lets
