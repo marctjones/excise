@@ -232,7 +232,7 @@ internal sealed class TextObjectWriter
     /// </summary>
     private List<ContentOperator> Rebuilt(GlyphRemoval removal)
     {
-        var bounds = GlyphRemover.BoundsOf(removal.Matches.Select(m => m.Letter).ToList());
+        var bounds = RedactionBoxes.BoundsOf(removal.Matches.Select(m => m.Letter).ToList());
         var segments = _textSegmenter.BuildSegments(
             removal.Text, bounds, removal.Matches, _selection.Areas, _selection.Strategy);
 

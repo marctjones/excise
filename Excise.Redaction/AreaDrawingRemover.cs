@@ -303,7 +303,7 @@ internal sealed class AreaDrawingRemover(PdfPage page)
             resources[category] = own;
             page.Dictionary["Resources"] = resources;
         }
-        FormXObjectFlattener.FreeUnreachable(_document, numbers);
+        UndrawnXObjectPruner.FreeUnreachable(_document, numbers);
         return streams;
 
         static PdfDictionary Copy(PdfDictionary from)

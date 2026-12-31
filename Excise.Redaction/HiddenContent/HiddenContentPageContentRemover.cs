@@ -68,12 +68,12 @@ internal sealed class HiddenContentPageContentRemover(
     {
         var name = MessageText.Format(Messages.Page, page.PageNumber);
         var content = page.GetContentStream(trackSourceSpans: true);
-        var properties = MarkedContentCarrierScrubber.PagePropertyLists(page);
+        var properties = SpanProperties.OfPage(page);
         if (Apply(content, marks, properties, name, out var emptied) is not { } kept)
             return false;
 
         // The tags of a paragraph can say its text again.
-        var ids = emptied.Select(span => MarkedContentCarrierScrubber.PropertyList(span, copy, properties)?.GetOptional("MCID"))
+        var ids = emptied.Select(span => SpanProperties.Of(span, copy, properties)?.GetOptional("MCID"))
             .Select(id => id == null ? null : copy.Resolve(id) as PdfInteger).OfType<PdfInteger>().Select(id => (int)id.Value).ToHashSet();
         StructureTreeRedactionScrubber.ScrubContent(page, ids);
         page.SetContentStream(kept);

@@ -191,13 +191,13 @@ internal static class StructureTreeRedactionScrubber
     private static HashSet<int> CollectAffectedMcids(PdfPage page, PdfRectangle area)
     {
         var doc = page.Document;
-        var properties = MarkedContentCarrierScrubber.PagePropertyLists(page);
+        var properties = SpanProperties.OfPage(page);
         var affected = new HashSet<int>();
         foreach (var op in page.GetContentStream().Operators)
         {
             if (op.BoundingBox is not { } box || !box.IntersectsWith(area)) continue;
             foreach (var span in op.EnclosingSpans)
-                if (MarkedContentCarrierScrubber.PropertyList(span, doc, properties)?.GetOptional("MCID") is { } mcid
+                if (SpanProperties.Of(span, doc, properties)?.GetOptional("MCID") is { } mcid
                     && doc.Resolve(mcid) is PdfInteger id)
                     affected.Add((int)id.Value);
         }

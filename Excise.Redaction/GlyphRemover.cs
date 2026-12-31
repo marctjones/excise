@@ -262,22 +262,5 @@ internal class GlyphRemover
 
     private static double FixedMarkerRight(IReadOnlyList<Letter> removed) =>
         RedactionBoxes.FixedMarkerBoxFor(
-            BoundsOf(removed), removed).Normalize().Right;
-
-    /// <summary>The rectangle around <paramref name="glyphs"/>; empty for none.</summary>
-    internal static PdfRectangle BoundsOf(IReadOnlyList<Letter> glyphs)
-    {
-        if (glyphs.Count == 0) return new PdfRectangle(0, 0, 0, 0);
-        double left = double.MaxValue, bottom = double.MaxValue;
-        double right = double.MinValue, top = double.MinValue;
-        foreach (var g in glyphs)
-        {
-            var r = g.GlyphRectangle;
-            if (r.Left < left) left = r.Left;
-            if (r.Bottom < bottom) bottom = r.Bottom;
-            if (r.Right > right) right = r.Right;
-            if (r.Top > top) top = r.Top;
-        }
-        return new PdfRectangle(left, bottom, right, top);
-    }
+            RedactionBoxes.BoundsOf(removed), removed).Normalize().Right;
 }

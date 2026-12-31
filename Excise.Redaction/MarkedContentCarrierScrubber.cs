@@ -144,7 +144,7 @@ internal static class MarkedContentCarrierScrubber
             removedText,
             page.Document,
             out unscrubbedSharedCarriers,
-            PagePropertyLists(page));
+            SpanProperties.OfPage(page));
     }
 
     internal static bool Scrub(
@@ -170,7 +170,7 @@ internal static class MarkedContentCarrierScrubber
                 // /Resources /Properties and may be shared, so it is only safe
                 // to scrub when no span that survives this redaction still
                 // points at it.
-                propertyName = NamedPropertyList(op);
+                propertyName = SpanProperties.NameOf(op);
                 if (propertyName == null) continue;
                 props = properties?.ResolveDictionary(doc, propertyName.Value);
                 if (props == null) continue;
@@ -244,29 +244,6 @@ internal static class MarkedContentCarrierScrubber
     }
 
     /// <summary>
-    /// The <c>/Properties</c> key a <c>BDC</c> names, or null when it carries an
-    /// inline dictionary (or nothing). §14.6.2: the operands are
-    /// <c>tag properties BDC</c>, so the NAME is the second one — the first is
-    /// the tag (<c>/Span</c>) and must not be mistaken for it.
-    /// </summary>
-    private static PdfName? NamedPropertyList(ContentOperator bdc) =>
-        bdc.MarkedContentProperties as PdfName;
-
-    /// <summary>
-    /// The property list a <c>BDC</c> or <c>DP</c> carries: inline, or by NAME
-    /// through <paramref name="properties"/> (#1599, #1849).
-    /// </summary>
-    internal static PdfDictionary? PropertyList(ContentOperator op, PdfDocument doc, PdfDictionary? properties) =>
-        op.MarkedContentProperties as PdfDictionary
-        ?? (NamedPropertyList(op) is { } name
-            ? properties?.ResolveDictionary(doc, name.Value)
-            : null);
-
-    /// <summary>The page's <c>/Resources /Properties</c>, where a named property list resolves.</summary>
-    internal static PdfDictionary? PagePropertyLists(PdfPage page) =>
-        page.Resources?.ResolveDictionary(page.Document, "Properties");
-
-    /// <summary>
     /// True when every <c>BDC</c> in this content that names
     /// <paramref name="key"/> encloses removed glyphs (#1599).
     /// </summary>
@@ -285,7 +262,7 @@ internal static class MarkedContentCarrierScrubber
         foreach (var op in ops)
         {
             if (op.Name is not ("BDC" or "DP")) continue;
-            if (NamedPropertyList(op)?.Value != key) continue;
+            if (SpanProperties.NameOf(op)?.Value != key) continue;
             if (!affectedSpans.Contains(op)) return false;
         }
         return true;
@@ -295,6 +272,6 @@ internal static class MarkedContentCarrierScrubber
     // enclosure tracking has to see it too — otherwise the span is never marked
     // affected and the dictionary is never reachable.
     private static bool HasTextCarrier(ContentOperator bdc, PdfPage page) =>
-        PropertyList(bdc, page.Document, PagePropertyLists(page)) is { } props
+        SpanProperties.Of(bdc, page.Document, SpanProperties.OfPage(page)) is { } props
         && PropertyListText.Entries(page.Document, props).Count > 0;
 }

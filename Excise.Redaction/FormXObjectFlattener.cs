@@ -164,28 +164,7 @@ internal static class FormXObjectFlattener
             ownResources["XObject"] = local;
         }
 
-        FreeUnreachable(doc, inlinedFormObjects);
-    }
-
-    /// <summary>
-    /// Mark-and-sweep from the trailer, but conservatively free ONLY
-    /// <paramref name="objects"/> — never arbitrary unreachable objects, which
-    /// guards against any blind spot in the reachability walk. Returns the
-    /// objects that are still reachable, and so were kept.
-    /// </summary>
-    /// <remarks>#1626: nothing to free needs no graph walk; the hidden-layer
-    /// prune calls this on every redaction, almost always with nothing.</remarks>
-    internal static List<int> FreeUnreachable(PdfDocument doc, IEnumerable<int> objects)
-    {
-        var candidates = objects as ICollection<int> ?? objects.ToList();
-        if (candidates.Count == 0) return new List<int>();
-        objects = candidates;
-        var reachable = doc.ComputeReachableObjects();
-        var kept = new List<int>();
-        foreach (var objNum in objects)
-            if (reachable.Contains(objNum)) kept.Add(objNum);
-            else doc.RemoveObject(objNum);
-        return kept;
+        UndrawnXObjectPruner.FreeUnreachable(doc, inlinedFormObjects);
     }
 
     private static bool ReferencesAnyForm(PdfPage page, IReadOnlyList<ContentOperator> ops)
