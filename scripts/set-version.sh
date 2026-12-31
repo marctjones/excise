@@ -13,8 +13,13 @@
 # release.yml's preflight enforces.
 #
 #   scripts/set-version.sh 3.11.0
+#   scripts/set-version.sh 3.59.0-rc1
 #   git commit -am "chore: 3.11.0"
 #   git tag -a v3.11.0 -m "excise v3.11.0" && git push origin v3.11.0
+#
+# A prerelease is x.y.z-rcN, x.y.z-betaN or x.y.z-alphaN. release.yml already
+# marks those tags as GitHub prereleases; the tree and the changelog heading
+# have to name the same string, or check-version-consistency.sh refuses the tag.
 #
 # Exit 0 written and verified, 1 refused, 2 usage.
 set -euo pipefail
@@ -23,12 +28,17 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROPS="Directory.Build.props"
 CHANGELOG="CHANGELOG.md"
 
+# x.y.z, optionally with a prerelease suffix the release workflow already knows.
+is_version() {
+    [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(rc|beta|alpha)[0-9]+)?$ ]]
+}
+
 bump() {
     version="$1"
-    case "$version" in
-        [0-9]*.[0-9]*.[0-9]*) ;;
-        *) echo "FAIL: '$version' is not x.y.z" >&2; exit 2 ;;
-    esac
+    if ! is_version "$version"; then
+        echo "FAIL: '$version' is not x.y.z or x.y.z-rcN (also -betaN, -alphaN)" >&2
+        exit 2
+    fi
     if [ "$version" = "1.0.0" ]; then
         echo "FAIL: 1.0.0 is .NET's default and what the gate exists to catch." >&2
         exit 1
@@ -88,12 +98,21 @@ if [ "${1:-}" = "--self-test" ]; then
     grep -q '^## \[4.5.6\] - ' "$work/$CHANGELOG" \
         || { echo "SELFTEST FAIL: CHANGELOG heading not inserted"; exit 1; }
     # The new heading must be the NEWEST, or the gate reads the old one.
-    [ "$(grep -m1 -o '^## \[[0-9][0-9.]*\]' "$work/$CHANGELOG")" = "## [4.5.6]" ] \
+    [ "$(grep -m1 -oE '^## \[[0-9][0-9A-Za-z.-]*\]' "$work/$CHANGELOG")" = "## [4.5.6]" ] \
         || { echo "SELFTEST FAIL: the new heading is not the newest"; exit 1; }
     # Idempotent: re-running must not duplicate the heading.
     ( cd "$work" && bash scripts/set-version.sh 4.5.6 >/dev/null )
     [ "$(grep -c '^## \[4.5.6\]' "$work/$CHANGELOG")" -eq 1 ] \
         || { echo "SELFTEST FAIL: re-running duplicated the heading"; exit 1; }
+    # A prerelease is a version the tree and the tag can share.
+    ( cd "$work" && bash scripts/set-version.sh 4.5.6-rc1 >/dev/null ) \
+        || { echo "SELFTEST FAIL: a prerelease bump must succeed"; exit 1; }
+    grep -q '<VersionPrefix>4.5.6-rc1</VersionPrefix>' "$work/$PROPS" \
+        || { echo "SELFTEST FAIL: prerelease VersionPrefix not written"; exit 1; }
+    grep -q '^## \[4.5.6-rc1\] - ' "$work/$CHANGELOG" \
+        || { echo "SELFTEST FAIL: prerelease CHANGELOG heading not inserted"; exit 1; }
+    [ "$(grep -m1 -oE '^## \[[0-9][0-9A-Za-z.-]*\]' "$work/$CHANGELOG")" = "## [4.5.6-rc1]" ] \
+        || { echo "SELFTEST FAIL: the prerelease heading is not the newest"; exit 1; }
     # The .NET default is refused even when asked for explicitly.
     if ( cd "$work" && bash scripts/set-version.sh 1.0.0 >/dev/null 2>&1 ); then
         echo "SELFTEST FAIL: 1.0.0 must be refused"; exit 1
@@ -102,13 +121,13 @@ if [ "${1:-}" = "--self-test" ]; then
     if ( cd "$work" && bash scripts/set-version.sh nonsense >/dev/null 2>&1 ); then
         echo "SELFTEST FAIL: a non-semver argument must be refused"; exit 1
     fi
-    grep -q '<VersionPrefix>4.5.6</VersionPrefix>' "$work/$PROPS" \
+    grep -q '<VersionPrefix>4.5.6-rc1</VersionPrefix>' "$work/$PROPS" \
         || { echo "SELFTEST FAIL: a refused bump must leave the tree alone"; exit 1; }
-    echo "set-version: OK (7 checks)"
+    echo "set-version: OK (11 checks)"
     exit 0
 fi
 
-[ $# -eq 1 ] || { echo "usage: $0 <x.y.z> | --self-test" >&2; exit 2; }
+[ $# -eq 1 ] || { echo "usage: $0 <x.y.z[-rcN]> | --self-test" >&2; exit 2; }
 cd "$ROOT"
 bump "$1"
 scripts/update-licenses.py   # the list in Help > About and LICENSES.md names the versions this release ships

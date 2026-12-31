@@ -11,6 +11,7 @@
 #
 #   Directory.Build.props  <VersionPrefix>   what every assembly reports
 #   CHANGELOG.md           newest [x.y.z]    what the release is called
+#                                           (or [x.y.z-rcN] for a prerelease)
 #
 # The third, the bundle's Info.plist, needs no check: scripts/build-macos-app.sh
 # writes it and the assemblies from the same --version argument.
@@ -62,7 +63,17 @@ if [ "${1:-}" = "--self-test" ]; then
     if ( cd "$work" && bash scripts/check-version-consistency.sh --tag v9.9.10 >/dev/null 2>&1 ); then
         echo "SELFTEST FAIL: a tag that disagrees with VersionPrefix must fail"; exit 1
     fi
-    echo "check-version-consistency: OK (7 checks)"
+    # A prerelease heading is a released heading: the suffix is part of the name.
+    printf '<Project><PropertyGroup><VersionPrefix>9.9.9-rc1</VersionPrefix></PropertyGroup></Project>\n' > "$work/$PROPS"
+    printf '# Changelog\n\n## [Unreleased]\n\n## [9.9.9-rc1] - 2026-01-01\n' > "$work/$CHANGELOG"
+    ( cd "$work" && bash scripts/check-version-consistency.sh >/dev/null ) \
+        || { echo "SELFTEST FAIL: a matching prerelease pair must pass"; exit 1; }
+    ( cd "$work" && bash scripts/check-version-consistency.sh --tag v9.9.9-rc1 >/dev/null ) \
+        || { echo "SELFTEST FAIL: a matching prerelease tag must pass"; exit 1; }
+    if ( cd "$work" && bash scripts/check-version-consistency.sh --tag v9.9.9 >/dev/null 2>&1 ); then
+        echo "SELFTEST FAIL: a finished tag must not match a prerelease tree"; exit 1
+    fi
+    echo "check-version-consistency: OK (10 checks)"
     exit 0
 fi
 
@@ -72,14 +83,14 @@ fi
 TAG=""
 if [ "${1:-}" = "--tag" ]; then
     TAG="${2:-}"
-    [ -n "$TAG" ] || { echo "usage: $0 --tag vX.Y.Z" >&2; exit 2; }
+    [ -n "$TAG" ] || { echo "usage: $0 --tag vX.Y.Z[-rcN]" >&2; exit 2; }
 fi
 
 [ -f "$PROPS" ] || { echo "no $PROPS" >&2; exit 2; }
 [ -f "$CHANGELOG" ] || { echo "no $CHANGELOG" >&2; exit 2; }
 
 props_version="$(sed -n 's:.*<VersionPrefix>\([^<]*\)</VersionPrefix>.*:\1:p' "$PROPS" | head -1)"
-changelog_version="$(sed -n 's/^## \[\([0-9][0-9.]*\)\].*/\1/p' "$CHANGELOG" | head -1)"
+changelog_version="$(sed -n 's/^## \[\([0-9][0-9A-Za-z.-]*\)\].*/\1/p' "$CHANGELOG" | head -1)"
 
 if [ -z "$props_version" ]; then
     echo "FAIL: $PROPS declares no <VersionPrefix>." >&2
@@ -88,7 +99,7 @@ if [ -z "$props_version" ]; then
     exit 1
 fi
 if [ -z "$changelog_version" ]; then
-    echo "FAIL: no released heading like '## [3.10.0]' in $CHANGELOG." >&2
+    echo "FAIL: no released heading like '## [3.10.0]' or '## [3.59.0-rc1]' in $CHANGELOG." >&2
     exit 2
 fi
 if [ "$props_version" = "1.0.0" ]; then
