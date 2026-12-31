@@ -151,7 +151,7 @@ internal sealed record FontEncodingMaps(
         {
             if (code is < 0 or > 255) continue;
             glyphNames[code] = name;
-            map[code] = AdobeGlyphList.TryGet(name, out var ch) ? ch : '\0';
+            map[code] = GlyphNameChars.TryGet(name, out var ch) ? ch : '\0';
         }
 
         return new FontEncodingMaps(baseEncoding, map, glyphNames, BuildUnicodeToCodeMap(map));
@@ -210,7 +210,7 @@ internal sealed record FontEncodingMaps(
         for (int b = 0; b < glyphNames.Length; b++)
         {
             var c = unicodeMap[b];
-            if (c != '\0' && AdobeGlyphList.TryGetName(c, out var glyphName))
+            if (c != '\0' && GlyphNameChars.TryGetName(c, out var glyphName))
                 glyphNames[b] = glyphName;
         }
 

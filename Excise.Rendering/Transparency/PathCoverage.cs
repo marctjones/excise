@@ -1,4 +1,5 @@
-using Excise.Rendering.Paper;
+using Excise.Rendering.Canvas;
+using Excise.Rendering.Skia;
 using SkiaSharp;
 
 namespace Excise.Rendering.Transparency;

@@ -13,7 +13,7 @@ namespace Excise.Rendering.Fonts;
 ///
 /// Replaces the 18 separate <c>_current*</c> fields that used to be set
 /// together at each <c>Tf</c> and read individually all over
-/// <c>SkiaRenderer.Text.cs</c> (#513). Covers all three font classes the
+/// <c>RenderContext.Text.cs</c> (#513). Covers all three font classes the
 /// renderer draws: simple fonts, Type0/CID fonts, and Type3.
 ///
 /// <b>Must stay immutable.</b> One instance serves every use of its font

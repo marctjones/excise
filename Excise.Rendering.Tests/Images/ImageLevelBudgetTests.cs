@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using AwesomeAssertions;
 using Xunit;
 using Excise.Objects.Primitives;
+using Excise.Rendering.Images.Decoding;
 
 namespace Excise.Rendering.Tests.Images;
 

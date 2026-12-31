@@ -1,0 +1,330 @@
+using Excise.Content;
+using Excise.Objects.Primitives;
+
+namespace Excise.Rendering.PageContent;
+
+internal partial class RenderContext
+{
+    /// <summary>
+    /// Executes one already-parsed operator against this render context. There is one
+    /// ordered stream walk and one execution entry point: family handlers below share
+    /// this context's graphics, text, path, resource, and canvas authority.
+    /// </summary>
+    private void ExecuteContentOperator(ContentOperator op)
+    {
+        _cancellationToken.ThrowIfCancellationRequested();
+        var route = ContentOperatorRoute.Resolve(op.Name);
+        // The walker's operand window (#2125): the last n of a fixed arity, a
+        // text show's last string. Reading from the front drew `(Junk)` for
+        // `(Junk) (Hello) Tj`, where redaction, mutool and poppler all see Hello.
+        var operands = op.ExecutedOperands;
+
+        // Ordering is semantic, not organizational:
+        // 1. Cancellation is observed before any operator can mutate render state.
+        // 2. BMC/BDC/EMC always update scope, even while their enclosing optional
+        //    content is hidden, so hidden-depth accounting cannot become unbalanced.
+        // 3. Optional-content paint suppression can discard a pending paint path.
+        // 4. The Type 3 clip-only pass drops shading, whose coverage is not a path.
+        // 5. An uncolored Type 3 glyph ignores every color-family operator.
+        // 6. Surviving operators enter exactly one reviewed family handler.
+        if (route.IsMarkedContentScope)
+        {
+            ExecuteMarkedContentOperator(route.Kind, op);
+            return;
+        }
+
+        if (IsOptionalContentSuppressed && SuppressHiddenOptionalContentPaint(route.Kind))
+        {
+            // #2088: under the extended view a form drawn inside hidden content is still
+            // walked, paint suppressed, because its unbalanced marked content can end the
+            // hidden span under one reading, and then some viewer paints what follows.
+            if (_options.ShowExtendedOptionalContent
+                && route.Kind == ContentOperatorKind.PaintXObject && operands.Count >= 1)
+                WalkFormXObjectInHiddenContent(Name(operands, 0));
+            return;
+        }
+
+        if (_type3ClipOnlyPass && route.Kind == ContentOperatorKind.PaintShading)
+            return;
+
+        if (route.IsColorSetting && RequireWalker().ColorOperatorsIgnored)
+            return;
+
+        switch (route.Family)
+        {
+            case ContentOperatorFamily.MarkedContent:
+                ExecuteMarkedContentOperator(route.Kind, op);
+                break;
+            case ContentOperatorFamily.GraphicsState:
+                ExecuteGraphicsStateOperator(route.Kind, op);
+                break;
+            case ContentOperatorFamily.Color:
+                // Colour is the walker's (#2386 step 6e); ExecuteWalked converts what it set.
+                break;
+            case ContentOperatorFamily.Path:
+                ExecutePathOperator(route.Kind, operands);
+                break;
+            case ContentOperatorFamily.Text:
+                ExecuteTextOperator(route.Kind, operands);
+                break;
+            case ContentOperatorFamily.Resource:
+                ExecuteResourceOperator(route.Kind, operands);
+                break;
+            case ContentOperatorFamily.XObjectImage:
+                ExecuteXObjectImageOperator(route.Kind, op);
+                break;
+            case ContentOperatorFamily.Type3:
+                ExecuteType3Operator(route.Kind, op);
+                break;
+            case ContentOperatorFamily.Compatibility:
+            case ContentOperatorFamily.Unknown:
+            default:
+                // Compatibility and unknown operators intentionally have no visual
+                // effect. Keeping them routed preserves the old tolerant behavior.
+                break;
+        }
+    }
+
+    private void ExecuteMarkedContentOperator(ContentOperatorKind kind, ContentOperator op)
+    {
+        switch (kind)
+        {
+            case ContentOperatorKind.BeginMarkedContent:
+                BeginMarkedContent(visible: true);
+                break;
+            case ContentOperatorKind.BeginMarkedContentWithProperties:
+                BeginMarkedContent(ResolveMarkedContentVisibility(op));
+                break;
+            case ContentOperatorKind.EndMarkedContent:
+                EndMarkedContent();
+                break;
+            case ContentOperatorKind.MarkedContentPoint:
+            case ContentOperatorKind.MarkedContentPointWithProperties:
+                // Structural point with no visual effect.
+                break;
+        }
+    }
+
+    private void ExecuteGraphicsStateOperator(ContentOperatorKind kind, ContentOperator op)
+    {
+        var operands = op.ExecutedOperands;
+        switch (kind)
+        {
+            case ContentOperatorKind.SaveGraphicsState:
+                SaveState();
+                break;
+            case ContentOperatorKind.RestoreGraphicsState:
+                RestoreState();
+                break;
+            case ContentOperatorKind.ConcatenateMatrix:
+                if (operands.Count >= 6)
+                    ApplyTransform(op);
+                break;
+            default:
+                // Line style, rendering intent and flatness are the walker's (#2386 step 6).
+                break;
+        }
+    }
+
+    private void ExecutePathOperator(ContentOperatorKind kind, IReadOnlyList<PdfObject> operands)
+    {
+        switch (kind)
+        {
+            case ContentOperatorKind.MoveTo:
+                if (operands.Count >= 2)
+                    MoveTo(Number(operands, 0), Number(operands, 1));
+                break;
+            case ContentOperatorKind.LineTo:
+                if (operands.Count >= 2)
+                    LineTo(Number(operands, 0), Number(operands, 1));
+                break;
+            case ContentOperatorKind.CurveTo:
+                if (operands.Count >= 6)
+                    CurveTo(
+                        Number(operands, 0), Number(operands, 1),
+                        Number(operands, 2), Number(operands, 3),
+                        Number(operands, 4), Number(operands, 5));
+                break;
+            case ContentOperatorKind.CurveToV:
+                if (operands.Count >= 4)
+                    CurveToV(
+                        Number(operands, 0), Number(operands, 1),
+                        Number(operands, 2), Number(operands, 3));
+                break;
+            case ContentOperatorKind.CurveToY:
+                if (operands.Count >= 4)
+                    CurveToY(
+                        Number(operands, 0), Number(operands, 1),
+                        Number(operands, 2), Number(operands, 3));
+                break;
+            case ContentOperatorKind.ClosePath:
+                ClosePath();
+                break;
+            case ContentOperatorKind.Rectangle:
+                if (operands.Count >= 4)
+                    Rectangle(
+                        Number(operands, 0), Number(operands, 1),
+                        Number(operands, 2), Number(operands, 3));
+                break;
+            case ContentOperatorKind.StrokePath:
+                StrokePath();
+                break;
+            case ContentOperatorKind.CloseAndStrokePath:
+                ClosePath();
+                StrokePath();
+                break;
+            case ContentOperatorKind.FillPath:
+            case ContentOperatorKind.FillPathLegacy:
+                FillPath(false);
+                break;
+            case ContentOperatorKind.FillPathEvenOdd:
+                FillPath(true);
+                break;
+            case ContentOperatorKind.FillAndStrokePath:
+                FillAndStroke(false);
+                break;
+            case ContentOperatorKind.FillAndStrokePathEvenOdd:
+                FillAndStroke(true);
+                break;
+            case ContentOperatorKind.CloseFillAndStrokePath:
+                ClosePath();
+                FillAndStroke(false);
+                break;
+            case ContentOperatorKind.CloseFillAndStrokePathEvenOdd:
+                ClosePath();
+                FillAndStroke(true);
+                break;
+            case ContentOperatorKind.EndPath:
+                ApplyPendingClipToCurrentPath();
+                _currentPath?.Dispose();
+                _currentPath = null;
+                break;
+            case ContentOperatorKind.ClipPath:
+                SetClippingPath(false);
+                break;
+            case ContentOperatorKind.ClipPathEvenOdd:
+                SetClippingPath(true);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The text-positioning and text-showing operators, which §9.4.1 permits
+    /// only inside a <c>BT</c> … <c>ET</c> text object — and which a
+    /// non-conformant file nonetheless emits outside one.
+    /// </summary>
+    private static bool RequiresTextObject(ContentOperatorKind kind) => kind is
+        ContentOperatorKind.MoveText or
+        ContentOperatorKind.MoveTextAndSetLeading or
+        ContentOperatorKind.SetTextMatrix or
+        ContentOperatorKind.MoveToNextTextLine or
+        ContentOperatorKind.ShowText or
+        ContentOperatorKind.ShowTextArray or
+        ContentOperatorKind.MoveToNextLineAndShowText or
+        ContentOperatorKind.SetSpacingMoveAndShowText;
+
+    private void ExecuteTextOperator(ContentOperatorKind kind, IReadOnlyList<PdfObject> operands)
+    {
+        // #1382 — open an implicit text object when a positioning or showing
+        // operator arrives outside one. §9.4.1 defines a text object as
+        // BT … ET and such a file is NON-CONFORMANT, so drawing nothing was
+        // defensible; but the author's intent is unambiguous (every operand is
+        // present, nothing is invented), mutool and Poppler both recover it,
+        // and excise's OWN text extractor already does — ContentStreamWalker
+        // never gated on BT, so `excise text` returned the strings for a page
+        // the renderer left blank. Measured on a minimal no-BT/ET fixture at
+        // 150 dpi: excise 0 inked px, mutool 3557, pdftocairo 3668, while
+        // `excise text` printed the string the whole time. Closing that gap
+        // makes the renderer agree with the one state machine rather than
+        // diverging from it.
+        //
+        // Deliberately NOT triggered by Tf/Tc/Tw/Tz/TL/Tr/Ts: those legally
+        // appear BETWEEN text objects in well-formed files and must stay inert,
+        // or every ordinary page would open a spurious block.
+        //
+        // The implicit object does NOT reset the text and line matrices: only
+        // BT does (§9.4.1). After `ET`, `0 -40 Td (B) Tj` steps from the line
+        // matrix the last text object left, as the walker, mutool and poppler
+        // all place it; resetting to identity drew B off the page (#2125).
+        //
+        // This is structural lenience only. It changes no buffer arithmetic and
+        // no component count, which is what keeps it safe; lenience about
+        // geometry is how recovery turns into a memory-safety bug (#1383).
+        if (!_inTextBlock && RequiresTextObject(kind))
+            OpenImplicitTextObject();
+
+        // Position, spacing, leading, rise and render mode are the walker's
+        // (#2813), which has executed the operator already. This handler keeps
+        // only the drawing side: the text object that clips, the font the
+        // canvas uses, and the shown string.
+        switch (kind)
+        {
+            case ContentOperatorKind.BeginText:
+                BeginText();
+                break;
+            case ContentOperatorKind.EndText:
+                EndText();
+                break;
+            case ContentOperatorKind.SetTextFont:
+                ReportCurrentFont();
+                break;
+            case ContentOperatorKind.ShowText:
+            case ContentOperatorKind.MoveToNextLineAndShowText:
+            case ContentOperatorKind.SetSpacingMoveAndShowText:
+                // The string is the last operand: `"` has aw and ac before it.
+                if (operands.Count >= 1)
+                    ShowText(operands[operands.Count - 1] as PdfString);
+                break;
+            case ContentOperatorKind.ShowTextArray:
+                ShowTextArray(operands.Count > 0 ? operands[0] as PdfArray : null);
+                break;
+        }
+    }
+
+    private void ExecuteResourceOperator(ContentOperatorKind kind, IReadOnlyList<PdfObject> operands)
+    {
+        switch (kind)
+        {
+            // gs is the walker's (#2386 step 6); ExecuteWalked reads what it set.
+            case ContentOperatorKind.PaintShading:
+                if (operands.Count >= 1)
+                    RenderShading(Name(operands, 0));
+                break;
+        }
+    }
+
+    private void ExecuteXObjectImageOperator(ContentOperatorKind kind, ContentOperator op)
+    {
+        var operands = op.ExecutedOperands;
+        switch (kind)
+        {
+            case ContentOperatorKind.PaintXObject:
+                if (operands.Count >= 1)
+                    RenderXObject(Name(operands, 0));
+                break;
+            case ContentOperatorKind.PaintInlineImage:
+                if (operands.Count >= 1
+                    && operands[0] is PdfDictionary imageParams
+                    && op.InlineImageData is { } inlineImageData)
+                    RenderInlineImage(imageParams, inlineImageData);
+                break;
+        }
+    }
+
+    private void ExecuteType3Operator(ContentOperatorKind kind, ContentOperator op)
+    {
+        switch (kind)
+        {
+            case ContentOperatorKind.SetType3GlyphWidth:
+                // d0's wx metric is consumed by PeekType3CharProcWx when /Widths
+                // does not cover the code. A stray d0 outside a CharProc is ignored.
+                break;
+            case ContentOperatorKind.SetType3GlyphWidthAndBounds:
+                if (_type3GlyphStack.Count == 0)
+                    break;
+
+                ApplyType3GlyphBBoxClip(op);
+                break;
+        }
+    }
+}

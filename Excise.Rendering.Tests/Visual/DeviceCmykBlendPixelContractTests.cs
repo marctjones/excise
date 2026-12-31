@@ -1,3 +1,5 @@
+using Excise.Rendering.PageContent;
+using Excise.Rendering.Skia;
 using AwesomeAssertions;
 using Excise.Rendering.Transparency;
 using SkiaSharp;

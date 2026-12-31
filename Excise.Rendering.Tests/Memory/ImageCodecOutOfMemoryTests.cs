@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Objects.ColorSpaces;
 using Excise.Objects.Filters.Jpx;
+using Excise.Rendering.Images.Decoding;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Memory;

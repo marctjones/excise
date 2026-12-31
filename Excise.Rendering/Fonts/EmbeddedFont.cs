@@ -272,7 +272,7 @@ internal sealed record EmbeddedFont(
         {
             char unicode = FontEncodingMaps.GetUnicodeForCode((byte)code, encoding.CodeToUnicode, encoding.EncodingName);
             if (unicode == '\0') continue;
-            if (!AdobeGlyphList.TryGetName(unicode, out var glyphName)) continue;
+            if (!GlyphNameChars.TryGetName(unicode, out var glyphName)) continue;
             if (!cffInfo.GlyphNameToIndex.TryGetValue(glyphName, out var glyphIndex)) continue;
 
             if (!unicodeToGlyph.ContainsKey(unicode))

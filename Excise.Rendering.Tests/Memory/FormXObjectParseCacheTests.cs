@@ -1,5 +1,6 @@
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Rendering.PageContent;
 using Excise.TestSupport;
 using AwesomeAssertions;
 using SkiaSharp;

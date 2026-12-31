@@ -51,7 +51,7 @@ public class CffWrapperTests
             {
                 unicodeToGlyph[kvp.Key[0]] = kvp.Value;
             }
-            else if (AdobeGlyphList.TryGet(kvp.Key, out var u))
+            else if (GlyphNameChars.TryGet(kvp.Key, out var u))
             {
                 unicodeToGlyph[u] = kvp.Value;
             }

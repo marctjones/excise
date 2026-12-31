@@ -1,7 +1,9 @@
 using Excise.Core.Document;
 using Excise.Objects;
 using Excise.Objects.Primitives;
-using Excise.Rendering.Paper;
+using Excise.Rendering.Canvas;
+using Excise.Rendering.Images.Decoding;
+using Excise.Rendering.Resources;
 using SkiaSharp;
 using static Excise.Rendering.Images.DeviceMapping;
 using static Excise.Rendering.Images.ImageDictionary;

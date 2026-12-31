@@ -1,6 +1,7 @@
 using System.IO;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Rendering.PageContent;
 using Excise.TestSupport;
 using Xunit;
 

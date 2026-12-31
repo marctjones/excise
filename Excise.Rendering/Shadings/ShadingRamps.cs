@@ -1,6 +1,7 @@
 using Excise.Core.Document;
 using Excise.Objects.ColorSpaces;
 using Excise.Objects.Primitives;
+using Excise.Rendering.Resources;
 using SkiaSharp;
 
 namespace Excise.Rendering.Shadings;
@@ -47,7 +48,7 @@ internal sealed class ShadingRamps
     ///
     /// What the result depends on, checked against the uncached body below:
     /// the shading dictionary's /ColorSpace, /Function and /Domain entries;
-    /// the document (Resolve, PdfFunctionEvaluator, and the per-document
+    /// the document (Resolve, PdfFunctions, and the per-document
     /// DeviceCMYK output-intent instance behind FromName); and nothing from the
     /// graphics state, canvas, alpha or blend mode — those are applied later in
     /// GradientShadingPainter. The document is fixed for a
@@ -86,8 +87,8 @@ internal sealed class ShadingRamps
         if (Math.Abs(domainMax - domainMin) < 1e-9)
             domainMax = domainMin + 1.0;
 
-        var c0 = PdfFunctionEvaluator.Evaluate(funcObj, domainMin, _document) ?? new[] { 0.0 };
-        var c1 = PdfFunctionEvaluator.Evaluate(funcObj, domainMax, _document) ?? new[] { 1.0 };
+        var c0 = PdfFunctions.Evaluate(funcObj, domainMin, _document) ?? new[] { 0.0 };
+        var c1 = PdfFunctions.Evaluate(funcObj, domainMax, _document) ?? new[] { 1.0 };
 
         var startColor = ShadingColorSpaces.ToColor(c0, colorSpace);
         var endColor = ShadingColorSpaces.ToColor(c1, colorSpace);
@@ -112,7 +113,7 @@ internal sealed class ShadingRamps
         {
             var position = (double)i / SampleCount;
             var t = domainMin + ((domainMax - domainMin) * position);
-            var comps = PdfFunctionEvaluator.Evaluate(funcObj, t, _document) ?? new[] { 0.0 };
+            var comps = PdfFunctions.Evaluate(funcObj, t, _document) ?? new[] { 0.0 };
             stops[i] = ShadingColorSpaces.ToColor(comps, colorSpace);
             positions[i] = (float)position;
         }

@@ -673,7 +673,7 @@ partial class ContentStreamWalker
     /// where the factor is exactly 1. Any other matrix — Type3 fonts exist so a
     /// producer can pick its own glyph space — scaled the advance wrong before
     /// this, by the matrix's scale factor, in the letter model redaction trusts.
-    /// The renderer already honoured it (SkiaRenderer.Text.cs
+    /// The renderer already honoured it (RenderContext.Text.cs
     /// MapType3GlyphSpaceAdvance); this closes the half that did not.
     /// </summary>
     private double Type3WidthScale(PdfDictionary font)

@@ -83,6 +83,12 @@ disposal. Nested groups enter and complete through typed request/result
 operations. Pixel-compositing algorithms remain in the existing render context,
 and color-space meaning remains in Core.
 
+The root of `Excise.Rendering` holds what a caller uses. `PageContent` draws one page and uses the folders for
+one kind of content each: `Annotations`, `Fonts`, `Images`, `Shadings` and `Transparency`. Those draw on a
+`Canvas`, which is a bitmap or the shapes of a page to print, look things up in `Resources`, and turn PDF
+values into Skia's with `Skia`. `Paper` writes the print file with the finished renderer. The folders point one way
+except that all of them read `RenderOptions`, which stays in the root because callers set it.
+
 ## AD-006 — Delivery and platform policy stay outside the domain
 
 **Status:** accepted

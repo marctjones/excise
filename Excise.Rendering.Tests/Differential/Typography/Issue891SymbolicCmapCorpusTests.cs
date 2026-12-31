@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.TestSupport;
 using Excise.ReferenceTools;
+using Excise.Rendering.PageContent;
 using SkiaSharp;
 using Xunit;
 

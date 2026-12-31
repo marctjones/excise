@@ -2,6 +2,8 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Rendering.PageContent;
+using Excise.Rendering.Resources;
 using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;

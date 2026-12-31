@@ -4,6 +4,7 @@ using Excise.Objects.Pictures;
 using Excise.Objects.Primitives;
 using Excise.Formats.Pictures;
 using Excise.Rendering;
+using Excise.Rendering.Images.Decoding;
 using SkiaSharp;
 
 namespace Excise.App.Services;

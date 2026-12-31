@@ -346,7 +346,7 @@ public class ColorOperatorCoverageTests
     /// Unfilled-AP text widgets with a /V value (common in unflattened
     /// filled forms — Acrobat, Foxit, mutool all render these) route
     /// through RenderWidgetDefault -> RenderTextFieldValue, the one
-    /// SkiaRenderer.Annotations.cs method whose #513 refactor changed
+    /// RenderContext.Annotations.cs method whose #513 refactor changed
     /// behavior rather than just relocating fields: it now restores
     /// the font (including the dict) after drawing the field value,
     /// where the pre-#513 code never saved/restored the font dict at all.

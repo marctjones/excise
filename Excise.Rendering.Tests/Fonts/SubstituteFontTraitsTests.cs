@@ -4,6 +4,7 @@ using Excise.Fonts;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Excise.Rendering.Fonts;
+using Excise.Rendering.PageContent;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Fonts;

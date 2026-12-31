@@ -9,6 +9,7 @@ using Excise.Objects.Filters;
 using Excise.Objects.Pictures;
 using Excise.Objects.Primitives;
 using Excise.Rendering;
+using Excise.Rendering.Images.Decoding;
 using SkiaSharp;
 
 namespace Excise.Formats.Pictures;

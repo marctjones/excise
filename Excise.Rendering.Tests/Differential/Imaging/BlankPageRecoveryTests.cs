@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.TestSupport;
 using Excise.ReferenceTools;
+using Excise.Rendering.Fonts;
 using SkiaSharp;
 using Xunit;
 
@@ -129,7 +130,7 @@ public class BlankPageRecoveryTests
     public void GlyphNamesOutsideTheRendererSubset_ResolveThroughCore(
         string glyphName, char expected)
     {
-        AdobeGlyphList.TryGet(glyphName, out var unicode).Should().BeTrue(
+        GlyphNameChars.TryGet(glyphName, out var unicode).Should().BeTrue(
             $"/Differences [... /{glyphName}] must map to a code point; an " +
             "unresolved name becomes '\\0' and the glyph is not drawn at all");
         unicode.Should().Be(expected);

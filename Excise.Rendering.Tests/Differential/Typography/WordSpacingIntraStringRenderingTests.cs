@@ -10,7 +10,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
 /// #1392 — <c>Tw</c> (word spacing) silently dropped from intra-string glyph
-/// layout in <c>SkiaRenderer.Text.cs</c>, in two different ways depending on
+/// layout in <c>RenderContext.Text.cs</c>, in two different ways depending on
 /// whether the font dictionary carries an explicit <c>/Widths</c> array.
 ///
 /// <para><b>Bug 1 — no <c>/Widths</c> (the common case: base-14 fonts are not
@@ -43,7 +43,7 @@ namespace Excise.Rendering.Tests.Differential.Typography;
 /// <para>Excise's OWN extraction/redaction sink (<c>ContentStreamWalker</c>'s
 /// <c>_wordSpacing</c> handling) was not affected -- checked directly, it
 /// already composes Tc/Tw correctly. This was purely a rendering-visual bug in
-/// <c>SkiaRenderer.Text.cs</c>, not a redaction-security one.</para>
+/// <c>RenderContext.Text.cs</c>, not a redaction-security one.</para>
 ///
 /// <para>Every assertion here is against mutool, independent of both fixed
 /// code paths -- matching this project's no-self-oracle rule.</para>

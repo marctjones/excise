@@ -1,4 +1,5 @@
 using Excise.Rendering.Images;
+using Excise.Rendering.Resources;
 using AwesomeAssertions;
 using SkiaSharp;
 using Xunit;

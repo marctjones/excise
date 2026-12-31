@@ -1,4 +1,4 @@
-using Excise.Rendering.Transparency;
+using Excise.Rendering.Skia;
 using SkiaSharp;
 
 namespace Excise.Rendering.Shadings;
@@ -67,7 +67,7 @@ internal readonly unsafe ref struct MeshRasterTarget
 }
 
 /// <summary>
-/// Per-pixel mesh shading loops, moved out of SkiaRenderer.Patterns.cs for
+/// Per-pixel mesh shading loops, moved out of RenderContext.Patterns.cs for
 /// #1386. The arithmetic is unchanged expression for expression (including the
 /// float-typed <see cref="SKPoint"/> terms), so output is byte-identical;
 /// MeshRasterizerTests pins that against a SetPixel copy of the old loops.

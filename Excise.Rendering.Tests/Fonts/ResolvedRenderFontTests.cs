@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Objects.Primitives;
 using Excise.Rendering.Fonts;
+using Excise.Rendering.PageContent;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Fonts;

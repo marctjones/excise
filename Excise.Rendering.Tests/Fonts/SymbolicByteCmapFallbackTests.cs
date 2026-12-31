@@ -10,6 +10,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Rendering;
 using Excise.ReferenceTools;
+using Excise.Rendering.PageContent;
 using SkiaSharp;
 using Xunit;
 

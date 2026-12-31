@@ -111,7 +111,7 @@ public class MeshRasterizerTests
     private static SKColor RandomColor(Random random)
         => new((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256), 255);
 
-    // ── Verbatim copies of the pre-#1386 SetPixel loops (SkiaRenderer.Patterns.cs) ──
+    // ── Verbatim copies of the pre-#1386 SetPixel loops (RenderContext.Patterns.cs) ──
 
     private static void ReferenceRasterizeTriangle(
         SKBitmap bitmap, SKPoint a, SKPoint b, SKPoint c, SKColor colorA, SKColor colorB, SKColor colorC,

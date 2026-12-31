@@ -4,6 +4,7 @@ using BitMiracle.LibJpeg.Classic;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Excise.ReferenceTools;
+using Excise.Rendering.Images.Decoding;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Images;

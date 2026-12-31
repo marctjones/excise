@@ -1,5 +1,6 @@
 using Excise.Authoring;
 using Excise.Objects.Primitives;
+using Excise.Rendering.Canvas;
 using SkiaSharp;
 
 namespace Excise.Rendering.Paper;
