@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Xunit;
+using Excise.Redaction.CopyCheck;
 
 namespace Excise.Redaction.Tests;
 

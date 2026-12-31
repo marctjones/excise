@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Objects.Primitives;
+using Excise.Redaction.CopyCheck;
 using Excise.Redaction;
 using Xunit;
 

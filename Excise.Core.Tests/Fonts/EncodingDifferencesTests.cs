@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Fonts;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Fonts;
 using Excise.Redaction;
 using Xunit;
 

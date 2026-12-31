@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Redaction.Matching;
 using Excise.Redaction;
 using ReactiveUI;
 

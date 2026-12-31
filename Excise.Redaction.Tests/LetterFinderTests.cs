@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Content.Text;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Glyphs;
 using Xunit;
 
 namespace Excise.Redaction.Tests;

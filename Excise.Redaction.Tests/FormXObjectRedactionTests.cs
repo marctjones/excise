@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using Excise.Content;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Drawings;
 using Excise.TestSupport;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;

@@ -3,6 +3,7 @@ using Excise.Content;
 using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Pictures;
 using Excise.TestSupport;
 using System.Collections.Generic;
 using System.IO;

@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
+using Excise.Redaction.CopyCheck;
 using Excise.TestSupport;
 using Excise.Unredact;
 using Xunit;
@@ -135,7 +136,7 @@ public class UnreadPlacesTests
             catalog: "/Mystery [6 0 R 7 0 R]");
         using var document = PdfDocument.Open(pdf);
 
-        RedactedCopyWholeFileCheck.UnreadRows(document).Should().BeEmpty();
+        ReportRows.UnreadRows(document).Should().BeEmpty();
     }
 
     [Theory]

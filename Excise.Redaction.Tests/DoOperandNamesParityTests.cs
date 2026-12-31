@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Content;
+using Excise.Redaction.Drawings;
 using Xunit;
 
 namespace Excise.Redaction.Tests;
@@ -27,6 +28,6 @@ public class DoOperandNamesParityTests
         var parsed = new ContentStreamParser(bytes) { ComputeOperatorMetadata = false }.Parse().Operators
             .Where(op => op.Name == "Do").Select(op => op.GetName(0)).ToList();
 
-        RedactionFeatureStripper.DoOperandNames(bytes).Should().Equal(parsed);
+        UndrawnXObjectPruner.DoOperandNames(bytes).Should().Equal(parsed);
     }
 }

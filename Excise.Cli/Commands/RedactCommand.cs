@@ -80,7 +80,7 @@ internal static class RedactCommand
     /// </summary>
     internal static void PrintNotes(IReadOnlyList<string> notes, bool verbose, TextWriter writer)
     {
-        foreach (var note in Excise.Redaction.RedactionNoteSummary.Condense(
+        foreach (var note in Excise.Redaction.CopyCheck.RedactionNoteSummary.Condense(
                      notes, verbose, "Run with --verbose to list every line."))
             writer.WriteLine($"  note: {note}");
     }

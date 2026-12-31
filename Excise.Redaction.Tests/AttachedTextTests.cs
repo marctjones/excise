@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Content.Text;
+using Excise.Redaction.AttachedFiles;
 using Xunit;
 
 namespace Excise.Redaction.Tests;
@@ -8,7 +9,7 @@ namespace Excise.Redaction.Tests;
 public class AttachedTextTests
 {
     private static AttachedText.Result Redact(
-        string text, string term, AttachedText.Syntax syntax = AttachedText.Syntax.Markup, bool captured = false) =>
+        string text, string term, WrittenText.Syntax syntax = WrittenText.Syntax.Markup, bool captured = false) =>
         AttachedText.Redact(text, syntax, [term], new MatchRules(CaseSensitive: false, WholeWord: false, captured ? SeparatorMatching.Default with { IgnoreSeparators = true } : SeparatorMatching.Default));
 
     [Theory]
@@ -34,7 +35,7 @@ public class AttachedTextTests
     [InlineData("{\"n\":\"Test GmbH \\u0026 Co. KG\"}", "Test GmbH & Co. KG", "{\"n\":\"\"}")]
     [InlineData("{\"n\":\"M\\u00fcller\\/S\\u00f6hne\"}", "Müller/Söhne", "{\"n\":\"\"}")]
     public void JsonEscapes_AreRead(string json, string term, string expected) =>
-        Redact(json, term, AttachedText.Syntax.Json).Text.Should().Be(expected);
+        Redact(json, term, WrittenText.Syntax.Json).Text.Should().Be(expected);
 
     [Theory]
     [InlineData("529,87", "529.87")]
@@ -67,7 +68,7 @@ public class AttachedTextTests
 
     [Fact]
     public void AnAmount_IsFoundBetweenCsvCommas() =>
-        Redact("a,529.87,20180305\n", "529,87", AttachedText.Syntax.Plain).Text.Should().Be("a,,20180305\n");
+        Redact("a,529.87,20180305\n", "529,87", WrittenText.Syntax.Plain).Text.Should().Be("a,,20180305\n");
 
     [Fact]
     public void ADateWithATime_LosesTheDate() =>
@@ -108,5 +109,5 @@ public class AttachedTextTests
 
     [Fact]
     public void WordForms_AreCutInCodedText() =>
-        AttachedText.Redact("<n>&quot;geese&quot;</n>", AttachedText.Syntax.Markup, ["goose"], new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Default with { WordForms = true })).Text.Should().Be("<n>&quot;&quot;</n>");
+        AttachedText.Redact("<n>&quot;geese&quot;</n>", WrittenText.Syntax.Markup, ["goose"], new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Default with { WordForms = true })).Text.Should().Be("<n>&quot;&quot;</n>");
 }

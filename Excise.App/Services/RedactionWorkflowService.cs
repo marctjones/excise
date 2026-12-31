@@ -4,6 +4,7 @@ using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
+using Excise.Redaction.CopyCheck;
 using Excise.Redaction;
 using Microsoft.Extensions.Logging;
 

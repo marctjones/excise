@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Redaction.CopyCheck;
 using Excise.TestSupport;
 using Xunit;
 

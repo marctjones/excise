@@ -4,6 +4,7 @@ using Excise.Content;
 using Excise.Core.Document;
 using Excise.Drawing;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Matching;
 using Excise.Redaction;
 using System;
 using System.Collections.Generic;

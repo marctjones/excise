@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Objects.Filters;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Pictures;
 using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;

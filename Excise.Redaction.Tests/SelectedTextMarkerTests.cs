@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Glyphs;
 using Excise.TestSupport;
 using Xunit;
 

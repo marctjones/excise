@@ -3,6 +3,7 @@ using Excise.Core.Document;
 using Excise.Forms;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Removals;
 using Excise.Redaction;
 using Excise.Xfa;
 using Microsoft.Extensions.Logging;

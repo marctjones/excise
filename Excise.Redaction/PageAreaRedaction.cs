@@ -4,6 +4,12 @@ using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Carriers;
+using Excise.Redaction.Drawings;
+using Excise.Redaction.Fields;
+using Excise.Redaction.Glyphs;
+using Excise.Redaction.Matching;
+using Excise.Redaction.Pictures;
 
 namespace Excise.Redaction;
 
@@ -349,11 +355,11 @@ internal sealed class PageAreaRedaction(
     private void RecordMarkedLettersLeft(IReadOnlyList<Letter> before)
     {
         var allowed = new Dictionary<char, int>();
-        foreach (var letter in before.Where(l => !PdfDocumentRedactionExtensions.IsInteractive(l)
+        foreach (var letter in before.Where(l => !InteractiveLetters.Is(l)
                      && !_glyphAreas.Any(area => Strategy.Selects(l, area))))
             foreach (var c in Characters(letter)) allowed[c] = allowed.GetValueOrDefault(c) + 1;
         var left = 0;
-        foreach (var letter in page.Letters.Where(l => !PdfDocumentRedactionExtensions.IsInteractive(l)))
+        foreach (var letter in page.Letters.Where(l => !InteractiveLetters.Is(l)))
             foreach (var c in Characters(letter))
             {
                 var count = allowed.GetValueOrDefault(c);

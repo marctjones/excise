@@ -3,6 +3,7 @@ using Excise.Authoring.Editing;
 using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Matching;
 using Excise.Redaction;
 
 namespace Excise.App.Services;

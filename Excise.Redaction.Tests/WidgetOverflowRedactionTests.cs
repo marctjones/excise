@@ -2,6 +2,7 @@ using Excise.Content.Text;
 using Excise.Content.Text.Search;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Fields;
 using Excise.TestSupport;
 using System.Text;
 using AwesomeAssertions;

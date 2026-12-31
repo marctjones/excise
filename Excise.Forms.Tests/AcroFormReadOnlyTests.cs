@@ -332,7 +332,7 @@ public class AcroFormReadOnlyTests
     public void SignatureField_AppearanceText_LettersUseAcroFormFontNamePrefix()
     {
         // The synthesized letters must carry the "AcroForm:" FontName prefix
-        // so PdfDocumentRedactionExtensions.IsInteractiveOnlyMatch routes a
+        // so InteractiveLetters.AreAll routes a
         // match through InteractiveRedactionScrubber instead of the
         // content-stream glyph-removal pass — there is no content-stream
         // glyph here to remove, only the widget's /AP.

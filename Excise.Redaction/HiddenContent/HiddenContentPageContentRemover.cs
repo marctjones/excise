@@ -4,6 +4,7 @@ using Excise.HiddenContent;
 using Excise.Objects;
 using Excise.Objects.Localization;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Carriers;
 
 namespace Excise.Redaction.HiddenContent;
 
@@ -68,12 +69,12 @@ internal sealed class HiddenContentPageContentRemover(
     {
         var name = MessageText.Format(Messages.Page, page.PageNumber);
         var content = page.GetContentStream(trackSourceSpans: true);
-        var properties = MarkedContentCarrierScrubber.PagePropertyLists(page);
+        var properties = SpanProperties.OfPage(page);
         if (Apply(content, marks, properties, name, out var emptied) is not { } kept)
             return false;
 
         // The tags of a paragraph can say its text again.
-        var ids = emptied.Select(span => MarkedContentCarrierScrubber.PropertyList(span, copy, properties)?.GetOptional("MCID"))
+        var ids = emptied.Select(span => SpanProperties.Of(span, copy, properties)?.GetOptional("MCID"))
             .Select(id => id == null ? null : copy.Resolve(id) as PdfInteger).OfType<PdfInteger>().Select(id => (int)id.Value).ToHashSet();
         StructureTreeRedactionScrubber.ScrubContent(page, ids);
         page.SetContentStream(kept);
@@ -130,7 +131,7 @@ internal sealed class HiddenContentPageContentRemover(
     {
         var forms = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
         var pending = new Stack<PdfObject?>();
-        foreach (var dictionary in RedactionFeatureStripper.ReachableDictionaries(copy))
+        foreach (var dictionary in RedactionObjectGraph.ReachableDictionaries(copy))
         {
             foreach (var states in (PdfObject?[])[Entry(dictionary, "AP"), Entry(dictionary, "CharProcs")])
                 foreach (var value in (states as PdfDictionary)?.Values ?? [])

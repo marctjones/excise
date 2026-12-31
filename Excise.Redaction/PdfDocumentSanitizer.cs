@@ -1,5 +1,6 @@
 using Excise.Content.Text;
 using Excise.Core.Document;
+using Excise.Redaction.Carriers;
 using Excise.Xfa;
 
 namespace Excise.Redaction;

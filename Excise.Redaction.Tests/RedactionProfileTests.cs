@@ -7,6 +7,7 @@ using Excise.Content.Text.Search;
 using Excise.Core.Document;
 using Excise.Forms;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Removals;
 using Excise.TestSupport;
 using Excise.TestSupport.Content;
 using Excise.TestSupport.Redaction.Recovery;

@@ -36,7 +36,7 @@ internal static class RedactCommandPresentation
         Console.WriteLine($"Output: {result.OutputPath}");
         var notClean = result.HasUnremovedWrappedOccurrence
             || result.CarrierNotes.Any(n => n.StartsWith(
-                Excise.Redaction.RedactionNoteSummary.NotCleanClosingPrefix, StringComparison.Ordinal));
+                Excise.Redaction.CopyCheck.RedactionNoteSummary.NotCleanClosingPrefix, StringComparison.Ordinal));
         return notClean ? 3 : 0;
     }
 

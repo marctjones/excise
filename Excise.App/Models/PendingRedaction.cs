@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Matching;
 using Excise.Redaction;
 
 namespace Excise.App.Models;

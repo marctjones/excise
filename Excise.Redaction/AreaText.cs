@@ -4,6 +4,7 @@ using Excise.Core.Document;
 using Excise.Fonts;
 using Excise.Objects;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Fonts;
 
 namespace Excise.Redaction;
 

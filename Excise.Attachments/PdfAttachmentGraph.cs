@@ -7,7 +7,7 @@ namespace Excise.Attachments;
 /// <summary>
 /// Finds and removes every embedded file a PDF can carry (#1572). What a
 /// redaction does with the files it keeps is
-/// <c>Excise.Redaction.AttachmentCarrierScrubber</c>'s job.
+/// <c>Excise.Redaction.AttachedFiles.AttachmentCarrierScrubber</c>'s job.
 /// </summary>
 /// <remarks>
 /// <para><b>Why one walker.</b> Embedded files reach a reader by more routes
