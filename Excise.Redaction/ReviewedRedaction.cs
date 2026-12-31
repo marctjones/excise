@@ -34,7 +34,7 @@ internal sealed class ReviewedRedaction
     {
         public required int Page { get; init; }
         public required List<Letter> Letters { get; set; }
-        public PdfDocumentRedactionExtensions.InteractiveOwner? Owner { get; set; }
+        public InteractiveOwner? Owner { get; set; }
         public bool Lost { get; set; }
     }
 
@@ -75,13 +75,13 @@ internal sealed class ReviewedRedaction
         for (var pageNumber = 1; pageNumber <= _document.PageCount; pageNumber++)
         {
             var wanted = term.Keep.Where(k => k.PageNumber == pageNumber).ToList();
-            List<PdfDocumentRedactionExtensions.TextOccurrence> occurrences;
+            List<TextOccurrence> occurrences;
             IReadOnlyList<Letter> letters;
             try
             {
                 var page = _document.GetPage(pageNumber);
                 letters = page.Letters;
-                occurrences = PdfDocumentRedactionExtensions.OccurrencesOn(page, letters, term.Term, term.Options);
+                occurrences = TextOccurrences.On(page, letters, term.Term, term.Options);
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
@@ -89,7 +89,7 @@ internal sealed class ReviewedRedaction
                 continue;
             }
 
-            var kept = new HashSet<PdfDocumentRedactionExtensions.TextOccurrence>(ReferenceEqualityComparer.Instance);
+            var kept = new HashSet<TextOccurrence>(ReferenceEqualityComparer.Instance);
             foreach (var match in wanted)
             {
                 var occurrence = Find(occurrences, match);
@@ -115,12 +115,12 @@ internal sealed class ReviewedRedaction
         group.Kept.Add(new KeptMatch { Page = pageNumber, Letters = [], Lost = true });
 
     // By order, checked against the box; by box when something else on the page changed since the review.
-    private static PdfDocumentRedactionExtensions.TextOccurrence? Find(
-        List<PdfDocumentRedactionExtensions.TextOccurrence> occurrences, FoundTextMatch match)
+    private static TextOccurrence? Find(
+        List<TextOccurrence> occurrences, FoundTextMatch match)
     {
         if (match.Boxes.Count == 0) return null;
         var centre = MatchPlace.CentreOf(match.Boxes[0]);
-        bool IsAt(PdfDocumentRedactionExtensions.TextOccurrence o) =>
+        bool IsAt(TextOccurrence o) =>
             MatchPlace.Near(o.Centre, centre, UnmovedTolerance);
         return match.Order >= 0 && match.Order < occurrences.Count && IsAt(occurrences[match.Order])
             ? occurrences[match.Order]
@@ -196,11 +196,11 @@ internal sealed class ReviewedRedaction
             var owners = new HashSet<object>();
             for (var pageNumber = 1; pageNumber <= _document.PageCount; pageNumber++)
             {
-                List<PdfDocumentRedactionExtensions.TextOccurrence> found;
+                List<TextOccurrence> found;
                 try
                 {
                     var page = _document.GetPage(pageNumber);
-                    found = PdfDocumentRedactionExtensions.OccurrencesOn(page, page.Letters, term, options);
+                    found = TextOccurrences.On(page, page.Letters, term, options);
                 }
                 catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                 {
@@ -235,7 +235,7 @@ internal sealed class ReviewedRedaction
     }
 
     /// <summary>What <c>RedactText</c>'s page loop asks while it redacts one of the terms.</summary>
-    internal sealed class Tracker
+    internal sealed class Tracker : IKeptMatches
     {
         private readonly ReviewedRedaction _review;
         private readonly Group _group;
@@ -244,7 +244,7 @@ internal sealed class ReviewedRedaction
 
         /// <summary>Whether the reviewer kept this match.</summary>
         public bool Keeps(
-            int pageNumber, IReadOnlyList<Letter> match, PdfDocumentRedactionExtensions.InteractiveOwners owners)
+            int pageNumber, IReadOnlyList<Letter> match, InteractiveOwners owners)
         {
             if (!_group.Kept.Exists(k => !k.Lost && (k.Owner != null || k.Page == pageNumber))) return false;
             if (owners.Of(match) is { } owner)
@@ -278,7 +278,7 @@ internal sealed class ReviewedRedaction
             if (kept.Owner != null)
             {
                 // Flattened into the page: the field's letters are page content now, where they were.
-                if (letters.Any(l => PdfDocumentRedactionExtensions.IsInteractive(l) && IsUnmoved(kept.Letters[0], l))) continue;
+                if (letters.Any(l => InteractiveLetters.Is(l) && IsUnmoved(kept.Letters[0], l))) continue;
                 if (Unmoved(kept.Letters, now) is not { } stamped) continue;
                 kept.Owner = null;
                 kept.Letters = stamped;
@@ -315,17 +315,5 @@ internal sealed class ReviewedRedaction
         letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToList();
 
     private static List<Letter> PageContent(IEnumerable<Letter> letters) =>
-        Visible(letters.Where(l => !PdfDocumentRedactionExtensions.IsInteractive(l)));
-}
-
-/// <summary>
-/// The fields and comments the running redaction leaves as they are (#2567), on the document's ledger so every
-/// scrubber sees them.
-/// </summary>
-internal sealed class KeptCarriers(IEnumerable<object> keys)
-{
-    private readonly HashSet<object> _keys = [.. keys];
-
-    /// <summary>Whether <paramref name="dictionary"/> is a kept comment, field or widget.</summary>
-    public bool Holds(PdfDictionary dictionary) => _keys.Contains(PdfDocumentRedactionExtensions.KeyOf(dictionary));
+        Visible(letters.Where(l => !InteractiveLetters.Is(l)));
 }

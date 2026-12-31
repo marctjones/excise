@@ -33,7 +33,7 @@ namespace Excise.Redaction;
 /// the areas that remove it and the boxes drawn over it.
 /// </para>
 /// </remarks>
-public static partial class PdfDocumentRedactionExtensions
+public static class PdfDocumentRedactionExtensions
 {
     /// <summary>
     /// Redact every occurrence of <paramref name="text"/> in
@@ -83,7 +83,7 @@ public static partial class PdfDocumentRedactionExtensions
     /// <summary>#2567: <c>RedactText</c> for one reviewed term, leaving the matches <paramref name="kept"/> follows.</summary>
     internal static RedactionReport RedactReviewedTerm(
         PdfDocument document, string text, RedactionOptions options, Action<int, int>? progress,
-        ReviewedRedaction.Tracker kept) =>
+        IKeptMatches kept) =>
         RedactTextCore(document, text, options, progress, depth: 0, kept);
 
     private static RedactionReport RedactTextCore(
@@ -92,7 +92,7 @@ public static partial class PdfDocumentRedactionExtensions
         RedactionOptions options,
         Action<int, int>? progress,
         int depth,
-        ReviewedRedaction.Tracker? kept = null)
+        IKeptMatches? kept = null)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -126,7 +126,7 @@ public static partial class PdfDocumentRedactionExtensions
         RedactionOptions options,
         Action<int, int>? progress,
         int depth,
-        ReviewedRedaction.Tracker? kept)
+        IKeptMatches? kept)
     {
         private readonly TermQuery _query = options.QueryFor(text);
 
@@ -338,7 +338,7 @@ public static partial class PdfDocumentRedactionExtensions
             {
                 var bbox = RedactionBoxes.BoundingBoxOf(matchLetters);
                 CountIfVisible(bbox, cropWindow, areas);
-                var interactiveOnly = IsInteractiveOnlyMatch(matchLetters);
+                var interactiveOnly = InteractiveLetters.AreAll(matchLetters);
                 if (interactiveOnly)
                     AddInteractiveMatch(matchLetters, bbox, pageNum, areas);
                 AddLineAreas(matchLines, interactiveOnly, searchLetters, cropWindow, areas);
@@ -899,20 +899,6 @@ public static partial class PdfDocumentRedactionExtensions
         options.IncludeHiddenLayers || !letters.Any(l => l.IsInHiddenOptionalContent)
             ? letters
             : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
-
-    /// <summary>
-    /// True when every letter in a match was synthesized from something OTHER
-    /// than the content stream — an AcroForm widget value or FreeText
-    /// annotation content (#660) — meaning there is no content-stream glyph
-    /// for <see cref="PdfPage.RedactArea"/>'s glyph/image passes to find.
-    /// These route to <see cref="InteractiveRedactionScrubber"/> directly
-    /// instead, which removes the underlying field value/appearance or
-    /// annotation object.
-    /// </summary>
-    private static bool IsInteractiveOnlyMatch(IReadOnlyList<Letter> letters) =>
-        letters.Count > 0 &&
-        letters.All(l => l.FontName.StartsWith("AcroForm:", StringComparison.Ordinal) ||
-                          l.FontName.StartsWith("Annotation:", StringComparison.Ordinal));
 
     /// <summary>
     /// Append a filled black rectangle for each of <paramref name="rects"/> to the page's content stream: the standard

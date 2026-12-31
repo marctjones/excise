@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Excise.Content.Text;
+using Excise.Content.Text.Search;
 using Excise.Objects.Primitives;
 
 namespace Excise.Redaction;
@@ -23,6 +24,9 @@ internal static class RedactionBoxes
             letters.Max(l => l.GlyphRectangle.Right),
             letters.Max(l => l.GlyphRectangle.Top));
     }
+
+    /// <summary>The middle of the box around <paramref name="letters"/>.</summary>
+    internal static (double X, double Y) CentreOf(IReadOnlyList<Letter> letters) => MatchPlace.CentreOf(BoundingBoxOf(letters));
 
     /// <summary>
     /// #2055: the area one line of a match removes glyphs from. Upright text,

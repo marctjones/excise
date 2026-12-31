@@ -349,11 +349,11 @@ internal sealed class PageAreaRedaction(
     private void RecordMarkedLettersLeft(IReadOnlyList<Letter> before)
     {
         var allowed = new Dictionary<char, int>();
-        foreach (var letter in before.Where(l => !PdfDocumentRedactionExtensions.IsInteractive(l)
+        foreach (var letter in before.Where(l => !InteractiveLetters.Is(l)
                      && !_glyphAreas.Any(area => Strategy.Selects(l, area))))
             foreach (var c in Characters(letter)) allowed[c] = allowed.GetValueOrDefault(c) + 1;
         var left = 0;
-        foreach (var letter in page.Letters.Where(l => !PdfDocumentRedactionExtensions.IsInteractive(l)))
+        foreach (var letter in page.Letters.Where(l => !InteractiveLetters.Is(l)))
             foreach (var c in Characters(letter))
             {
                 var count = allowed.GetValueOrDefault(c);

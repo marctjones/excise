@@ -12,14 +12,17 @@ using Excise.Objects.Primitives;
 
 namespace Excise.Redaction;
 
-/// <summary>#2567: the finding half of <c>RedactText</c>, with the same matcher.</summary>
-public static partial class PdfDocumentRedactionExtensions
+/// <summary>
+/// #2567: lists what <c>RedactText</c> would remove, for a review before it does. <see cref="TextOccurrences"/>
+/// finds the matches; this adds the words around each one and whether a reader sees it.
+/// </summary>
+internal static class TextMatchFinder
 {
     /// <summary>Characters of context shown on each side of a match.</summary>
     private const int ContextLength = 40;
 
     /// <summary>
-    /// Every match <see cref="RedactText(PdfDocument, string, RedactionOptions, Action{int, int})"/> would
+    /// Every match <see cref="PdfDocumentRedactionExtensions.RedactText"/> would
     /// remove from the pages, in page order. Changes nothing.
     /// </summary>
     /// <param name="document">The document.</param>
@@ -60,7 +63,7 @@ public static partial class PdfDocumentRedactionExtensions
                 if (page.UndecodableForms is { Count: > 0 })
                     unread.Add(new UnreadPage(pageNumber, Messages.PartOfThePageCouldNot));
 
-                var occurrences = OccurrencesOn(page, letters, term, options);
+                var occurrences = TextOccurrences.On(page, letters, term, options);
                 if (occurrences.Count > 0)
                 {
                     var painted = new PageReading(letters);
@@ -93,120 +96,6 @@ public static partial class PdfDocumentRedactionExtensions
         }
 
         return new TextMatchFindings(term, found, hyphenated, wrapped, unread);
-    }
-
-    /// <summary>One match as a person counts it: every overprinted copy of a word, or a whole field or comment.</summary>
-    internal sealed record TextOccurrence(List<Letter> Letters, List<List<Letter>> Lines, InteractiveOwner? Owner)
-    {
-        /// <summary>The middle of its first line.</summary>
-        public (double X, double Y) Centre => CentreOf(Lines[0]);
-    }
-
-    /// <summary>The field or annotation that holds a match, as the keys of its dictionaries.</summary>
-    internal sealed record InteractiveOwner(bool IsField, IReadOnlyList<object> Keys);
-
-    /// <summary>
-    /// What identifies a dictionary while the document changes: its object number, since the store may parse an
-    /// unchanged object again, else the instance.
-    /// </summary>
-    internal static object KeyOf(PdfDictionary dictionary) =>
-        dictionary.ObjectNumber is { } number ? number : dictionary;
-
-    /// <summary>The page's matches as a person counts them, in the order the page is read.</summary>
-    internal static List<TextOccurrence> OccurrencesOn(
-        PdfPage page, IReadOnlyList<Letter> letters, string term, RedactionOptions options)
-    {
-        var searched = options.IncludeHiddenLayers
-            ? letters
-            : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
-        var matches = new PageTermSearch(searched).FindMatches(options.QueryFor(term));
-        var occurrences = new List<TextOccurrence>(matches.Count);
-        if (matches.Count == 0) return occurrences;
-
-        var position = new Dictionary<Letter, int>(ReferenceEqualityComparer.Instance);
-        for (var i = 0; i < searched.Count; i++) position[searched[i]] = i;
-        var ownerOf = new InteractiveOwners(page, term, options);
-        foreach (var (matched, lines) in matches.OrderBy(m => position[m.Letters[0]]))
-        {
-            var owner = ownerOf.Of(matched);
-            var same = owner != null
-                ? occurrences.Find(o => o.Owner != null && o.Owner.Keys[0].Equals(owner.Keys[0]))
-                : occurrences.Find(o => o.Owner == null && MatchPlace.Near(o.Centre, CentreOf(lines[0]), MatchPlace.OverprintTolerance)
-                                        && o.Lines.Count == lines.Count);
-            if (same == null)
-            {
-                occurrences.Add(new TextOccurrence([.. matched], [.. lines], owner));
-                continue;
-            }
-            same.Letters.AddRange(matched);
-            if (owner != null) same.Lines.AddRange(lines);
-        }
-        return occurrences;
-    }
-
-    internal static (double X, double Y) CentreOf(IReadOnlyList<Letter> letters) => MatchPlace.CentreOf(RedactionBoxes.BoundingBoxOf(letters));
-
-    internal static bool IsInteractive(Letter letter) =>
-        letter.FontName.StartsWith("AcroForm:", StringComparison.Ordinal)
-        || letter.FontName.StartsWith("Annotation:", StringComparison.Ordinal);
-
-    /// <summary>Finds the field or annotation a match's letters come from.</summary>
-    internal sealed class InteractiveOwners(PdfPage page, string term, RedactionOptions options)
-    {
-        private IReadOnlyList<PdfField>? _fields;
-        private IReadOnlyList<PdfAnnotation>? _annotations;
-
-        public InteractiveOwner? Of(IReadOnlyList<Letter> match)
-        {
-            if (!IsInteractiveOnlyMatch(match)) return null;
-            var centre = CentreOf(match);
-            _fields ??= Read(page.GetFormFieldsWithWidgetsOnPage);
-            if (match[0].FontName.StartsWith("AcroForm:", StringComparison.Ordinal))
-            {
-                var widget = match.Select(l => l.SourceWidget).FirstOrDefault(w => w != null);
-                var field = widget != null
-                    ? _fields.FirstOrDefault(f => DictionariesOf(f).Any(d => KeyOf(d).Equals(KeyOf(widget))))
-                    : Best(_fields.Where(f => RectsOf(f).Any(r => Contains(r, centre))),
-                        f => string.Join("\n", new[] { f.Value ?? f.DefaultValue }.Concat(f.Options ?? [])));
-                if (field != null)
-                    return new InteractiveOwner(true, DictionariesOf(field).Select(KeyOf).Distinct().ToList());
-                return widget != null ? new InteractiveOwner(true, [KeyOf(widget)]) : null;
-            }
-
-            _annotations ??= Read(page.GetAnnotations);
-            var annotation = Best(
-                _annotations.Where(a => a.Subtype != PdfAnnotationSubtype.Widget && Contains(a.Rect, centre)
-                                        && match[0].FontName == $"Annotation:{a.Subtype}"),
-                a => a.Contents);
-            return annotation == null ? null : new InteractiveOwner(false, [KeyOf(annotation.RawDictionary)]);
-        }
-
-        // Of several under the match, the one whose text holds the term.
-        private T? Best<T>(IEnumerable<T> candidates, Func<T, string?> text) where T : class
-        {
-            var all = candidates.ToList();
-            return all.Find(c => text(c) is { } value
-                                 && TermMatch.Holds(value, [term], options.Rules))
-                   ?? all.FirstOrDefault();
-        }
-
-        private static IEnumerable<PdfDictionary> DictionariesOf(PdfField field) =>
-            field.WidgetDictionaries.Prepend(field.RawDictionary);
-
-        private IEnumerable<PdfRectangle> RectsOf(PdfField field) => field.Widgets.Count > 0
-            ? field.Widgets.Where(w => w.PageNumber == page.PageNumber).Select(w => w.Rect)
-            : field.Rect is { } rect ? [rect] : [];
-
-        private static bool Contains(PdfRectangle rect, (double X, double Y) point) =>
-            rect.Normalize() is var r && point.X >= r.Left - 1 && point.X <= r.Right + 1
-            && point.Y >= r.Bottom - 1 && point.Y <= r.Top + 1;
-
-        private static IReadOnlyList<T> Read<T>(Func<IReadOnlyList<T>> read)
-        {
-            try { return read(); }
-            // Harmless: the match itself was read and is offered and removed as page text; only its owner is unknown.
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return []; }
-        }
     }
 
     /// <summary>The page's text in reading order, for the words around a match.</summary>
@@ -278,7 +167,7 @@ public static partial class PdfDocumentRedactionExtensions
         private (string?, PdfDictionary?) SourceAt(int character)
         {
             var letter = LetterAt(character);
-            return IsInteractive(letter) ? (letter.FontName, letter.SourceWidget) : (null, null);
+            return InteractiveLetters.Is(letter) ? (letter.FontName, letter.SourceWidget) : (null, null);
         }
 
         // Spaces at the ends stay: they say whether the match is a whole word.
@@ -324,7 +213,7 @@ public static partial class PdfDocumentRedactionExtensions
 
         public bool IsHidden(IReadOnlyList<Letter> match)
         {
-            var centre = CentreOf(match);
+            var centre = RedactionBoxes.CentreOf(match);
             return match.All(l => l.IsInHiddenOptionalContent)
                    || !Contains(_window, centre)
                    || (match.All(l => l.IsInvisible) && !_images.Exists(i => Contains(i, centre)))
