@@ -58,6 +58,11 @@
     <ProjectReference Include="..\Excise.Unredact\Excise.Unredact.csproj" />
   </ItemGroup>
 
+  <!-- The names of LeakPlaces, shared with bench/redaction-quality. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\tests\leak-locations.tsv" LogicalName="leak-locations.tsv" />
+  </ItemGroup>
+
   <!-- The fonts of TestFontFixtures. See Excise.Core.Tests/Fixtures/Fonts/NOTICE.md. -->
   <ItemGroup>
     <EmbeddedResource Include="..\Excise.Core.Tests\Fixtures\Fonts\DejaVuSans.ttf" Link="Fixtures/Fonts/DejaVuSans.ttf" />

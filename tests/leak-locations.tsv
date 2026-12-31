@@ -1,0 +1,31 @@
+# Where a redaction can leave the removed text. The one list for bench/redaction-quality, RedactionBenchmarkRunner and
+# SavedPdfLeakScanner. Columns: place, its group, what it is. A place's name never changes its meaning; add a new one.
+page.text	Text on the page	Text that the page draws, also when only a box lies over it
+page.picture	Pictures and drawings	A picture that a page shows
+page.drawing	Pictures and drawings	Lines and shapes, such as a signature or a word turned into curves
+link.address	Links, comments and form fields	The address or file that a link, button or bookmark opens
+comment.text	Links, comments and form fields	What a comment says, its subject and its formatted text
+comment.author	Links, comments and form fields	Who wrote the comment
+comment.look	Links, comments and form fields	The stored picture of a comment
+form.value	Links, comments and form fields	A field's value, default value and choices
+form.label	Links, comments and form fields	A field's name, tooltip and caption
+form.look	Links, comments and form fields	The stored picture of a field
+form.xfa	Links, comments and form fields	The XML of an XFA form
+form.signature	Links, comments and form fields	The signer, reason and place of a digital signature, and its certificates
+properties.info	Properties	Title, author and other document properties
+properties.metadata	Properties	The XMP metadata of the document, a page or a picture
+properties.bookmark	Properties	A bookmark's title
+properties.page-label	Properties	The page numbers' prefix
+properties.layer-name	Properties	The name of a layer
+properties.picture-metadata	Properties	Data inside a picture file, such as a photo's caption
+hidden.text	Hidden content	Text that the page doesn't show: invisible, white, covered, off the page or in a layer that is off
+hidden.attachment	Hidden content	An attached file, its name and its description
+hidden.thumbnail	Hidden content	The small stored picture of a page
+structure.tag	File structure	Text for screen readers: alternative text, actual text and titles of tags
+structure.script	File structure	JavaScript
+structure.destination	File structure	The internal name of a place in the document
+structure.private-data	File structure	What a program stored for itself
+structure.earlier-version	File structure	An older version of the file that is still in it
+structure.unused-object	File structure	An object that nothing in the document uses
+structure.leftover-bytes	File structure	Bytes that belong to no object of the file
+structure.other	File structure	Anywhere else

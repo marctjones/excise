@@ -12,7 +12,7 @@ files that a person made in Acrobat.
 ## Run it
 
 It needs the .NET SDK, Python 3.11 or later, LibreOffice, Chrome, Java 17 or later, and `pdftotext` (Poppler),
-`mutool` and `qpdf` on the path. A run takes about a minute.
+`mutool` and `qpdf` on the path. A run takes about three minutes.
 
 ```bash
 python3 -m venv logs/redaction-quality/venv
@@ -33,9 +33,10 @@ build of `tools/Excise.RedactAreas`. iText and PyMuPDF are AGPL. They run as pro
 
 ## Tasks
 
-`make_tasks.py` makes 45 tasks from 32 documents. A **word** task asks for a text everywhere in the file, an **area**
+`make_tasks.py` makes 66 tasks from 53 documents. A **word** task asks for a text everywhere in the file, an **area**
 task for what is in a rectangle. Three groups: text on the page, pictures and drawings, and the rest of the file
-(links, metadata, comments, forms, tags, attachments, scripts, earlier versions, hidden text).
+(links, metadata, comments, forms, tags, attachments, scripts, earlier versions, hidden text). Most documents of the
+third group hold the secret in one entry only, so that a result says which entry a tool forgets.
 
 | Tool | What it does |
 |---|---|
@@ -45,10 +46,19 @@ task for what is in a rectangle. Three groups: text on the page, pictures and dr
 
 ## Scores
 
-**A leak** is the secret itself. It counts when
-- one of five readers finds the text: Poppler, MuPDF, PDFium, pdfminer or pypdf. MuPDF is also the engine of PyMuPDF
-- it is in the file's data, unpacked, also in objects that nothing uses, or in an earlier version of the file
-- more than 10% of its ink shows on the page once every plain box over it is taken away, or in a picture in the file
+**A leak** is the secret itself. There is one record for each place where it still is, with a name from
+[`tests/leak-locations.tsv`](../../tests/leak-locations.tsv). `RedactionBenchmarkRunner` and the leak tests
+(`SavedPdfLeakScanner`) report the same names. `locate.py` finds the text, and works on any PDF:
+
+```bash
+$P bench/redaction-quality/locate.py some.pdf "Quigley"
+```
+
+- Page text is read by five readers: Poppler, MuPDF, PDFium, pdfminer and pypdf. MuPDF is also the engine of PyMuPDF.
+  To know whether anybody sees it, the page is drawn with and without that text: `page.text` or `hidden.text`.
+- `covered` means that it is only seen once a plain box over it is taken away, the classic failed redaction.
+- Everything else in the file is read object by object, also what nothing uses, the bytes between the objects, and earlier versions.
+- For pictures and drawings, more than 10% of the secret's ink has to show, on the page without boxes or in a stored picture.
 
 **A clue** helps to guess it: the space between its neighbors is still exactly as wide, letters that only the secret
 needed are still in a font, or a longer value, such as an address, has a hole where it was. `--unredact` lets
@@ -58,12 +68,14 @@ needed are still in a font, or a longer value, such as an address, has a hole wh
 bookmarks or tags that are gone, or a file that a reader can't open. Maximum moves the line and removes links and bookmarks on
 purpose, so it always shows damage.
 
-Three controls check the scoring in every run. `control-untouched` and `control-covered` (a box on top, nothing
-removed) must leak in all tasks. `control-never-there`, the same documents made without the secret, must show no leak
+Three controls check the scoring in every run. In `control-untouched` it has to find exactly the places where the
+secret was put: `PLANTED` in `make_tasks.py`, counted by hand. `control-covered` (a box on top, nothing removed) must
+leak in all tasks. `control-never-there`, the same documents made without the secret, must show no leak
 and no damage. It does show the exact width, as every redaction that keeps the layout does.
+When one of these is not so, the report starts with it, and `score.py` ends with an error.
 
 Not measured: the small letter shifts that Word writes, the order of letters in a font, widths left in a font's
-tables, and real scans. A task without a finding means none of the checks above found anything, not that the file is safe.
+tables, digital signatures, and real scans. A task without a finding means none of the checks above found anything, not that the file is safe.
 
 ## Acrobat Pro and Foxit
 

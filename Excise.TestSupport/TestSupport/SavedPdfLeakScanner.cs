@@ -33,7 +33,8 @@ internal static class SavedPdfLeakScanner
     /// Every occurrence of <paramref name="term"/> in <paramref name="saved"/>,
     /// searching raw bytes and inflated stream bodies in ASCII, UTF-16BE and
     /// UTF-8, and every string object (§7.3.4) in them decoded as a reader
-    /// decodes it. Returns a human-readable location per hit — empty means clean.
+    /// decodes it. Returns a human-readable location per hit, with the file's
+    /// places in the names of <see cref="LeakPlaces"/> — empty means clean.
     /// </summary>
     public static IReadOnlyList<string> FindTerm(byte[] saved, string term)
     {
@@ -109,12 +110,26 @@ internal static class SavedPdfLeakScanner
                 }
         }
 
-        return hits;
+        if (hits.Count == 0) return hits;
+        // The same names as every other report of a leak: tests/leak-locations.tsv.
+        var places = string.Join(", ", PlacesOf(saved, term).CountBy(place => place)
+            .Select(place => place.Value == 1 ? place.Key : $"{place.Key} x{place.Value}"));
+        return hits.Select(hit => $"{hit} ({places})").ToList();
 
         bool RunMatches(byte[] value) =>
             (pdfDocBytes != null && ContainsBytes(value, pdfDocBytes))
             || ContainsBytes(value, utf16Bytes)
             || ContainsBytes(value, utf8Bytes);
+    }
+
+    /// <summary>The place of each time <paramref name="term"/> is in the file, in the names of <see cref="LeakPlaces"/>.</summary>
+    public static IReadOnlyList<string> PlacesOf(byte[] saved, string term)
+    {
+        byte[]?[] forms = [Encoding.Latin1.GetBytes(term), Encoding.BigEndianUnicode.GetBytes(term), Encoding.UTF8.GetBytes(term), PdfDocEncode(term)];
+        var places = LeakPlaces.Find(MaskFileIdentifier(saved), TryInflate, value => MarkedTextString(value) is { } marked
+            ? marked.Text.Contains(term, StringComparison.Ordinal)
+            : forms.Any(form => form != null && ContainsBytes(value, form)));
+        return places.Count > 0 ? places : ["structure.leftover-bytes"];
     }
 
     /// <summary>
@@ -317,12 +332,27 @@ internal static class SavedPdfLeakScanner
     }
 
     /// <summary>After the keyword's end-of-line: CR LF, LF, or a bare CR.</summary>
-    private static int BodyStart(byte[] data, int body, int to)
+    internal static int BodyStart(byte[] data, int body, int to)
     {
         if (body < to && data[body] == '\r') body++;
         if (body < to && data[body] == '\n') body++;
         return body;
     }
+
+    /// <summary>The value of the literal or hex string that starts at <paramref name="i"/>, or null when it is not one.</summary>
+    internal static byte[]? ReadString(byte[] data, int i, int to, out int next)
+    {
+        if (data[i] == '<')
+        {
+            (var hex, next) = HexString(data, i + 1, to);
+            return hex;
+        }
+        (var value, next, _) = LiteralString(data, i + 1, to);
+        return value;
+    }
+
+    /// <summary>What a content stream draws, each run of strings as one.</summary>
+    internal static IEnumerable<byte[]> ShownText(byte[] body) => ShownTextRuns(body).Select(run => run.Bytes);
 
     /// <summary>§7.3.4.2, from just after the opening parenthesis; <c>Closed</c> is false when the string ran out first.</summary>
     private static (byte[] Value, int Next, bool Closed) LiteralString(byte[] data, int i, int to)
@@ -544,7 +574,7 @@ internal static class SavedPdfLeakScanner
         => c == ' ' || c == '\r' || c == '\n' || c == '\t' || c == '\f' || c == 0;
 
     /// <summary>§7.2.2: anything that is not whitespace or a delimiter.</summary>
-    private static bool IsRegularCharacter(byte c)
+    internal static bool IsRegularCharacter(byte c)
         => !(IsWhitespace(c)
              || c == '(' || c == ')' || c == '<' || c == '>' || c == '['
              || c == ']' || c == '{' || c == '}' || c == '/' || c == '%');

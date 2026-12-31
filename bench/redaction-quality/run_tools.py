@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from importlib.metadata import version
 from pathlib import Path
 
 import pikepdf
@@ -166,6 +167,18 @@ TOOLS = {
 }
 
 
+def version_of(name):
+    """The program and its version, as the report names it."""
+    if name.startswith("excise"):
+        cli = os.environ.get("EXCISE_CLI") or newest("Excise.Cli/bin/*/net10.0/excise.dll")
+        said = subprocess.run([*(["dotnet"] if cli.endswith(".dll") else []), cli, "--version"], capture_output=True, text=True).stdout.strip()
+        return f"Excise {said}"
+    if name == "itext":
+        jars = Path(os.environ.get("ITEXT_JARS") or ROOT / "tools/vendor/itext")
+        return ", ".join(sorted(p.stem for p in jars.glob("*.jar") if p.stem.startswith(("kernel-", "cleanup-"))))
+    return f"PyMuPDF {version('pymupdf')}" if name.startswith("pymupdf") else None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=Path)
@@ -182,6 +195,10 @@ def main():
         out.mkdir(parents=True)
         said = tool(tasks, folder, out)
         (out / "log.json").write_text(json.dumps(said, ensure_ascii=False, indent=1), encoding="utf-8")
+        versions = folder / "outputs" / "versions.json"
+        known = json.loads(versions.read_text(encoding="utf-8")) if versions.exists() else {}
+        if version_of(name):
+            versions.write_text(json.dumps(known | {name: version_of(name)}, indent=1), encoding="utf-8")
         failed = [t for t, s in said.items() if s.startswith("failed")]
         print(f"{name}: {len(said) - len(failed)} of {len(tasks)} done" + (f", failed: {', '.join(failed)}" if failed else ""))
 

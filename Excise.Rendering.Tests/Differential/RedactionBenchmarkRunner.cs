@@ -155,6 +155,10 @@ public sealed class RedactionBenchmarkRunner
         public bool LeakOracleTextDisagree { get; init; }
         public int LeakBadRedactions { get; init; }   // -1 = x-ray unavailable
         public string[] LeakChannels { get; init; } = Array.Empty<string>();
+
+        /// <summary>Where the term still is, in the names of <c>tests/leak-locations.tsv</c>, which
+        /// <c>bench/redaction-quality</c> uses too. One entry for each time it was found.</summary>
+        public string[] LeakPlaces { get; init; } = Array.Empty<string>();
         /// <summary>
         /// Carriers in which excise's unredact CERTAIN channel
         /// (<see cref="CarrierTextRecovery"/>) still reads the term in the
@@ -1146,6 +1150,8 @@ public sealed class RedactionBenchmarkRunner
             if (leakText) channels.Add("oracle-text");
             if (badRedactions > 0) channels.Add("bad-redaction");
             if (unredactCarriers is { Length: > 0 }) channels.Add("carrier-recovery");
+            var places = leakBytes ? SavedPdfLeakScanner.PlacesOf(savedBytes, term).ToList() : [];
+            if (leakText && !places.Contains("page.text")) places.Add("page.text");
 
             var alnumBefore = before.Count(char.IsLetterOrDigit);
             var alnumAfter = after.Count(char.IsLetterOrDigit);
@@ -1198,6 +1204,7 @@ public sealed class RedactionBenchmarkRunner
             //    OCR on ordinary text docs.
             var imageBakedReadable = heavy && !before.Contains(term, StringComparison.OrdinalIgnoreCase)
                 ? MeasureImageBakedReadable(path, output, term, _externalOracles) : -1;
+            if (imageBakedReadable == 1) places.Add("page.picture");
 
             // ── SURVIVING-CONTENT CONSERVATION (#1157): did untargeted words
             //    survive UNCHANGED? Catches corruption (ligature dup #1156,
@@ -1262,6 +1269,7 @@ public sealed class RedactionBenchmarkRunner
                 LeakOracleTextDisagree = leakTextDisagree,
                 LeakBadRedactions = badRedactions,
                 LeakChannels = channels.ToArray(),
+                LeakPlaces = places.ToArray(),
                 UnredactCarriers = unredactCarriers,
                 UnredactPresent = unredactPresent,
                 AlnumBefore = alnumBefore,
@@ -2055,6 +2063,8 @@ public sealed class RedactionBenchmarkRunner
             _out.WriteLine($"  {g.Key}: extractor={g.Count(r => r.LeakOracleText)} " +
                            $"under-a-box={g.Count(r => r.LeakBadRedactions > 0)} " +
                            $"saved-bytes={g.Count(r => r.LeakSavedBytes)}");
+            foreach (var place in g.SelectMany(r => r.LeakPlaces.Distinct()).CountBy(place => place).OrderByDescending(place => place.Value))
+                _out.WriteLine($"    {place.Key}: {place.Value} files");
         }
 
         // VISUAL AXIS (#1141): residual ink an independent renderer draws in the

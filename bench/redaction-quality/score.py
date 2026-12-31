@@ -10,178 +10,35 @@ import argparse
 import hashlib
 import io
 import json
-import logging
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import unicodedata
-import warnings
-import zlib
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
 import pikepdf
-import pypdfium2 as pdfium
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.ttLib import TTFont
 
-HERE = Path(__file__).resolve().parent
-SCALE = 3               # pictures of pages have 3 pixels a point, 216 dpi
+from locate import (HERE, PLACES, READERS, SCALE, command, crop, draw, found_by, holds, locate, read_pdfium, record, squeeze,
+                    without_boxes)
+
 INK_LEFT = 0.10         # more of the secret's ink than this counts as a leak
 MOVED = 0.10            # points; a gap that differs less from the original is the same gap
-logging.disable(logging.CRITICAL)
-warnings.filterwarnings("ignore")
+CLUES = {"clue.width": "The gap is exactly as wide as the text", "clue.font-letters": "Letters only the text needed are in a font",
+         "clue.cut-value": "A value has a hole where the text was"}
+DAMAGE = {"damage.words-lost": "Other words are gone", "damage.words-covered": "Other words lie under a box",
+          "damage.page-changed": "Other ink moved or went", "damage.feature-lost": "Links, fields, comments, bookmarks or tags are gone",
+          "damage.broken-file": "A program can't open the file or finds errors"}
 
 
-# ---- Reading text ----------------------------------------------------------------------------------------------
-
-def squeeze(text):
-    """Letters and digits only, without case, accents or line breaks, so that spelling out a word doesn't hide it."""
-    text = unicodedata.normalize("NFKD", text).casefold()
-    return "".join(ch for ch in text if ch.isalnum())
-
-
-def command(*arguments):
-    return subprocess.run(arguments, capture_output=True, timeout=60).stdout.decode("utf-8", "replace")
-
-
-def read_poppler(path):
-    return command("pdftotext", "-enc", "UTF-8", str(path), "-")
-
-
-def read_mupdf(path):
-    return command("mutool", "draw", "-q", "-F", "text", str(path))
-
-
-def read_pdfium(path):
-    document = pdfium.PdfDocument(str(path))
-    return "\n".join(page.get_textpage().get_text_range() for page in document)
-
-
-def read_pdfminer(path):
-    from pdfminer.high_level import extract_text
-    return extract_text(str(path))
-
-
-def read_pypdf(path):
-    from pypdf import PdfReader
-    return "\n".join(page.extract_text() for page in PdfReader(str(path)).pages)
-
-
-READERS = {"poppler": read_poppler, "mupdf": read_mupdf, "pdfium": read_pdfium, "pdfminer": read_pdfminer, "pypdf": read_pypdf}
-
-
-def holds(text, secret):
-    wanted = squeeze(secret)
-    if len(wanted) < 5:             # "Lee" is in "will even" once the space is gone, so a short one must be a word
-        return any(squeeze(word) in (wanted, wanted[::-1]) for word in re.split(r"[\W_]+", text))
-    text = squeeze(text)
-    return wanted in text or wanted[::-1] in text
-
-
-def found_by(path, secrets):
-    """Which readers still find a secret, and which could not open the file."""
-    found, broken = [], []
-    for name, read in READERS.items():
-        try:
-            text = read(path)
-        except Exception:           # a reader that fails is a result, not an end
-            broken.append(name)
-            continue
-        if any(holds(text, s) for s in secrets):
-            found.append(name)
-    return found, broken
-
-
-# ---- The file's own data ---------------------------------------------------------------------------------------
-
-def spellings(secret):
-    """The ways a PDF can write a text in its data."""
-    out = {secret.encode("utf-8"), secret.encode("utf-16-be")}
-    for code in ("latin-1", "cp1252", "mac-roman"):
-        try:
-            out.add(secret.encode(code))
-        except UnicodeEncodeError:
-            pass
-    return out | {s.hex().encode() for s in out} | {s.hex().upper().encode() for s in out}
-
-
-def all_data(data):
-    """The file's bytes and every packed stream in them, also those that nothing uses any more."""
-    parts = [data]
-    for match in re.finditer(rb"stream\r?\n", data):
-        try:
-            parts.append(zlib.decompressobj().decompress(data[match.end():], 50_000_000))
-        except zlib.error:
-            pass
-    return parts
-
-
-def in_data(parts, secrets):
-    # Three letters turn up in packed data by chance.
-    return any(form in part for s in secrets if len(s) > 4 for form in spellings(s) for part in parts)
-
-
-def in_objects(pdf, secrets):
-    """Text values, read as text: a value can be written with escapes that a search of the bytes misses."""
-    def walk(value, depth=0):
-        if isinstance(value, pikepdf.String):
-            return any(holds(str(value), s) for s in secrets)
-        if isinstance(value, pikepdf.Name):
-            return any(holds(str(value), s) for s in secrets)
-        if depth > 40 or (depth and getattr(value, "is_indirect", False)):
-            return False
-        if isinstance(value, pikepdf.Array):
-            return any(walk(v, depth + 1) for v in value)
-        if isinstance(value, (pikepdf.Dictionary, pikepdf.Stream)):
-            return any(walk(value.get(k), depth + 1) for k in value.keys())
-        return False
-    return any(walk(value) for value in pdf.objects)
-
-
-def earlier_versions(data):
-    """A PDF that was saved on top of itself still holds the older file: cut it at each earlier end."""
-    ends = [m.end() for m in re.finditer(rb"%%EOF", data)][:-1]
-    return [data[:end] + b"\n" for end in ends]
-
-
-def in_earlier_version(data, secrets):
-    for version in earlier_versions(data):
-        with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
-            f.write(version)
-            f.flush()
-            if any(holds(read_poppler(f.name), s) for s in secrets):
-                return True
-    return False
-
-
-# ---- Pictures of pages -----------------------------------------------------------------------------------------
-
-def draw(data):
-    """Every page as grey values, not turned, with its form fields and comments."""
-    document = pdfium.PdfDocument(data)
-    document.init_forms()
-    if document.formenv:            # a reader's tint on the fields is not part of the page
-        pdfium.raw.FPDF_SetFormFieldHighlightAlpha(document.formenv, 0)
-    pages = []
-    for page in document:
-        page.set_rotation(0)
-        image = page.render(scale=SCALE, grayscale=True, may_draw_forms=True).to_numpy()
-        pages.append(image[..., 0] if image.ndim == 3 else image)
-    return pages
-
-
-def crop(image, rect, grow=0.0):
-    l, b, r, t = rect
-    height = image.shape[0]
-    return image[max(0, round(height - (t + grow) * SCALE)):max(0, round(height - (b - grow) * SCALE)),
-                 max(0, round((l - grow) * SCALE)):max(0, round((r + grow) * SCALE))]
-
+# ---- What can be seen --------------------------------------------------------------------------------------------
 
 def ink_left(before, after, clean=None):
     """How much of the secret's shape can still be seen: 1 all of it, 0 nothing, also when the place is all black.
@@ -205,104 +62,15 @@ def ink_left(before, after, clean=None):
     return max(0.0, float(dark[ink].mean() - dark[paper].mean()))
 
 
-PAINT = {"f", "F", "f*", "B", "B*", "b", "b*"}
-ENDS = PAINT | {"n", "S", "s"}
-
-
-def multiply(m, n):
-    return (m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3],
-            m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5])
-
-
-def without_boxes(pdf_bytes, places):
-    """What an attacker does first: take away every plain filled box over a secret, and see what is under it."""
-    with pikepdf.open(io.BytesIO(pdf_bytes)) as pdf:
-        for number, page in enumerate(pdf.pages, 1):
-            spots = [p["rect"] for p in places if p["page"] == number]
-            if not spots:
-                continue
-            strip(pdf, page.obj, spots, (1, 0, 0, 1, 0, 0), 0)
-            if "/Annots" in page.obj:
-                # A mark that is a comment comes off with one key press.
-                kept = [a for a in page.obj.Annots if str(a.get("/Subtype")) not in ("/Redact", "/Square", "/Polygon")]
-                page.obj.Annots = pikepdf.Array(kept)
-        out = io.BytesIO()
-        pdf.save(out)
-        return out.getvalue()
-
-
-def strip(pdf, holder, spots, matrix, depth):
-    kept, path, boxes, plain, stack = [], [], [], True, []
-    points = []
-    for item in pikepdf.parse_content_stream(holder):
-        operator = str(item.operator)
-        values = item.operands
-        if operator == "q":
-            stack.append(matrix)
-        elif operator == "Q" and stack:
-            matrix = stack.pop()
-        elif operator == "cm":
-            matrix = multiply([float(v) for v in values], matrix)
-        elif operator == "Do" and depth < 4:
-            form = holder.get("/Resources", {}).get("/XObject", {}).get(str(values[0]))
-            if form is not None and form.get("/Subtype") == "/Form":
-                inner = multiply([float(v) for v in form.get("/Matrix", [1, 0, 0, 1, 0, 0])], matrix)
-                strip(pdf, form, spots, inner, depth + 1)
-        if operator in ("re", "m", "l", "h", "c", "v", "y"):
-            path.append(item)
-            if operator == "re":
-                x, y, w, h = (float(v) for v in values)
-                boxes.append([(x, y), (x + w, y + h)])
-            elif operator in ("m", "l"):
-                points.append(tuple(float(v) for v in values))
-            elif operator != "h":
-                plain = False
-            continue
-        if path and operator not in ENDS:   # colors may be set between the path and its painting
-            path.append(item)
-            continue
-        if path:
-            if points:
-                straight = all(abs(a[0] - b[0]) < .01 or abs(a[1] - b[1]) < .01 for a, b in zip(points, points[1:]))
-                plain = plain and straight and len(points) in (4, 5) and not boxes
-                boxes.append(points)
-            drop = operator in PAINT and plain and boxes and all(covers(box, matrix, spots) for box in boxes)
-            if not drop:
-                kept += path
-                kept.append(item)
-            else:
-                kept.append(pikepdf.ContentStreamInstruction([], pikepdf.Operator("n")))
-            path, boxes, points, plain = [], [], [], True
-            continue
-        kept.append(item)
-    content = pikepdf.unparse_content_stream(kept)
-    if depth:
-        holder.write(content)
-    else:
-        holder.Contents = pdf.make_stream(content)
-
-
-def covers(box, m, spots):
-    corners = [(x * m[0] + y * m[2] + m[4], x * m[1] + y * m[3] + m[5]) for x, y in box]
-    l, r = min(c[0] for c in corners), max(c[0] for c in corners)
-    b, t = min(c[1] for c in corners), max(c[1] for c in corners)
-    for sl, sb, sr, st in spots:
-        secret, box = (sr - sl) * (st - sb), (r - l) * (t - b)
-        shared = max(0, min(r, sr) - max(l, sl)) * max(0, min(t, st) - max(b, sb))
-        # Over a third of the secret, or mostly on it; not a table line and not a page background.
-        if shared > 0.33 * min(secret, box) and t - b > 3 and box < 8 * secret:
-            return True
-    return False
-
-
 def survivors(data, clean, secrets):
-    """Words that belong on the page, with the place they have now: closing a gap can move them onto the secret's."""
+    """Words that belong on the page, with the place they have now, because closing a gap can move them onto the
+    secret's place. And all words."""
     with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
         f.write(data)
         f.flush()
         now = words_with_places(f.name)
     allowed = {squeeze(w[5]) for w in words_with_places(clean)}
-    return [w for w in now if squeeze(w[5]) in allowed and not any(holds(w[5], s) for s in secrets)]
+    return [w for w in now if squeeze(w[5]) in allowed and not any(holds(w[5], s) for s in secrets)], now
 
 
 def wipe(image, words):
@@ -311,25 +79,38 @@ def wipe(image, words):
 
 
 def in_pictures(pdf, original, pictures):
-    """The secret's pixels in any picture kept in the file, whether a page shows it or not."""
-    worst = 0.0
+    """The secret's pixels in the pictures kept in the file: how much of its ink is left, and in which place."""
+    small, on_page = {p.obj.Thumb.objgen for p in pdf.pages if "/Thumb" in p.obj}, set()
+    for page in pdf.pages:
+        shown_images(page.obj, on_page)
+    out = []
     for wanted in pictures:
         size, (l, t, r, b) = tuple(wanted["size"]), wanted["box"]
-        before = next((p for p in pixels(original) if p.shape == size[::-1] and p.min() < p.max()), None)
+        before = next((p for _, p in pixels(original) if p.shape == size[::-1] and p.min() < p.max()), None)
         if before is None:
             continue                # the picture is written into the page and has no object of its own
-        for after in pixels(pdf):
+        for number, after in pixels(pdf):
             if after.shape == before.shape:
-                left = ink_left(before[t:b, l:r], after[t:b, l:r])
-                worst = max(worst, left, ink_left(255 - before[t:b, l:r], 255 - after[t:b, l:r]))
-    return worst
+                left = max(ink_left(before[t:b, l:r], after[t:b, l:r]), ink_left(255 - before[t:b, l:r], 255 - after[t:b, l:r]))
+                place = "hidden.thumbnail" if number in small else "page.picture" if number in on_page else "structure.unused-object"
+                out.append((left, place))
+    return out
+
+
+def shown_images(holder, out, depth=0):
+    for value in holder.get("/Resources", {}).get("/XObject", {}).values():
+        out.add(value.objgen)
+        if "/SMask" in value:
+            out.add(value.SMask.objgen)
+        if depth < 4 and value.get("/Subtype") == "/Form":
+            shown_images(value, out, depth + 1)
 
 
 def pixels(pdf):
     for value in pdf.objects:
         if isinstance(value, pikepdf.Stream) and value.get("/Subtype") == "/Image":
             try:
-                yield np.asarray(pikepdf.PdfImage(value).as_pil_image().convert("L"))
+                yield value.objgen, np.asarray(pikepdf.PdfImage(value).as_pil_image().convert("L"))
             except Exception:
                 continue
 
@@ -548,74 +329,95 @@ def score(folder, tool, task, said, unredact):
     return row | {"result": "scored"}
 
 
+def found(name, detail):
+    return {"kind": name, "detail": detail}
+
+
+def find_leaks(row, original, before, blank, data, pdf, after, others_from, task):
+    """One record for every place where the secret still is, in the words of tests/leak-locations.tsv."""
+    secrets, spots = task["secrets"], {}
+    for spot in task["ink"]:
+        spots.setdefault(spot["page"], []).append(spot["rect"])
+    leaks = locate(data, secrets, spots) if secrets else []
+
+    # What a person can still see, once as the page is now and once with every box over the secret taken away.
+    without = without_boxes(data, spots)
+    others, words = survivors(without, others_from, secrets)
+    kind, worst = "page.picture" if task["pictures"] else "page.drawing", 0.0
+    seen_as_text = {r.get("page") for r in leaks if r["place"] in ("page.text", "comment.look", "form.look")}
+    now, bare = after, draw(without)
+    for spot in task["ink"]:
+        i, amounts = spot["page"] - 1, []
+        for pages in (now, bare):
+            if i < len(pages) and pages[i].shape == before[i].shape:
+                image = pages[i].copy()
+                wipe(image, [w for w in others if w[0] == spot["page"]])
+                amounts.append(ink_left(crop(before[i], spot["rect"], .5), crop(image, spot["rect"], .5),
+                                        crop(blank[i], spot["rect"], .5) if blank else None))
+        # A box is dark too, so only the page without boxes says how much is left. The other one says who can see it.
+        ink = amounts[1] if len(amounts) == 2 else 0.0
+        worst = max(worst, ink)
+        if ink > INK_LEFT and spot["page"] not in seen_as_text:
+            l, b, r, t = spot["rect"]
+            top = before[i].shape[0] / SCALE
+            part = [w[5] for w in words if w not in others and not any(holds(w[5], s) for s in secrets)
+                    and w[0] == spot["page"] and min(w[3], r) - max(w[1], l) > 1
+                    and min(w[4], top - b) - max(w[2], top - t) > 0.5 * (t - b)]
+            place, detail = ("page.text", f"a part of it: {' '.join(part)}") if part else (kind, f"{ink:.0%} of its ink")
+            leaks.append(record(place, detail, page=spot["page"], covered=amounts[0] < ink / 2, found_by=["the page's picture"]))
+    row["ink"] = round(worst, 2)
+    pictures = in_pictures(pdf, original, task["pictures"])
+    row["picture"] = round(max((left for left, _ in pictures), default=0.0), 2)
+    for left, place in pictures:
+        if left > INK_LEFT and not any(r["place"] == place == "page.picture" for r in leaks):
+            leaks.append(record(place, f"{left:.0%} of its ink in the stored picture", covered=place == "page.picture",
+                                found_by=["the stored picture"]))
+    return leaks
+
+
 def measure(row, source, target, clean_path, task):
     data, secrets = target.read_bytes(), task["secrets"]
-    leaks, clues, damage = row["leaks"], row["clues"], row["damage"]
+    clues, damage = row["clues"], row["damage"]
     with pikepdf.open(source) as original, pikepdf.open(target) as pdf:
         clean = pikepdf.open(clean_path) if clean_path.exists() else None
-
-        # Leaks: the secret itself.
-        if secrets:
-            readers, broken = found_by(target, secrets)
-            if readers:
-                leaks.append(f"text read by {', '.join(readers)}")
-            if broken:
-                damage.append(f"can't be opened by {', '.join(broken)}")
-            if in_data(all_data(data), secrets) or in_objects(pdf, secrets):
-                leaks.append("in the file's data")
-            if in_earlier_version(data, secrets):
-                leaks.append("in an earlier version")
-        before = draw(source.read_bytes())
+        before, after = draw(source.read_bytes()), draw(data)
         blank = draw(clean_path.read_bytes()) if clean else None
-        without = without_boxes(data, task["ink"])
-        bare = draw(without)
-        ink, others = 0.0, survivors(without, clean_path if clean else source, secrets)
-        for spot in task["ink"]:
-            i = spot["page"] - 1
-            if i < len(bare) and bare[i].shape == before[i].shape:
-                wipe(bare[i], [w for w in others if w[0] == spot["page"]])
-                ink = max(ink, ink_left(crop(before[i], spot["rect"], .5), crop(bare[i], spot["rect"], .5),
-                                        crop(blank[i], spot["rect"], .5) if blank else None))
-        row["ink"] = round(ink, 2)
-        if ink > INK_LEFT:
-            leaks.append(f"{ink:.0%} of its ink on the page")
-        picture = in_pictures(pdf, original, task["pictures"])
-        row["picture"] = round(picture, 2)
-        if picture > INK_LEFT:
-            leaks.append(f"{picture:.0%} of its ink in a stored picture")
+        row["leaks"] = find_leaks(row, original, before, blank, data, pdf, after, clean_path if clean else source, task)
 
         # Clues: what helps to guess it.
         row["width"] = width_clue(source, target, task["gaps"])
         if row["width"] and row["width"]["exact"]:
-            clues.append("exact width")
+            clues.append(found("clue.width", "exact width"))
         row["font"] = font_clue(original, pdf, clean, source, secrets)
         if row["font"] and row["font"]["left"]:
-            clues.append(f"{row['font']['left']} of its {row['font']['had']} own letters in a font")
+            clues.append(found("clue.font-letters", f"{row['font']['left']} of its {row['font']['had']} own letters in a font"))
         row["cut"] = cut_values(pdf, task["values"])
-        if row["cut"] and "in the file's data" not in leaks:
-            clues.append("a value with a hole where it was")
+        if row["cut"] and not any(r["place"].split(".")[0] in ("link", "properties", "comment", "structure") for r in row["leaks"]):
+            clues.append(found("clue.cut-value", "a value with a hole where it was"))
 
         # Damage: what else changed.
+        broken = found_by(data, ["-"])[1]
+        if broken:
+            damage.append(found("damage.broken-file", f"can't be opened by {', '.join(broken)}"))
+        if subprocess.run(["qpdf", "--check", str(target)], capture_output=True).returncode == 2:
+            damage.append(found("damage.broken-file", "qpdf finds errors"))
         lost, new = text_damage(source, target, clean and clean_path, secrets + task["terms"])
         row["lost"], row["new"] = lost, new
         if lost:
-            damage.append(f"words lost: {' '.join(lost[:6])}" + (" ..." if len(lost) > 6 else ""))
-        after = draw(data)
+            damage.append(found("damage.words-lost", f"words lost: {' '.join(lost[:6])}" + (" ..." if len(lost) > 6 else "")))
         row["covered"] = [] if original.pages[0].obj.get("/Rotate") else covered_words(
             after, words_with_places(source), secrets)
         if row["covered"]:
-            damage.append(f"words covered: {' '.join(row['covered'][:6])}")
+            damage.append(found("damage.words-covered", f"words covered: {' '.join(row['covered'][:6])}"))
         row["moved"] = page_damage(before, after, blank, task["ink"])
         if row["moved"]["line"] > 0.002:
-            damage.append(f"the line moved or lost ink ({row['moved']['line']:.1%} of the page's)")
+            damage.append(found("damage.page-changed", f"the line moved or lost ink ({row['moved']['line']:.1%} of the page's)"))
         if row["moved"]["rest"] > 0.0005:
-            damage.append(f"the rest of the page moved or lost ink ({row['moved']['rest']:.1%})")
+            damage.append(found("damage.page-changed", f"the rest of the page moved or lost ink ({row['moved']['rest']:.1%})"))
         had, has = features(original, secrets), features(pdf, secrets)
         gone = [f"{k} {had[k]} to {has[k]}" for k in had if has[k] < had[k]]
         if gone:
-            damage.append("lost " + ", ".join(gone))
-        if subprocess.run(["qpdf", "--check", str(target)], capture_output=True).returncode == 2:
-            damage.append("qpdf finds errors")
+            damage.append(found("damage.feature-lost", "lost " + ", ".join(gone)))
 
 
 def attack(target, task):
@@ -647,9 +449,35 @@ def attack(target, task):
 
 # ---- The report ------------------------------------------------------------------------------------------------
 
-def report(rows, tools):
-    lines = ["# Redaction compared", "",
-             "Made by `bench/redaction-quality/score.py`. Its README says what each word here means.", ""]
+def counted(row):
+    return Counter(r["place"] for r in row["leaks"])
+
+
+def faults(rows, tasks):
+    """What the three controls say about the scoring itself. Any line here means that the numbers can't be trusted."""
+    by = {(r["tool"], r["task"]): r for r in rows}
+    out = []
+    for task in tasks:
+        untouched, covered, never = (by.get((f"control-{c}", task["id"])) for c in ("untouched", "covered", "never-there"))
+        if untouched and dict(counted(untouched)) != task["planted"]:
+            out.append(f"{task['id']}: planted {places_text(task['planted'])}, found {places_text(counted(untouched))}")
+        if covered and not covered["leaks"]:
+            out.append(f"{task['id']}: a box on top and nothing removed was not noticed")
+        if never and never["result"] == "scored" and (never["leaks"] or never["damage"]):
+            out.append(f"{task['id']}: the file that never had the secret shows {cell(never)}")
+    return out
+
+
+def places_text(places):
+    return ", ".join(f"{n} {p}" for p, n in sorted(places.items())) or "nothing"
+
+
+def report(rows, tools, tasks, about):
+    lines = ["# Redaction compared", "", "Made by `bench/redaction-quality/score.py`. Its README says what each word here means.", ""]
+    lines += [f"- {name}: {value}" for name, value in about.items()] + [""]
+    wrong = faults(rows, tasks)
+    if wrong:
+        lines += ["**The scoring is wrong, don't use these numbers:**", "", *(f"- {w}" for w in wrong), ""]
     lines += ["| Tool | Tasks | Secret still there | ... and the tool gave no warning | Clue left | Something else changed | Failed |",
               "|---|---|---|---|---|---|---|"]
     for tool in tools:
@@ -657,6 +485,35 @@ def report(rows, tools):
         done = [r for r in mine if r["result"] == "scored"]
         lines.append(f"| {tool} | {len(mine)} | {sum(bool(r['leaks']) for r in done)} | {sum(bool(r['leaks']) and not warned(r) for r in done)} "
                      f"| {sum(bool(r['clues']) for r in done)} | {sum(bool(r['damage']) for r in done)} | {len(mine) - len(done)} |")
+    real = [t for t in tools if not t.startswith("control")] or tools
+    planted = {t["id"]: t["planted"] for t in tasks}
+    lines += ["", "## Where the text remained", "", "Places where the secret still was, of the places where it had been. "
+              "\"+\" are places that the tool added.", "", f"| Group | Place | {' | '.join(real)} |", "|---" * (len(real) + 2) + "|"]
+    total, group = Counter(), None
+    for place in PLACES:
+        cells = []
+        for tool in real:
+            left = had = added = 0
+            for r in (r for r in rows if r["tool"] == tool and r["result"] == "scored"):
+                was, now = planted[r["task"]].get(place, 0), counted(r)[place]
+                left, had, added = left + min(was, now), had + was, added + max(0, now - was)
+            total[tool, "left"] += left
+            total[tool, "had"] += had
+            total[tool, "added"] += added
+            cells.append((left, had, added))
+        if not any(had or added for _, had, added in cells):
+            continue
+        lines.append(f"| {PLACES[place] if PLACES[place] != group else ''} | `{place}` | {' | '.join(share(*c) for c in cells)} |")
+        group = PLACES[place]
+    lines.append(f"| **All** | | {' | '.join(share(*(total[t, k] for k in ('left', 'had', 'added'))) for t in real)} |")
+    untested = [p for p in PLACES if not any(p in t["planted"] for t in tasks)]
+    if untested:
+        lines += ["", f"No task has the secret in: {', '.join(untested)}."]
+    for title, names, key in (("Clues", CLUES, "clues"), ("Damage", DAMAGE, "damage")):
+        lines += ["", f"## {title}", "", "Number of tasks.", "", f"| | {' | '.join(real)} |", "|---" * (len(real) + 1) + "|"]
+        for name, says in names.items():
+            lines.append(f"| {says} (`{name}`) | " + " | ".join(
+                str(sum(any(f["kind"] == name for f in r[key]) for r in rows if r["tool"] == t)) for t in real) + " |")
     if any("unredact" in r for r in rows):
         lines += ["", "What `excise unredact` makes of it, with a list of 212 names that has the right one in it:", "",
                   "| Tool | Files where it read the secret | Names on a page | Right name guessed first | Right name in the first five |",
@@ -666,14 +523,17 @@ def report(rows, tools):
             places = [p for t in tried for p in t["places"]]
             lines.append(f"| {tool} | {sum(t['read'] for t in tried)} | {len(places)} | {sum(p == 1 for p in places)} "
                          f"| {sum(p is not None and p <= 5 for p in places)} |")
-    real = [t for t in tools if not t.startswith("control")] or tools
     for group in dict.fromkeys(r["group"] for r in rows):
-        lines += ["", f"## {group[0].upper()}{group[1:]}", "", f"| Task | {' | '.join(real)} |", "|---" * (len(real) + 1) + "|"]
+        lines += ["", f"## Tasks: {group}", "", f"| Task | {' | '.join(real)} |", "|---" * (len(real) + 1) + "|"]
         for task in dict.fromkeys(r["task"] for r in rows if r["group"] == group):
             cells = {r["tool"]: r for r in rows if r["task"] == task}
-            about = next(iter(cells.values()))
-            lines.append(f"| {about['about']}, by {about['mode']} | {' | '.join(cell(cells.get(t)) for t in real)} |")
-    return "\n".join(lines) + "\n"
+            first = next(iter(cells.values()))
+            lines.append(f"| {first['about']}, by {first['mode']} | {' | '.join(cell(cells.get(t)) for t in real)} |")
+    return "\n".join(lines) + "\n", wrong
+
+
+def share(left, had, added):
+    return (f"{left} of {had}" if had else "") + (f" +{added}" if added else "")
 
 
 def warned(row):
@@ -687,11 +547,13 @@ def cell(row):
         return f"**{row['result']}**"
     parts = []
     if row["leaks"]:
-        parts.append(f"**LEAK** {'; '.join(row['leaks'])}" + (" (warned)" if warned(row) else ""))
+        kinds = Counter((r["place"], r["covered"]) for r in row["leaks"])
+        parts.append("**LEAK** " + "; ".join(f"{p}{f' x{n}' if n > 1 else ''}{' under the box' if c else ''}" for (p, c), n in kinds.items())
+                     + (" (warned)" if warned(row) else ""))
     if row["clues"]:
-        parts.append(f"clue: {'; '.join(row['clues'])}")
+        parts.append(f"clue: {'; '.join(c['detail'] for c in row['clues'])}")
     if row["damage"]:
-        parts.append(f"damage: {'; '.join(row['damage'])}")
+        parts.append(f"damage: {'; '.join(d['detail'] for d in row['damage'])}")
     return "<br>".join(parts) or "clean"
 
 
@@ -716,10 +578,22 @@ def main():
     with ProcessPoolExecutor() as pool:
         rows = list(pool.map(score, *zip(*jobs)))
     (folder / "scores.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
-    text = report(rows, tools)
+    text, wrong = report(rows, tools, tasks, versions(folder))
     (folder / "report.md").write_text(text, encoding="utf-8")
     print(text.split("\n## ", 1)[0])
-    print(f"Every task: {folder / 'report.md'}")
+    print(f"Everything: {folder / 'report.md'}")
+    if wrong:
+        sys.exit(f"{len(wrong)} faults in the scoring itself, see the report.")
+
+
+def versions(folder):
+    """What made these numbers, so that two reports can be compared."""
+    path = folder / "outputs" / "versions.json"
+    tools = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    first = lambda *a: next(iter((lambda d: d.stdout + d.stderr)(subprocess.run(a, capture_output=True, text=True)).splitlines()), "")
+    readers = [first("pdftotext", "-v"), first("mutool", "-v"), first("qpdf", "--version"),
+               *(f"{name} {version(name)}" for name in ("pypdfium2", "pdfminer.six", "pypdf"))]
+    return tools | {"Read with": ", ".join(readers)}
 
 
 if __name__ == "__main__":
