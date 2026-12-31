@@ -8,6 +8,15 @@ namespace Excise.Redaction;
 /// <summary>What a Type 0 font is, and which of its carriers the scrub owns.</summary>
 internal static class FontGlyphType0Descriptor
 {
+/// <summary>
+/// The renderer's <c>cidUseUnicodeCmap</c> condition for a CIDFontType2
+/// whose /CIDToGIDMap is identity: /ToUnicode is the name /Identity-H or
+/// /Identity-V and the /Encoding maps codes to CIDs as identity (#2261).
+/// </summary>
+internal static bool DrawsThroughUnicodeCmap(PdfDocument document, PdfDictionary font)
+    => font.ResolveName(document, "ToUnicode") is "Identity-H" or "Identity-V"
+       && Excise.Fonts.Type0EncodingCMap.Resolve(document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance)).CMap == null;
+
     internal static void Describe(PdfDocument document, PdfDictionary font, FontGlyphInfo info)
     {
         info.IsCid = true;
@@ -55,7 +64,7 @@ internal static class FontGlyphType0Descriptor
             // A CID past the end of the map draws its own glyph index, as the renderer has it (#515).
             info.GidsOf = (_, cid) => new[] { cid >= 0 && cid < gidMap.Length ? gidMap[cid] : cid };
         }
-        else if (info.Program != null && FontGlyphDescriptor.DrawsThroughUnicodeCmap(document, font))
+        else if (info.Program != null && DrawsThroughUnicodeCmap(document, font))
         {
             // #2261: with /ToUnicode /Identity-H|V and identity code→CID
             // and CID→GID, excise's renderer draws each CID through the

@@ -124,7 +124,7 @@ internal static class FontCodeRenumberer
     {
         if (info.CidFont is not { } cidFont || info.CidToGidMap != null || info.Font.ResolveName(document, "Encoding") != "Identity-H"
             || cidFont.ResolveName(document, "Subtype") != "CIDFontType2" || cidFont.ContainsKey("W2") || cidFont.ContainsKey("DW2")
-            || FontGlyphDescriptor.DrawsThroughUnicodeCmap(document, info.Font)
+            || FontGlyphType0Descriptor.DrawsThroughUnicodeCmap(document, info.Font)
             || SfntRenumberer.GlyphCount(program) is not { } count || !HasFewOthers(count, info) || info.CodesKept.Any(c => c >= count))
             return null;
         var codes = NewCodes(document, info, code => SfntRenumberer.Outline(program, code));

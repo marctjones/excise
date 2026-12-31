@@ -11,6 +11,10 @@ namespace Excise.Redaction;
 /// </summary>
 internal static class FontGlyphType3Drawings
 {
+    /// <summary>A Type3 procedure that draws an XObject or shows text: what it draws lives outside it.</summary>
+    private static readonly System.Text.RegularExpressions.Regex OutsideDrawing =
+        new(@"/[^\s/]+\s+(Do|[-+0-9.]+\s+Tf)\b", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     /// <summary>Entries to take out of /XObject dictionaries.</summary>
     /// <param name="DrawsElsewhere">Whether a removed procedure drew anything outside itself.</param>
     internal sealed record Cut(IReadOnlyList<(PdfDictionary Font, PdfDictionary XObjects, string Name)> Entries, bool DrawsElsewhere);
@@ -34,7 +38,7 @@ internal static class FontGlyphType3Drawings
                 unreadable = true;
                 continue;
             }
-            if (goes && FontGlyphCharProcsEditor.DrawsElsewhere.IsMatch(System.Text.Encoding.Latin1.GetString(data))) drawsElsewhere = true;
+            if (goes && OutsideDrawing.IsMatch(System.Text.Encoding.Latin1.GetString(data))) drawsElsewhere = true;
             (goes ? gone : stays).UnionWith(UndrawnXObjectPruner.DoOperandNames(data));
         }
         gone.ExceptWith(stays);

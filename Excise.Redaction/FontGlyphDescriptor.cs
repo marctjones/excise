@@ -6,16 +6,6 @@ namespace Excise.Redaction;
 /// <summary>Reads what a font is, so the scrub knows which carriers it owns.</summary>
 internal static class FontGlyphDescriptor
 {
-
-/// <summary>
-/// The renderer's <c>cidUseUnicodeCmap</c> condition for a CIDFontType2
-/// whose /CIDToGIDMap is identity: /ToUnicode is the name /Identity-H or
-/// /Identity-V and the /Encoding maps codes to CIDs as identity (#2261).
-/// </summary>
-internal static bool DrawsThroughUnicodeCmap(PdfDocument document, PdfDictionary font)
-    => font.ResolveName(document, "ToUnicode") is "Identity-H" or "Identity-V"
-       && Excise.Fonts.Type0EncodingCMap.Resolve(document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance)).CMap == null;
-
 internal static FontGlyphInfo Describe(PdfDocument document, object key, PdfDictionary font)
 {
     var name = font.ResolveName(document, "BaseFont") ?? "(unnamed)";
