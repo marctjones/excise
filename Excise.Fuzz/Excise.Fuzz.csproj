@@ -38,6 +38,8 @@
   <ItemGroup>
     <Compile Include="..\Excise.Core.Tests\Parsing\AdversarialInputContract.Graceful.cs" Link="AdversarialInputContract.Graceful.cs" />
     <Compile Include="..\Excise.TestSupport\TestSupport\SavedPdfLeakScanner.cs" Link="SavedPdfLeakScanner.cs" />
+    <Compile Include="..\Excise.TestSupport\TestSupport\LeakPlaces.cs" Link="LeakPlaces.cs" />
+    <EmbeddedResource Include="..\tests\leak-locations.tsv" LogicalName="leak-locations.tsv" />
   </ItemGroup>
 
 </Project>
