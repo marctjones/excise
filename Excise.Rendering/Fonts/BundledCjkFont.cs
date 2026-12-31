@@ -1,3 +1,4 @@
+using Excise.Fonts;
 using SkiaSharp;
 
 namespace Excise.Rendering.Fonts;
@@ -30,7 +31,20 @@ internal static class BundledCjkFont
         if (!File.Exists(path))
             return null;
         lock (FontManagerLock.Instance)
-            return SKTypeface.FromFile(path, (int)language);
+        {
+            var index = (int)language;
+            if (SKTypeface.FromFile(path, index) is { } face)
+                return face;
+            // macOS Skia (CoreText) opens only face 0 of a collection. Take that face out
+            // as a file of its own, the same way OFD and XPS already load a later face.
+            if (index == 0)
+                return null;
+            var standalone = SfntWriter.FromCollection(File.ReadAllBytes(path), index);
+            if (standalone is null)
+                return null;
+            using var data = SKData.CreateCopy(standalone);
+            return SKTypeface.FromData(data);
+        }
     }
 
     /// <summary>The face for the language, when the font is there.</summary>

@@ -65,6 +65,7 @@ public sealed class XfaGuiFillTests : IDisposable
         public ViewModelSink(MainWindowViewModel vm) => _vm = vm;
         public List<string> Rejections { get; } = new();
         public bool AdmitEdit() => _vm.FormFields.FormFieldEditGate();
+        public Task? StoreInHost(PdfField field, string? value) => _vm.FormFields.StoreXfaValue(field, value);
         public void EditStored(PdfField field, string? newValue, string? oldValue) => _vm.FormFields.OnFormFieldEdited(field, newValue, oldValue);
         public void EditRejected(string fieldName, string message)
         {

@@ -185,7 +185,8 @@ public class XfaFormNoticeTests : IDisposable
     {
         var path = Excise.TestSupport.TestRepoLayout.FindFile("test-pdfs", "xfa-real", fixture);
         Assert.SkipUnless(path != null, "Run scripts/download-xfa-real-corpus.sh for the pinned real XFA corpus");
-        var vm = MainWindowViewModelTestFactory.Create();
+        var documents = new PdfDocumentService(Microsoft.Extensions.Logging.Abstractions.NullLogger<PdfDocumentService>.Instance);
+        var vm = MainWindowViewModelTestFactory.Create(documentService: documents);
         try
         {
             await vm.LoadDocumentAsync(path!);
@@ -196,7 +197,10 @@ public class XfaFormNoticeTests : IDisposable
                 .And.Contain("excise can't run every script", "#2030: the user is told what filling here cannot update");
             if (fixture == "ohio-expense-report.pdf")
             {
-                vm.XfaNotice.HasXfaLayoutWarnings.Should().BeFalse("its logo, the one thing excise left out, is drawn since #1824");
+                // #1824 draws the logo. The banner can still warn: ElectCollect asks for getDeltas()
+                // and ViewerVariation for xfa.host.variation, which excise does not give scripts.
+                documents.XfaLayout!.Omissions.Should().BeEmpty(
+                    "its logo, the one thing excise left out, is drawn since #1824");
             }
         }
         finally
