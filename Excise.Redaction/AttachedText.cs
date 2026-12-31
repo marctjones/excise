@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using System.Xml;
 using Excise.Content.Text;
 using Excise.Content.Text.Search;
+using static Excise.Redaction.WrittenText;
 
 namespace Excise.Redaction;
 
@@ -13,9 +14,6 @@ namespace Excise.Redaction;
 /// </summary>
 internal static partial class AttachedText
 {
-    /// <summary>How a file is written. <see cref="Markup"/> is XML, <see cref="Html"/> also anything with tags that isn't well formed.</summary>
-    internal enum Syntax { Plain, Csv, Markup, Html, Json }
-
     /// <param name="Text">The file without the terms; null when nothing was cut.</param>
     /// <param name="CutValues">An amount or a date was cut where it is written another way.</param>
     /// <param name="Doubt">Why the file may still hold the redacted text; null when nothing says so.</param>
@@ -28,9 +26,6 @@ internal static partial class AttachedText
 
     [GeneratedRegex("<[^>]*>")]
     private static partial Regex Tag();
-
-    [GeneratedRegex(@"\\(?:u([0-9a-fA-F]{4})|([""\\/bfnrt]))")]
-    private static partial Regex JsonEscape();
 
     internal static Result Redact(string text, Syntax syntax, IReadOnlyList<string> terms, MatchRules rules)
     {
@@ -115,19 +110,11 @@ internal static partial class AttachedText
         }
     }
 
-    /// <summary><paramref name="written"/> with its character codes read, and where each character starts; null offsets when there is no code.</summary>
-    internal static (string Text, int[]? Offsets) Read(string written, Syntax syntax) => syntax switch
-    {
-        Syntax.Markup or Syntax.Html when MarkupText.Decode(written) is { } read => read,
-        Syntax.Json when DecodeJson(written) is { } read => read,
-        _ => (written, null),
-    };
-
     private static bool IsJson(string text)
     {
         try
         {
-            using var _ = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = AttachedEntries.MaxDepth });
+            using var _ = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = MaxDepth });
             return true;
         }
         catch (JsonException) { return false; }
@@ -144,7 +131,7 @@ internal static partial class AttachedText
                 XmlResolver = null,
             });
             while (reader.Read())
-                if (reader.Depth > AttachedEntries.MaxDepth) return false;
+                if (reader.Depth > MaxDepth) return false;
             return true;
         }
         catch (XmlException) { return false; }
@@ -162,25 +149,4 @@ internal static partial class AttachedText
     /// </summary>
     private static bool IsReference(string term) =>
         term.Count(char.IsAsciiDigit) >= 6 && term.All(c => char.IsLetterOrDigit(c) || TermMatch.IsSeparator(c) || c == '+');
-
-    private static (string Text, int[] Offsets)? DecodeJson(string json)
-    {
-        var escapes = JsonEscape().Matches(json);
-        if (escapes.Count == 0) return null;
-        var text = new StringBuilder(json.Length);
-        var offsets = new List<int>(json.Length + 1);
-        var at = 0;
-        foreach (Match escape in escapes)
-        {
-            for (; at < escape.Index; at++) { text.Append(json[at]); offsets.Add(at); }
-            text.Append(escape.Groups[1].Success
-                ? (char)Convert.ToInt32(escape.Groups[1].Value, 16)
-                : escape.Groups[2].Value[0] switch { 'b' => '\b', 'f' => '\f', 'n' => '\n', 'r' => '\r', 't' => '\t', var c => c });
-            offsets.Add(at);
-            at += escape.Length;
-        }
-        for (; at < json.Length; at++) { text.Append(json[at]); offsets.Add(at); }
-        offsets.Add(at);
-        return (text.ToString(), offsets.ToArray());
-    }
 }

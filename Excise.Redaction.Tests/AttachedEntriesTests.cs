@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using Excise.Content.Text;
 using Xunit;
 using static Excise.Redaction.AttachedText;
+using static Excise.Redaction.WrittenText;
 
 namespace Excise.Redaction.Tests;
 

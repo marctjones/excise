@@ -192,21 +192,21 @@ internal sealed class KeptAttachmentRedactor(
         return FileKind.Other;
     }
 
-    private AttachedText.Syntax SyntaxOf(Found file, string text)
+    private WrittenText.Syntax SyntaxOf(Found file, string text)
     {
         var mime = file.Payload?.ResolveName(document, "Subtype") ?? "";
         return Path.GetExtension(file.Name).ToLowerInvariant() switch
         {
-            ".json" => AttachedText.Syntax.Json,
-            ".csv" => AttachedText.Syntax.Csv,
-            ".xml" => AttachedText.Syntax.Markup,
-            ".html" or ".htm" or ".md" => AttachedText.Syntax.Html,
-            _ when mime.Contains("csv", StringComparison.OrdinalIgnoreCase) => AttachedText.Syntax.Csv,
-            _ when mime.Contains("json", StringComparison.OrdinalIgnoreCase) => AttachedText.Syntax.Json,
-            _ when mime.Contains("html", StringComparison.OrdinalIgnoreCase) => AttachedText.Syntax.Html,
+            ".json" => WrittenText.Syntax.Json,
+            ".csv" => WrittenText.Syntax.Csv,
+            ".xml" => WrittenText.Syntax.Markup,
+            ".html" or ".htm" or ".md" => WrittenText.Syntax.Html,
+            _ when mime.Contains("csv", StringComparison.OrdinalIgnoreCase) => WrittenText.Syntax.Csv,
+            _ when mime.Contains("json", StringComparison.OrdinalIgnoreCase) => WrittenText.Syntax.Json,
+            _ when mime.Contains("html", StringComparison.OrdinalIgnoreCase) => WrittenText.Syntax.Html,
             _ when mime.Contains("xml", StringComparison.OrdinalIgnoreCase)
-                || text.AsSpan().TrimStart().StartsWith("<", StringComparison.Ordinal) => AttachedText.Syntax.Markup,
-            _ => AttachedText.Syntax.Plain,
+                || text.AsSpan().TrimStart().StartsWith("<", StringComparison.Ordinal) => WrittenText.Syntax.Markup,
+            _ => WrittenText.Syntax.Plain,
         };
     }
 

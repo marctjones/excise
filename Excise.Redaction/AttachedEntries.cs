@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using static Excise.Redaction.AttachedText;
+using static Excise.Redaction.WrittenText;
 
 namespace Excise.Redaction;
 
@@ -11,9 +11,6 @@ namespace Excise.Redaction;
 /// </summary>
 internal static partial class AttachedEntries
 {
-    /// <summary>How deep JSON and XML may be nested; a deeper file is read as plain text or loose tags.</summary>
-    internal const int MaxDepth = 256;
-
     internal delegate List<(int Start, int End)> Finder(string shown);
 
     private readonly record struct Edit(int Start, int End, string Replacement);
