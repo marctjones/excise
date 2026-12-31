@@ -1,7 +1,8 @@
 # Redaction compared with other tools
 
-Gives every tool the same PDFs and the same requests, and scores the results the same way. The secrets are planted
-when the PDFs are made, so the right answer never comes from a redaction tool, ours included. It runs by hand only:
+Gives every tool the same PDFs and the same requests, and scores the results the same way. There are two parts, and
+the report never adds them up. In 66 tasks the secrets are planted when the PDFs are made. 39 more use real public
+documents that other programs made. So the right answer never comes from a redaction tool, ours included. It runs by hand only:
 it is in no test suite, no gate and no CI job. The milestone is
 [Redaction quality: compared with professional tools](https://github.com/marctjones/excise/milestone/235).
 
@@ -12,7 +13,7 @@ files that a person made in Acrobat.
 ## Run it
 
 It needs the .NET SDK, Python 3.11 or later, LibreOffice, Chrome, Java 17 or later, and `pdftotext` (Poppler),
-`mutool` and `qpdf` on the path. A run takes about three minutes.
+`mutool` and `qpdf` on the path. The 66 made tasks take about three minutes.
 
 ```bash
 python3 -m venv logs/redaction-quality/venv
@@ -23,6 +24,8 @@ dotnet build tools/Excise.RedactAreas -c Release
 
 P=logs/redaction-quality/venv/bin/python
 $P bench/redaction-quality/make_tasks.py logs/redaction-quality/run
+scripts/download-redaction-files.py unredacted                          # once, 10 MB
+$P bench/redaction-quality/add_real.py   logs/redaction-quality/run     # leave out for the 66 made tasks alone
 $P bench/redaction-quality/run_tools.py  logs/redaction-quality/run
 $P bench/redaction-quality/score.py      logs/redaction-quality/run --unredact
 ```
@@ -37,6 +40,19 @@ build of `tools/Excise.RedactAreas`. iText and PyMuPDF are AGPL. They run as pro
 task for what is in a rectangle. Three groups: text on the page, pictures and drawings, and the rest of the file
 (links, metadata, comments, forms, tags, attachments, scripts, earlier versions, hidden text). Most documents of the
 third group hold the secret in one entry only, so that a result says which entry a tool forgets.
+
+### Real documents
+
+`tests/redaction-files/unredacted.tsv` lists 34 public documents with their address, SHA-256 and the program that made
+them: Word on Windows and macOS, Acrobat, Pages, Power PDF, Nuance, Chrome, PDFium, InDesign, scanners and others. They are
+court filings, a contract, a law, tax forms, filled forms, signed files and scans. The PDFs are not in Git.
+`real-tasks.json` says what to redact in each, and in how many places it is. Those places were counted with `locate.py` and
+checked with Poppler, MuPDF and a search in the unpacked file; scans were checked by eye. To add one, put a line in the list
+(`scripts/download-redaction-files.py --hash <address>` prints it) and a task beside the others. Pick names of
+companies and offices, not of private people.
+
+What is different here: there is no copy without the secret, so the width of the gap isn't measured. Most court files
+got a line at the top from the court's own program, iText, so part of each of these was written by iText.
 
 | Tool | What it does |
 |---|---|
@@ -75,7 +91,7 @@ and no damage. It does show the exact width, as every redaction that keeps the l
 When one of these is not so, the report starts with it, and `score.py` ends with an error.
 
 Not measured: the small letter shifts that Word writes, the order of letters in a font, widths left in a font's
-tables, digital signatures, and real scans. A task without a finding means none of the checks above found anything, not that the file is safe.
+tables, and whether a digital signature is still valid. A task without a finding means none of the checks above found anything, not that the file is safe.
 
 ## Acrobat Pro and Foxit
 
@@ -83,27 +99,28 @@ tables, digital signatures, and real scans. A task without a finding means none 
 $P bench/redaction-quality/make_kit.py logs/redaction-quality/run
 ```
 
-This makes `kit/`. `files` has the PDFs. Keep the run's folder: its `tasks.json` belongs to exactly these files.
+This makes `kit/`, with the steps for Acrobat in `kit/README.md`. Keep the run's folder: its `tasks.json` belongs to
+exactly these files.
 
-**Acrobat Pro, by script.** Adobe's scripting can [apply redaction marks](https://developer.adobe.com/acrobat-pdfl-sdk/guides/jsapiref/doc),
-in Acrobat Pro but not in Reader, and an action can run a script on every file of a folder. It has not been tried in Acrobat yet.
+**Acrobat Pro.** An action runs a script on every file of a folder and
+[applies the marks](https://developer.adobe.com/acrobat-pdfl-sdk/guides/jsapiref/doc); this works in Acrobat Pro, not in Reader. It has
+been tried against a stand-in only, not in Acrobat yet. There are three runs, because each answers another question:
 
-1. In Acrobat Pro, make a custom action with two steps: *Execute JavaScript*, with the text of `kit/acrobat.js`, and
-   *Save*, to the new folder `outputs/acrobat` in the run's folder, under the same names.
-2. Run it on `kit/files`. The JavaScript console lists each file with its number of marks.
-3. If the action can also sanitize the document or remove hidden information, add that step after the script, and
-   save to `outputs/acrobat-sanitize`. That is Acrobat's match for `excise-maximum` and `pymupdf-scrub`.
+| Folder in `outputs` | What it tests | Compare with |
+|---|---|---|
+| `acrobat` | redaction alone, by script | `excise`, `itext`, `pymupdf` |
+| `acrobat-sanitize` | redaction, then *Remove Hidden Information* as the next step of the action | `excise-maximum`, `pymupdf-scrub` |
+| `acrobat-by-hand` | Acrobat's own search, which no script can start, for the tasks in `kit/by-hand.md` | the same tasks of the others |
 
-There is no script call for Acrobat's own search, so the script finds the words itself. That tests how Acrobat
-removes, not how it searches. For the search, do the word tasks in `kit/by-hand.md` with the mouse and save them to
-`outputs/acrobat-by-hand`.
+*Remove Hidden Information* is [a step that an action can have](https://www.litigationsupporttipofthenight.com/single-post/clean-metadata-from-multiple-pdf-files).
+It takes links and bookmarks away on purpose, which counts as damage, as with maximum.
 
 **Foxit PDF Editor.** No script call for redaction was found in its documentation, so use `kit/by-hand.md` and save to `outputs/foxit`.
 
 Then score all of them together; a missing file counts as failed:
 
 ```bash
-$P bench/redaction-quality/score.py logs/redaction-quality/run --tools excise,itext,pymupdf,acrobat
+$P bench/redaction-quality/score.py logs/redaction-quality/run --tools excise,excise-maximum,itext,pymupdf,pymupdf-scrub,acrobat,acrobat-sanitize
 ```
 
 Write the program's version and settings into `outputs/<tool>/log.json` as `{"contract-word": "Acrobat ..., no warning"}`.

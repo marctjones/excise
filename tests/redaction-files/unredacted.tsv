@@ -1,0 +1,39 @@
+# Real documents that nobody has redacted, for bench/redaction-quality. The PDFs are not in Git.
+# scripts/download-redaction-files.py fetches them. What to redact in each is in bench/redaction-quality/real-tasks.json.
+# All are public records: court filings that are open to everybody, from the RECAP archive, and publications of the US government.
+# Most court files got a line at the top from the court's own program (iText) when they were filed.
+id	sha256	bytes	source	made_with	url	note
+address-nuance	b90baf1f715dd4e1aa21540043d0590cbbcb926669f97fac0c9381013dbb3307	100599	court	Nuance PDF Create 8	https://storage.courtlistener.com/recap/gov.uscourts.dcd.190597/gov.uscourts.dcd.190597.34.0.pdf	-
+agreement-aspose	4744f2cb5caa07c1ce2a81278ae528a86cd1a97c24edd28eb0ad2868f1cc50d8	160046	court	Aspose.PDF	https://storage.courtlistener.com/recap/gov.uscourts.cand.364265/gov.uscourts.cand.364265.37.1.pdf	-
+appearance-print-to-pdf	311d7fbaa823c62d3b758a7384b1582b80ca1bf3b834ceaba732bd520985201b	230774	court	Microsoft Print To PDF	https://storage.courtlistener.com/recap/gov.uscourts.dcd.258148/gov.uscourts.dcd.258148.21.0.pdf	-
+blog-chrome	c7aecc8666989083b90284684adead8ab81f8ebc365b9dad531f8565c06c8b6b	115589	court	Chrome, Skia	https://storage.courtlistener.com/recap/gov.uscourts.cand.308136/gov.uscourts.cand.308136.27.2.pdf	-
+brief-nuance	1e5e274fb8a2f45cef955f3556917381bab0464d9b0d0a561230560f8e8e4ad6	130556	court	Nuance PDF Create	https://storage.courtlistener.com/recap/gov.uscourts.flsd.617854/gov.uscourts.flsd.617854.22.0.pdf	-
+brief-word2013	21fa677a0e4ee34ce39b795fb506fe0150a88c46a93bd4c36bc21d416f576949	396888	court	Word 2013	https://storage.courtlistener.com/recap/gov.uscourts.cand.308136/gov.uscourts.cand.308136.26.0.pdf	-
+cover-sheet-fields	850720862e1e05812459886e842689a7353cd7aa63e8f7914a17a1817c901e38	403464	court	Distiller 11	https://storage.courtlistener.com/recap/gov.uscourts.cand.364325/gov.uscourts.cand.364325.1.1.pdf	-
+cover-sheet-livecycle	f2e84eb72ff758ff3aacfe4a00ecd932ab8e95939ab9fb8b23134ca7aa43f68e	242949	court	LiveCycle Designer and Distiller 23	https://storage.courtlistener.com/recap/gov.uscourts.nysd.612697/gov.uscourts.nysd.612697.2.0.pdf	-
+declaration-ios	273f4aeb59c8415b2411cf44650fc8bf4ff5d548f7af3f3d0187f77eae536984	367062	court	Pages on iOS, Quartz	https://storage.courtlistener.com/recap/gov.uscourts.cand.364265/gov.uscourts.cand.364265.37.0.pdf	-
+emails-acrobat	8a31a2b1698a31a4bdca478f79998314ba8b8338b94777983f20734bc4451f55	449755	court	Adobe PDF Library 25	https://storage.courtlistener.com/recap/gov.uscourts.nysd.612697/gov.uscourts.nysd.612697.18.1.pdf	-
+exhibit-distiller	b56096d9e0949aec58a2a1e8611780354310da223d73793c7cb160f33f0c6b93	76007	court	PScript5 and Distiller 22	https://storage.courtlistener.com/recap/gov.uscourts.cand.415175/gov.uscourts.cand.415175.1.1.pdf	-
+law-signed	10744eeb112c588510e6420b9c8b6aad93204c9f6acf15a77bc67d328adcd55e	284996	agency	Distiller 23, Government Publishing Office	https://www.govinfo.gov/content/pkg/PLAW-118publ5/pdf/PLAW-118publ5.pdf	signed again by the publisher from time to time, which changes the bytes
+memo-scan	7238fdbc159a5a817f9088b303753abe89f42a5e0f125de3f2a09d8f28f98b68	164659	foia	Adobe Acrobat Capture	https://nsarchive2.gwu.edu/NSAEBB/NSAEBB420/docs/rw051894.pdf	-
+motion-mac	67d38825e71e7fd881ea2a9591ac45c183ffef1e0b50ce340dd9c1f8f50c43d5	62841	court	Word on macOS, Quartz	https://storage.courtlistener.com/recap/gov.uscourts.dcd.190597/gov.uscourts.dcd.190597.55.0.pdf	-
+motion-pdfmaker	9a7501d8b3d7cff3f619afa174d4cd7cc7bef268d318ad7383aa3d596ce6464e	80017	court	Acrobat PDFMaker 18 for Word	https://storage.courtlistener.com/recap/gov.uscourts.dcd.190597/gov.uscourts.dcd.190597.52.0.pdf	-
+motion-powerpdf	a873f13c9241b707f544476786c5894623ca6e82b231d3c5300dc27181d9a2a3	316742	court	Power PDF	https://storage.courtlistener.com/recap/gov.uscourts.flsd.648653/gov.uscourts.flsd.648653.35.0.pdf	-
+motion-scan-acrobat	fbd635172fd672757ef129bb03f3afc8e0e3ba1605b0f3ba1ece865d3f6c863d	118913	court	VMware TWAIN scan, Acrobat Pro DC	https://storage.courtlistener.com/recap/gov.uscourts.flsd.617854/gov.uscourts.flsd.617854.15.1.pdf	-
+motion-scan-leanscan	5483d1daedeac3060c2b06a1604ec14a6c16ae09d13f72f1398240bbebee9eb3	598466	court	LeanScan 3.5	https://storage.courtlistener.com/recap/gov.uscourts.flsd.648653/gov.uscourts.flsd.648653.1.0.pdf	-
+notice-word365	4924a21be1b9f991fc000831d6d7d5bb614edd0176743179efd675d209d52353	30180	court	Word for Microsoft 365	https://storage.courtlistener.com/recap/gov.uscourts.cand.415175/gov.uscourts.cand.415175.12.0.pdf	-
+order-distiller	27b7ac6b0013e034e7957b536f2180df270eafacb7a08b87c9f87e5670ebff81	460885	court	PScript5 and Acrobat Pro 23	https://storage.courtlistener.com/recap/gov.uscourts.flsd.648653/gov.uscourts.flsd.648653.27.0.pdf	-
+order-form-pdfium	e957ec157b4bd810f73cef7c1e1cff6aa2ddce2bd488df910b2bf98b2ae1630b	161132	court	PDFium	https://storage.courtlistener.com/recap/gov.uscourts.cand.364265/gov.uscourts.cand.364265.46.0.pdf	-
+order-signed-scan	602639c46b0fa9cc62b5addac136ba878d23ef72204a90d9f050601ec774693f	192291	court	Canon iR-ADV 4535	https://storage.courtlistener.com/recap/gov.uscourts.dcd.258148/gov.uscourts.dcd.258148.4.0.pdf	-
+paper-acrobat	a5d697d717d4a2b90c6ea81cded9e6a47ac9047bce8b983dd1f103754a38aa80	215295	court	Acrobat Pro DC 18	https://storage.courtlistener.com/recap/gov.uscourts.cand.364265/gov.uscourts.cand.364265.54.0.pdf	-
+patent-scan	983e6db9645284e152b24bf7bb5ab93ad7a13bfff2fd3c35b39c97d928134bf3	1763212	court	ImageMagick	https://storage.courtlistener.com/recap/gov.uscourts.cand.308136/gov.uscourts.cand.308136.1.1.pdf	-
+request-word2019	7019589999b7c7960dc0bce763a966791a0cd110ecdbb63f16e6ab7de74d032f	96056	court	Word 2019	https://storage.courtlistener.com/recap/gov.uscourts.dcd.223205/gov.uscourts.dcd.223205.28.0.pdf	-
+statement-pages	469972c818d63acdebced9a4ec90a63f22e73d48cd9c42ac1ca85dc42734b897	122476	court	Pages and Distiller 23	https://storage.courtlistener.com/recap/gov.uscourts.nysd.612697/gov.uscourts.nysd.612697.3.0.pdf	-
+statement-signed	5586c58ded6d7e9fdbeea351522fa5f3bb8843a5de2b16a3df2dafec83d777bd	238441	agency	Acrobat PDFMaker 22 for Word	https://www.govinfo.gov/content/pkg/DCPD-202300001/pdf/DCPD-202300001.pdf	signed again by the publisher from time to time, which changes the bytes
+summons-fields	183f0454a0cbc75131840b593fd881ce0fa0f0bcdecaaa74e6b431dd79560d3b	38343	court	Distiller 10	https://storage.courtlistener.com/recap/gov.uscourts.cand.364325/gov.uscourts.cand.364325.4.0.pdf	-
+summons-pdfill	a8c7647ae5ba989a7bcdd237f59e94d03d0272bbe7447e6e40fafcb69e932f04	255678	court	PDFill	https://storage.courtlistener.com/recap/gov.uscourts.cand.308136/gov.uscourts.cand.308136.12.0.pdf	-
+tax-calendar	d7d7e3f816bb3e08782d4628efeee1505ae9740fa0a4633aa8746f02f3f4a0cb	1195405	agency	Antenna House	https://www.irs.gov/pub/irs-prior/p509--2026.pdf	-
+taxpayer-rights-russian	ea92fca226b2e6b7905c7af1300fa27b866d632c715a20cc7cd8f812d1d0b9fc	106265	agency	InDesign 15.1	https://www.irs.gov/pub/irs-prior/p1ru--2017.pdf	-
+taxpayer-rights-spanish	d44f01d0b59e89573e76c093c53151463903d3af7e3268fcffd103f09e0a0505	86675	agency	Illustrator CS6	https://www.irs.gov/pub/irs-prior/p1sp--2017.pdf	-
+transcript-printwizard	e11431dc4a09e671f45a5b91c7d598a5e675694cec83d3830fe12b8eb8244d63	193522	court	Print Wizard	https://storage.courtlistener.com/recap/gov.uscourts.dcd.258148/gov.uscourts.dcd.258148.16.0.pdf	-
+w9-form	2d420cbb4123dcf1fb82595b2359cfbb5d81f00b9df9d359fcc7af361d093f53	140815	agency	Designer 6.5	https://www.irs.gov/pub/irs-prior/fw9--2024.pdf	-
