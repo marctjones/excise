@@ -45,7 +45,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <VersionPrefix>3.58.0</VersionPrefix>
+    <VersionPrefix>3.59.0-rc1</VersionPrefix>
   </PropertyGroup>
 
   <!--

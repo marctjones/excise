@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.59.0-rc1] - 2026-12-31
+
+This is a prerelease of the folder work already on this branch: Excise.Objects, Excise.Rendering, Excise.Redaction and the app, and a smaller main window (#3039, #3038, #3037, #3036, #3030). It is not meant to change how Excise works, except for the library note below.
+
 ### Changed
 
 - **Library, breaking: three exceptions have a shorter namespace.** `PdfParseException`, `PdfEncryptionNotSupportedException` and `PdfPasswordException` are in `Excise.Objects` instead of `Excise.Objects.Parsing` (#3039).
