@@ -41,6 +41,7 @@ semantic versioning.
 - **DjVu files with long recognized text or many colored shapes open** (#2766), instead of now and then being called damaged.
 - **DjVu files that are a single picture open** (#2766), as do single pages taken from a book that is spread over several files, when the shared file is beside them.
 - **A DjVu page whose recognized text, links or bookmarks are damaged still shows** (#2766), without them, instead of an empty page or an error.
+- **On a Mac, the Chinese, Japanese and Korean font in the download opens every face** (#3066). Until now only the Japanese face loaded, so a computer without its own font for those languages could not use the Simplified Chinese, Traditional Chinese or Korean faces.
 
 ### Tests
 
