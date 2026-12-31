@@ -93,6 +93,7 @@ public class Release334Tests
 
     private static string MutoolText(byte[] pdf)
     {
+        OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool is not on PATH");
         var path = Path.Combine(Path.GetTempPath(), "excise-334-" + Guid.NewGuid().ToString("N") + ".pdf");
         File.WriteAllBytes(path, pdf);
         try

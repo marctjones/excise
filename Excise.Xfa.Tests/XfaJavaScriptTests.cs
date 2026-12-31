@@ -188,6 +188,24 @@ public class XfaJavaScriptTests
         result.Fields.Where(f => f.Name == "Footer").Select(f => f.Value).Should().Equal("form1 (05-2020) 1", "form1 (05-2020) 2");
     }
 
+    /// <summary>
+    /// The Canadian visa forms IMM 5257 and IMM 1295 ask a header's object for a value another script keeps on it.
+    /// That ended the whole layout, so the forms opened on their placeholder page.
+    /// </summary>
+    [Fact]
+    public void AHeaderOrFooter_CanAskForAValueNoScriptHasSetYet_AndForItsOwnPlace()
+    {
+        const string pageSet = "<pageSet><pageArea name=\"P\">"
+            + "<contentArea x=\"0.5in\" y=\"0.5in\" w=\"7.5in\" h=\"9in\"/><medium short=\"8.5in\" long=\"11in\"/>"
+            + "<field name=\"Footer\" x=\"1in\" y=\"10in\" w=\"5in\" h=\"0.3in\" access=\"readOnly\"><ui><textEdit/></ui>";
+        var script = On("ready", "this.rawValue = typeof this.wasShown + ' ' + this.somExpression; this.wasShown = true;", " ref=\"$layout\"");
+        using var document = Open(XfaTestForms.BuildPdf(XfaTestForms.Template("<subform w=\"7in\" h=\"6in\"/>",
+            pageSet: pageSet + script + "</field></pageArea></pageSet>"), XfaTestForms.Data("")), out var result);
+
+        result.ScriptFailures.Should().BeEmpty();
+        result.Fields.Single(f => f.Name == "Footer").Value.Should().StartWith("undefined ").And.EndWith("Footer[0]");
+    }
+
     [Fact]
     public void ASubformSet_IsReachedByItsName_AndLookedThrough()
     {

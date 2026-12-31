@@ -33,7 +33,8 @@ internal static partial class XfaScripts
         /// <summary>What the running script did to rows, in order.</summary>
         public IReadOnlyList<XfaRowChange> Rows => _rows;
 
-        public XfaFormNode Merged => FormRoot.Children.OfType<ScriptNode>().First().Form!;
+        /// <summary>The form the scripts belong to, or the page area for those of a header or footer.</summary>
+        public XfaFormNode Merged { get; }
 
         /// <summary><c>_Name</c> or <c>instanceManager</c>: the rows made from <paramref name="element"/> in <paramref name="parent"/>.</summary>
         public JsPart Manager(ScriptNode parent, XElement element) => new("instanceManager",

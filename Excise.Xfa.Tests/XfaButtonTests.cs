@@ -115,6 +115,30 @@ public class XfaButtonTests
         Value(document, "A").Should().BeEmpty();
     }
 
+    /// <summary>A fault of Excise's own costs the script that met it, not the form: its changes are taken back and the form stays open.</summary>
+    [Fact]
+    public void AnUnexpectedErrorInAScript_FailsOnlyThatScript()
+    {
+        using var document = Form(Click("Go", 1, "A.rawValue = 'half'; xfa.host.messageBox('Sure?', 'T', 1, 2);") + TextField("A", 1) + Click("Next", 2, "A.rawValue = 'next';"), "<A>x</A>");
+        var work = XfaFormWork.Press(document, Path("Go"));
+        work.Answers = new BrokenAnswers();
+        work.Run(default, TestContext.Current.CancellationToken);
+        work.Apply();
+
+        Problems(document).Should().ContainSingle().Which.Should().Contain("Go").And.Contain(nameof(NullReferenceException));
+        Value(document, "A").Should().Be("x");
+        Press(document, "Next");
+        Value(document, "A").Should().Be("next");
+    }
+
+    private sealed class BrokenAnswers : IReadOnlyList<(XfaQuestion, int)>
+    {
+        public int Count => throw new NullReferenceException();
+        public (XfaQuestion, int) this[int index] => throw new NullReferenceException();
+        public IEnumerator<(XfaQuestion, int)> GetEnumerator() => throw new NullReferenceException();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
     [Fact]
     public void AScriptThatKeepsAsking_IsStopped_AndOneThatCannotAskIsToo()
     {

@@ -2,6 +2,80 @@
 
 Numbers from one machine compare only with each other. The Mac's own records are listed at the end.
 
+## 3.58.0, cloud Linux, 31 December 2026
+
+3.36.0 (the published version), 3.56.0 (`846c4372`) and 3.58.0 (`b760b1b0`) in turns on one machine: 4 virtual cores, 15 GB
+of memory, no graphics card, .NET SDK 10.0.400. This machine was slower than the one of the day before, so compare only
+within this section. The documents and the method are those of the sections below, with three made for this one: six
+photos of 12 megapixels, one a page, as progressive and as ordinary JPEGs, and a page of Chinese text without its font.
+
+### The app
+
+Medians of 7 or 8 launches and 5 runs of the rest. Processor time includes opening the document.
+
+| What | Document | 3.36.0 | 3.56.0 | 3.58.0 |
+|---|---|---|---|---|
+| Launch until page 1 is drawn | court ruling | 1.30 s | 1.32 s | 1.32 s |
+| | book, 232 pages | 1.28 s | 1.22 s | 1.22 s |
+| | signed contract | 1.54 s | 1.56 s | 1.60 s |
+| First search, waiting time | book | 3.3 s | 2.0 s | 2.1 s |
+| 30 page turns, processor time | book | 2.6 s | 2.7 s | 2.5 s |
+| 18 page turns, processor time | signed contract | 7.3 s | 7.7 s | 7.5 s |
+| Scroll end to end, processor time | signed contract | 14.0 s | 14.5 s | 14.5 s |
+| Three zoom steps, single page, processor time | budget with charts | 3.7 s | 1.7 s | 1.7 s |
+| Redact a word everywhere and save, waiting time | book | 6.1 s | 6.0 s | 7.0 s |
+| 5 page turns, processor time | progressive photos | 4.4 s | 3.3 s | 3.7 s |
+| | ordinary photos | 2.8 s | 1.8 s | 1.6 s |
+
+| Most memory in use (resident) | 3.36.0 | 3.56.0 | 3.58.0 |
+|---|---|---|---|
+| No document | 221 MB | 233 MB | 236 MB |
+| Report with maps, 4 pages | 415 MB | 423 MB | 427 MB |
+| Book, 30 page turns | 338 MB | 320 MB | 319 MB |
+| Book, three searches | 418 MB | 434 MB | 421 MB |
+| Book, redact and save | 444 MB | 474 MB | 489 MB |
+| Budget, three zoom steps, single page | 481 MB | 337 MB | 340 MB |
+| Signed contract, 18 page turns | 547 MB | 595 MB | 570 MB |
+| Signed contract, scrolled end to end | 1169 MB | 1157 MB | 1090 MB |
+| Progressive photos, 5 page turns | 441 MB | 468 MB | 412 MB |
+| Ordinary photos, 5 page turns | 328 MB | 311 MB | 303 MB |
+
+| Size on disk, Linux x64, with the scenario runner | 3.36.0 | 3.56.0 | 3.58.0 |
+|---|---|---|---|
+| Everything | 75.6 MB | 87.5 MB | 107.5 MB |
+| The program file | 61.3 MB | 73.2 MB | 73.6 MB |
+
+- **Redacting and saving** takes about a second longer in the book, because 3.58.0 also finds words that a hyphen splits at the
+  end of a line (#1372) and reads each page once more for that. The engine alone takes 6.7 to 7.2 s in 3.58.0, 6.2 to 6.3 s in
+  3.56.0, and 6.0 to 6.3 s in a build of 3.58.0 without that search, in three rounds each. Some later searches in
+  the app take 240 ms instead of 120, probably for the same reason.
+- **The size** grew by 20.0 MB. 19.5 MB of that is one file, the font for Chinese, Japanese and Korean (3.57.0). Splitting
+  `Excise.Core` further and everything else since 3.56.0 add 0.5 MB.
+- **The Chinese font** is opened only when a page needs it. On a machine without such a font the page of Chinese text then
+  peaks at 265 MB, against 262 MB in 3.56.0, and opens as fast.
+- **Photos:** since 3.57.0 Excise decodes every JPEG itself. Progressive ones cost about 10% more processor time than in
+  3.56.0 and ordinary ones do not. The app needs less memory for both. Drawing alone, without the app, peaks at 247 MB
+  instead of 140 for the progressive photos. On Macs the difference in time is larger: a page with a progressive photo took
+  1.4 to 1.6 times as long there when the decoder was changed.
+
+### The engine
+
+Each number adds up the fastest of three rounds for every document, or of two for copying.
+
+| What | Documents | 3.36.0 | 3.56.0 | 3.58.0 |
+|---|---|---|---|---|
+| Open | 13 | 26 ms | 28 ms | 28 ms |
+| Open and draw page 1 at 120 dpi | 13 | 1.52 s | 1.36 s | 1.37 s |
+| Draw the first 8 pages | 13 | 5.4 s | 5.4 s | 5.4 s |
+| Draw 6 progressive photos | 1 | 2.4 s | 2.5 s | 2.5 s |
+| Draw 6 ordinary photos | 1 | 1.8 s | 1.8 s | 1.7 s |
+| Read the text of the first 8 pages | 13 | 0.92 s | 0.93 s | 0.94 s |
+| Copy the first 8 pages with formatting | 7 | 5.0 s | 3.7 s | 3.7 s |
+| Search every page for "the" | 7 | 4.3 s | 3.1 s | 3.1 s |
+| Save | 13 | 0.88 s | 0.92 s | 0.91 s |
+| Redact "the" everywhere and save | 7 | 30.6 s | 27.3 s | 27.0 s |
+| Redact "agreement" everywhere and save | 7 | 17.0 s | 19.4 s | 20.5 s |
+
 ## 3.56.0, cloud Linux, 30 December 2026
 
 3.36.0 (the published version), 3.52.0 (`f8c75091`) and 3.56.0 (`846c4372`) in turns on one machine: 4 virtual cores, 15 GB
