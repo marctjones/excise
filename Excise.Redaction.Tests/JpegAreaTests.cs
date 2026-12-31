@@ -19,6 +19,8 @@ public class JpegAreaTests
     [InlineData(3, 1, false)]
     [InlineData(3, 2, false)]
     [InlineData(3, 2, true)]
+    [InlineData(4, 1, false)]
+    [InlineData(4, 2, false)]
     public void WhatWasUnderTheArea_IsNotInTheResult(int components, int sampling, bool progressive)
     {
         // Whole blocks, so nothing of the area is in a block that stays.
@@ -36,6 +38,7 @@ public class JpegAreaTests
     [Theory]
     [InlineData(1, 1)]
     [InlineData(3, 2)]
+    [InlineData(4, 1)]
     public void ThePictureAroundTheArea_KeepsItsPixels(int components, int sampling)
     {
         PixelBox area = new(51, 37, 90, 58);
@@ -132,8 +135,9 @@ public class JpegAreaTests
         using var output = new MemoryStream();
         compressor.jpeg_stdio_dest(output);
         (compressor.Image_width, compressor.Image_height, compressor.Input_components) = (Width, Height, components);
-        compressor.In_color_space = components == 1 ? J_COLOR_SPACE.JCS_GRAYSCALE : J_COLOR_SPACE.JCS_RGB;
+        compressor.In_color_space = components switch { 1 => J_COLOR_SPACE.JCS_GRAYSCALE, 3 => J_COLOR_SPACE.JCS_RGB, _ => J_COLOR_SPACE.JCS_CMYK };
         compressor.jpeg_set_defaults();
+        if (components == 4 && sampling == 2) compressor.jpeg_set_colorspace(J_COLOR_SPACE.JCS_YCCK);
         compressor.jpeg_set_quality(85, true);
         compressor.Component_info[0].H_samp_factor = compressor.Component_info[0].V_samp_factor = sampling;
         if (progressive) compressor.jpeg_simple_progression();

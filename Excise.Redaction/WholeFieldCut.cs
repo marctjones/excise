@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 
 namespace Excise.Redaction;
@@ -46,7 +47,24 @@ internal sealed class WholeFieldCut(OrphanCandidates orphans) : IFormFieldCut
             changed |= widget.Remove("AP");
             changed |= RemoveCaptionsAndIcons(field, widget);
         }
-        return changed | RemoveCaptionsAndIcons(field, dictionary);
+        changed |= RemoveCaptionsAndIcons(field, dictionary);
+        if (changed)
+            DrawEmptied(field);
+        return changed;
+    }
+
+    /// <summary>
+    /// Draws the border of each emptied widget. Without an appearance, readers would be asked to draw
+    /// the whole form again, and the fields beside it would change. A checkbox or radio button still
+    /// needs that, because the rest of its group keeps its state. A PDF/A file gets an empty
+    /// appearance from <see cref="FormFieldScrubber"/>, because a border's color may not be allowed there.
+    /// </summary>
+    private static void DrawEmptied(PdfField field)
+    {
+        if (field.FieldType == PdfFieldType.Button && !field.IsPushButton || field.Document.TargetsPdfA)
+            return;
+        foreach (var widget in field.WidgetDictionaries.DefaultIfEmpty(field.RawDictionary))
+            AcroFormAuthoring.TryWriteBorderAppearance(field.Document, widget);
     }
 
     /// <summary>What a button shows is also in its <c>/MK</c>, and a reader can draw it again from there.</summary>

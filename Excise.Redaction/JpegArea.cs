@@ -27,24 +27,35 @@ internal static class JpegArea
 
     /// <summary>How bright each pixel is, a byte each.</summary>
     /// <param name="colorTransform">/ColorTransform of the picture's /DecodeParms.</param>
-    /// <returns>Null when the JPEG is damaged or not one of <paramref name="components"/> (1 or 3) of that size.</returns>
+    /// <returns>Null when the JPEG is damaged or not one of <paramref name="components"/> (1, 3 or 4) of that size.</returns>
     public static byte[]? Brightness(byte[] jpeg, int width, int height, int components, int? colorTransform) =>
         Read(jpeg, width, height, components, decompressor =>
         {
             if (components == 3 && colorTransform == 0 && Marker(jpeg, JpegSegmentReader.App14, "Adobe"u8) == null)
                 decompressor.Jpeg_color_space = J_COLOR_SPACE.JCS_RGB;
-            decompressor.Out_color_space = J_COLOR_SPACE.JCS_GRAYSCALE;
+            // The library turns four colors only into CMYK.
+            decompressor.Out_color_space = components == 4 ? J_COLOR_SPACE.JCS_CMYK : J_COLOR_SPACE.JCS_GRAYSCALE;
             decompressor.jpeg_start_decompress();
             var brightness = new byte[checked(width * height)];
-            byte[][] row = [new byte[width]];
+            byte[][] row = [new byte[components == 4 ? width * 4 : width]];
             for (var y = 0; y < height; y++)
             {
                 if (decompressor.jpeg_read_scanlines(row, 1) != 1) return null;
-                row[0].CopyTo(brightness, y * width);
+                if (components == 4) BrightnessOfCmyk(row[0], brightness.AsSpan(y * width, width));
+                else row[0].CopyTo(brightness, y * width);
             }
             decompressor.jpeg_finish_decompress();
             return decompressor.Err.Num_warnings > 0 ? null : brightness;
         });
+
+    /// <summary>
+    /// Many CMYK JPEGs are stored inverted. As only differences count, half colors and half black does for both kinds.
+    /// </summary>
+    private static void BrightnessOfCmyk(byte[] row, Span<byte> brightness)
+    {
+        for (var x = 0; x < brightness.Length; x++)
+            brightness[x] = (byte)((0.30 * row[4 * x] + 0.59 * row[4 * x + 1] + 0.11 * row[4 * x + 2] + row[4 * x + 3]) / 2);
+    }
 
     /// <summary>The JPEG without what is in <paramref name="areas"/>, and without anything beside the picture.</summary>
     /// <returns>Null when it can't be done for certain.</returns>
@@ -55,8 +66,8 @@ internal static class JpegArea
             if (blocks == null || decompressor.Err.Num_warnings > 0) return null;
             var compressor = new jpeg_compress_struct();
             decompressor.jpeg_copy_critical_parameters(compressor);
-            // Zero is black, in gray, in RGB and, with neutral colors, in YCbCr.
-            var isRgb = decompressor.Jpeg_color_space == J_COLOR_SPACE.JCS_RGB;
+            // Zero in gray, RGB and CMYK and, with neutral colors, in YCbCr and YCCK.
+            var hasChroma = decompressor.Jpeg_color_space is J_COLOR_SPACE.JCS_YCbCr or J_COLOR_SPACE.JCS_YCCK;
             var parts = decompressor.Comp_info;
             int across = parts.Take(components).Max(c => c.H_samp_factor), down = parts.Take(components).Max(c => c.V_samp_factor);
             for (var i = 0; i < components; i++)
@@ -64,7 +75,7 @@ internal static class JpegArea
                 var part = parts[i];
                 var steps = compressor.Quant_tbl_ptrs[part.Quant_tbl_no];
                 var rows = blocks[i].Access(0, part.Height_in_blocks);
-                Blank(rows, part.Width_in_blocks, steps, i == 0 || isRgb ? -128 : 0, areas.Select(a => new PixelBox(
+                Blank(rows, part.Width_in_blocks, steps, hasChroma && i is 1 or 2 ? 0 : -128, areas.Select(a => new PixelBox(
                     a.Left * part.H_samp_factor / across, a.Top * part.V_samp_factor / down,
                     Up(a.Right * part.H_samp_factor, across), Up(a.Bottom * part.V_samp_factor, down))).ToList());
             }
@@ -174,7 +185,7 @@ internal static class JpegArea
     private static byte[]? Read(byte[] jpeg, int width, int height, int components, Func<jpeg_decompress_struct, byte[]?> read)
     {
         // The numbers take two bytes each, and as much again around them.
-        if (components is not (1 or 3) || (long)width * height * components * 4 > StreamDecodeLimits.MaxDecompressedBytes) return null;
+        if (components is not (1 or 3 or 4) || (long)width * height * components * 4 > StreamDecodeLimits.MaxDecompressedBytes) return null;
         var decompressor = new jpeg_decompress_struct();
         try
         {

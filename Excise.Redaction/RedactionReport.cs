@@ -96,8 +96,8 @@ public sealed class RedactionReport
     public required IReadOnlyList<CarrierResult> Carriers { get; init; }
 
     /// <summary>
-    /// Occurrences split across a line by a hyphen, which excise did NOT match
-    /// and did NOT remove (#1372). Surfaced so a reviewer is not told the
+    /// Occurrences that a hyphen splits between two places that are not a line and
+    /// the next line of its block, which excise did NOT match and did NOT remove (#1372). Surfaced so a reviewer is not told the
     /// document is clean when a readable occurrence remains — see
     /// <see cref="HyphenatedTermCandidate"/> for why these are reported rather
     /// than joined.

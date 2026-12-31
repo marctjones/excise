@@ -69,7 +69,8 @@ internal sealed class SearchablePage
     /// Every occurrence of <paramref name="query"/>. The page is read in stream order. A match may wrap onto the next
     /// line of its block (#1791). A block whose lines the stream does not draw one after the other (two columns drawn
     /// row by row) is searched line after line as well (#1883); only a match across such a wrap is taken from that
-    /// search. Matches are non-overlapping, greedy left-to-right.
+    /// search. A word split by a hyphen where a line wraps is found whole and with its hyphen. Matches are
+    /// non-overlapping, greedy left-to-right.
     /// </summary>
     public List<PageMatch> Find(TermQuery query)
     {
@@ -137,18 +138,29 @@ internal sealed class SearchablePage
     {
         private readonly Lazy<PageSearchText?> _words;
         private readonly Lazy<PageSearchText?> _most;
+        private readonly Lazy<Run?> _joined;
 
         public Run(PageLines lines, int[] order, bool overOffStreamWrap)
+            : this(lines, PageSearchText.Of(lines, order, LineEnds.AsDrawn), overOffStreamWrap)
+        {
+            _joined = new(() => Fewest.WithWordsJoined(lines) is { } joined ? new Run(lines, joined, overOffStreamWrap) : null);
+        }
+
+        private Run(PageLines lines, PageSearchText fewest, bool overOffStreamWrap)
         {
             OverOffStreamWrap = overOffStreamWrap;
-            Fewest = PageSearchText.Of(lines, order, joinEveryLineChange: false);
+            Fewest = fewest;
             _words = new(() => Fewest.With(lines, WordSpacing.Words));
             _most = new(() => Fewest.With(lines, WordSpacing.Most) is { } text && text.Text != Words?.Text ? text : null);
+            _joined = new((Run?)null);
         }
 
         public PageSearchText Fewest { get; }
         public PageSearchText? Words => _words.Value;
         public PageSearchText? Most => _most.Value;
+
+        /// <summary>The same letters without the hyphens that split words at line ends; null when there are none.</summary>
+        public Run? Joined => _joined.Value;
 
         /// <summary>The text to show a person.</summary>
         public PageSearchText InWords => Words ?? Fewest;
@@ -156,7 +168,11 @@ internal sealed class SearchablePage
         /// <summary>Take from it only a match over a wrap between lines the stream does not draw one after the other.</summary>
         public bool OverOffStreamWrap { get; }
 
-        public void ReadAll() => _ = (Words, Most);
+        public void ReadAll()
+        {
+            _ = (Words, Most);
+            Joined?.ReadAll();
+        }
     }
 
     /// <summary>One reading of the page's letters: as they are drawn, or one of the others.</summary>
@@ -199,6 +215,14 @@ internal sealed class SearchablePage
 
             // A whole word ends where a word ends on the page.
             foreach (var run in blocks.Prepend(stream)) Add(run, run.Words);
+
+            // And the words that a hyphen splits at a line end (#1372).
+            foreach (var run in blocks.Prepend(stream).Select(r => r.Joined).OfType<Run>())
+            {
+                Add(run, run.Fewest);
+                Add(run, run.Most);
+                Add(run, run.Words);
+            }
             return places;
 
             IEnumerable<Place> PlacesIn(Run run, PageSearchText text) =>

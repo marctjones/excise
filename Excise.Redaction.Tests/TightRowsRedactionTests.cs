@@ -46,6 +46,48 @@ public class TightRowsRedactionTests
         Redacted("Quigley", "Gregory Page", BetweenTheRows, before: "3 Tr ").Should().NotContain("Gregory");
     }
 
+    /// <summary>
+    /// The page is turned so that its text runs right, up, upside down or down, and the text is on the page or in a form.
+    /// mutool reads what is left.
+    /// </summary>
+    [Theory]
+    [InlineData("Helvetica", "1 0 0 1 0 0", false)]
+    [InlineData("TimesNewRoman", "1 0 0 1 0 0", false)]
+    [InlineData("Inconsolata", "1 0 0 1 0 0", false)]
+    [InlineData("Helvetica", "0 1 -1 0 780 10", false)]
+    [InlineData("Helvetica", "-1 0 0 -1 600 780", false)]
+    [InlineData("Helvetica", "0 -1 1 0 -100 600", false)]
+    [InlineData("Helvetica", "1 0 0 1 0 0", true)]
+    [InlineData("Inconsolata", "0 1 -1 0 780 10", true)]
+    public void TheRowBelow_Stays_InOtherFontsAndPlaces(string font, string turn, bool inForm)
+    {
+        Assert.SkipUnless(MutoolTextOracle.IsAvailable, "mutool not installed");
+        var m = turn.Split(' ').Select(n => double.Parse(n, CultureInfo.InvariantCulture)).ToArray();
+        PdfRectangle Placed(double left, double bottom, double right, double top) => new PdfRectangle(
+            m[0] * left + m[2] * bottom + m[4], m[1] * left + m[3] * bottom + m[5],
+            m[0] * right + m[2] * top + m[4], m[1] * right + m[3] * top + m[5]).Normalize();
+
+        string Left(double bottom)
+        {
+            using var document = PdfDocument.Open(OtherPage(font, turn, inForm));
+            document.GetPage(1).RedactArea(Placed(70, bottom, 200, 708), RedactionOptions.Default);
+            return string.Concat(MutoolTextOracle.ExtractAllPages(document.SaveToBytes()).Where(c => !char.IsWhiteSpace(c)));
+        }
+
+        Left(BetweenTheRows).Should().Be("GregoryPage");
+        Left(696).Should().NotContain("G").And.NotContain("Quigley");
+    }
+
+    [Fact]
+    public void TextInAnyOtherFontThatIsNotInTheFile_Goes_BecauseNobodyKnowsHowHighItIs()
+    {
+        using var document = PdfDocument.Open(OtherPage("Papyrus", "1 0 0 1 0 0", false));
+
+        document.GetPage(1).RedactArea(new PdfRectangle(70, BetweenTheRows, 200, 708), RedactionOptions.Default);
+
+        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), "Gregory").Should().BeEmpty();
+    }
+
     [Fact]
     public void ATextSelection_LeavesTheRowBelowToo()
     {
@@ -83,6 +125,24 @@ public class TightRowsRedactionTests
     {
         using var document = PdfDocument.Open(pdf);
         return document.GetPage(1).Text.Trim();
+    }
+
+    private static byte[] OtherPage(string font, string turn, bool inForm)
+    {
+        var text = FormattableString.Invariant($"q {turn} cm BT /F1 {Size} Tf 1 0 0 1 72 {Marked} Tm (Quigley) Tj 1 0 0 1 72 {Below} Tm (Gregory Page) Tj ET Q");
+        const string resources = "/Resources << /Font << /F1 5 0 R >> /XObject << /Fm 7 0 R >> >>";
+        var embedded = font == "Inconsolata"
+            ? $"/FirstChar 0 /LastChar 255 /Widths [{string.Join(" ", Enumerable.Repeat(500, 256))}] /FontDescriptor << /Type /FontDescriptor /FontName /Inconsolata /Flags 32 "
+                + "/FontBBox [0 -200 500 900] /ItalicAngle 0 /Ascent 900 /Descent -200 /CapHeight 623 /StemV 80 /FontFile3 6 0 R >>"
+            : "";
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 800] /Contents 4 0 R {resources} >>",
+            RawPdf.Stream(inForm ? "/Fm Do" : text),
+            $"<< /Type /Font /Subtype /Type1 /BaseFont /{font} /Encoding /WinAnsiEncoding {embedded} >>",
+            RawPdf.Stream(Encoding.Latin1.GetString(TestFontFixtures.LoadInconsolataCffBytes()), "/Subtype /Type1C"),
+            RawPdf.Stream(text, $"/Type /XObject /Subtype /Form /BBox [0 0 800 800] {resources.Replace("/XObject << /Fm 7 0 R >>", "", StringComparison.Ordinal)}")]);
     }
 
     private static byte[] Page(string marked, string below, bool cid, string before)

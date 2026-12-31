@@ -14,10 +14,12 @@ internal sealed class PageSearchText
     private readonly int[] _order;
     private readonly int[] _charToLetter;
     private readonly LetterStep[] _steps;
+    private readonly bool _joinsWords;
 
-    private PageSearchText(string text, int[] charToLetter, int[] order, LetterStep[] steps)
+    private PageSearchText(string text, int[] charToLetter, int[] order, LetterStep[] steps, bool joinsWords)
     {
         Text = text;
+        _joinsWords = joinsWords;
         _charToLetter = charToLetter;
         _order = order;
         _steps = steps;
@@ -76,12 +78,11 @@ internal sealed class PageSearchText
     /// <para>#1791: a space is also inferred at a line WRAP
     /// (<see cref="PageLines.IsWrap"/>), which stands in for the space a producer does
     /// not draw at the end of a line, so a phrase of any length matches across
-    /// it. A line-end hyphen joins nothing there: it stays, as it reads. Any
-    /// other line change joins nothing either: text continuing anywhere but the
-    /// next line of its block is not read as the same phrase. With
-    /// <paramref name="joinEveryLineChange"/> (the net,
-    /// <see cref="PageTermSearch.FindWrapped"/>) every line change is joined, a
-    /// line-end hyphen by dropping it.</para>
+    /// it. Text continuing anywhere but the next line of its block is not read as
+    /// the same phrase; only the net (<see cref="PageTermSearch.FindWrapped"/>)
+    /// joins there too. What happens to a line-end hyphen is up to
+    /// <paramref name="lineEnds"/>: it can belong to the word or only split it, so
+    /// the page is searched both ways.</para>
     ///
     /// <para>An inferred space maps to the PREVIOUS letter (it adds no real
     /// letter), so a match's removed slice is unchanged; a needle without that
@@ -89,21 +90,22 @@ internal sealed class PageSearchText
     /// </remarks>
     /// <param name="lines">The page's line model.</param>
     /// <param name="order">The view letters to read, in order: the stream, or one block line after line (#1883).</param>
-    /// <param name="joinEveryLineChange">Join every line change (the net) rather than only a wrap.</param>
-    /// <param name="keepLineEndHyphen">With <paramref name="joinEveryLineChange"/>, keep a line-end hyphen
-    /// as the matcher reads it instead of dropping it.</param>
+    /// <param name="lineEnds">How lines are joined.</param>
     /// <param name="spacing">The gaps to infer a space at.</param>
     public static PageSearchText Of(
-        PageLines lines, IReadOnlyList<int> order, bool joinEveryLineChange, bool keepLineEndHyphen = false,
-        WordSpacing spacing = WordSpacing.Fewest) =>
-        Read(lines, order as int[] ?? order.ToArray(), lines.StepsOf(order), joinEveryLineChange, keepLineEndHyphen, spacing);
+        PageLines lines, IReadOnlyList<int> order, LineEnds lineEnds, WordSpacing spacing = WordSpacing.Fewest) =>
+        Read(lines, order as int[] ?? order.ToArray(), lines.StepsOf(order), lineEnds, spacing);
 
     /// <summary>The same letters with a space at other gaps; null when that is the same text.</summary>
     public PageSearchText? With(PageLines lines, WordSpacing spacing) =>
-        Read(lines, _order, _steps, joinEveryLineChange: false, keepLineEndHyphen: false, spacing) is var text && text.Text != Text ? text : null;
+        Read(lines, _order, _steps, _joinsWords ? LineEnds.WordsJoined : LineEnds.AsDrawn, spacing) is var text && text.Text != Text ? text : null;
+
+    /// <summary>The same letters without the hyphens that split words at line ends; null when there are none.</summary>
+    public PageSearchText? WithWordsJoined(PageLines lines) =>
+        Read(lines, _order, _steps, LineEnds.WordsJoined, WordSpacing.Fewest) is var text && text._joinsWords ? text : null;
 
     private static PageSearchText Read(
-        PageLines lines, int[] order, LetterStep[] steps, bool joinEveryLineChange, bool keepLineEndHyphen, WordSpacing spacing)
+        PageLines lines, int[] order, LetterStep[] steps, LineEnds lineEnds, WordSpacing spacing)
     {
         var view = new List<Letter>(order.Length);
         foreach (var v in order) view.Add(lines.View[v]);
@@ -118,6 +120,8 @@ internal sealed class PageSearchText
 
         var sb = new StringBuilder(view.Count);
         var characterToLetter = new List<int>(view.Count);
+        var joinsWords = false;
+        var everyLine = lineEnds is LineEnds.AllJoined or LineEnds.AllJoinedWithHyphens;
         for (var letterIndex = 0; letterIndex < view.Count; letterIndex++)
         {
             if (letterIndex > 0)
@@ -126,12 +130,18 @@ internal sealed class PageSearchText
                 var current = view[letterIndex];
                 var lineChange = !string.IsNullOrWhiteSpace(previous.Value)
                     && !string.IsNullOrWhiteSpace(current.Value)
-                    && (joinEveryLineChange
+                    && (everyLine
                         ? (steps[letterIndex] & LetterStep.OtherLine) != 0
                         : (steps[letterIndex] & LetterStep.Wrap) != 0);
-                if (lineChange && IsHyphen(previous.Value))
+                if (lineEnds == LineEnds.WordsJoined && (steps[letterIndex] & LetterStep.Wrap) != 0 && EndsInHyphen(sb) is { } hyphen)
                 {
-                    if (joinEveryLineChange && !keepLineEndHyphen)
+                    sb.Length = hyphen;
+                    characterToLetter.RemoveRange(hyphen, characterToLetter.Count - hyphen);
+                    joinsWords = true;
+                }
+                else if (lineChange && IsHyphen(previous.Value))
+                {
+                    if (lineEnds == LineEnds.AllJoined)
                     {
                         sb.Length -= previous.Value.Length;
                         characterToLetter.RemoveRange(characterToLetter.Count - previous.Value.Length, previous.Value.Length);
@@ -149,18 +159,27 @@ internal sealed class PageSearchText
                 characterToLetter.Add(letterIndex);
         }
 
-        return new PageSearchText(sb.ToString(), characterToLetter.ToArray(), order, steps);
+        return new PageSearchText(sb.ToString(), characterToLetter.ToArray(), order, steps, joinsWords);
+    }
+
+    /// <summary>Where the hyphen starts that a text ends in, with or without blanks after it (#1884).</summary>
+    private static int? EndsInHyphen(StringBuilder text)
+    {
+        var at = text.Length - 1;
+        while (at >= 0 && char.IsWhiteSpace(text[at])) at--;
+        return at > 0 && IsHyphen(text[at].ToString()) ? at : null;
     }
 
     /// <summary>
     /// Every occurrence of <paramref name="query"/> whose letters read on from each other, as its first and last
-    /// character. Non-overlapping, greedy left-to-right.
+    /// character. Non-overlapping, greedy left-to-right. In a text with words joined, only those over such a join.
     /// </summary>
     /// <param name="query">What to look for.</param>
     /// <param name="overOffStreamWrap">Take only an occurrence that crosses a wrap between lines the stream does not
     /// draw one after the other (#1883).</param>
     public IEnumerable<(int From, int To)> Matches(TermQuery query, bool overOffStreamWrap = false) =>
-        Locate(query, (from, to) => ReadsOn(from, to, overOffStreamWrap));
+        Locate(query, (from, to) => ReadsOn(from, to, overOffStreamWrap)
+            && (!_joinsWords || Enumerable.Range(from, to - from).Any(IsJoin)));
 
     /// <summary>Every occurrence of <paramref name="query"/>, over any change of line; for the wrap net.</summary>
     public IEnumerable<(int From, int To)> MatchesAnywhere(TermQuery query) =>
@@ -227,6 +246,10 @@ internal sealed class PageSearchText
         return true;
     }
 
+    /// <summary>Whether a hyphen was dropped between the character at <paramref name="at"/> and the one after it.</summary>
+    private bool IsJoin(int at) =>
+        _joinsWords && _charToLetter[at + 1] > _charToLetter[at] + 1 && (_steps[_charToLetter[at + 1]] & LetterStep.Wrap) != 0;
+
     /// <summary>Whether a word goes on from the character at <paramref name="at"/> to the one after it.</summary>
     public bool IsInsideWord(int at)
     {
@@ -260,7 +283,7 @@ internal sealed class PageSearchText
         var formKeys = rules.Separators.WordForms ? TermMatch.FormKeys(searchText, rules.Separators) : null;
         bool JoinedWithNext(int at) =>
             formsCrossLines
-            || (at + 1 < _charToLetter.Length && OnOneLine(at));
+            || (at + 1 < _charToLetter.Length && (OnOneLine(at) || IsJoin(at)));
 
         // #1052: whole-word matching, when the user asked for it. #1000
         // decided substring stays the DEFAULT — it is right for a case

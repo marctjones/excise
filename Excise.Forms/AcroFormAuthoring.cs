@@ -404,6 +404,21 @@ public static class AcroFormAuthoring
     }
 
     /// <summary>
+    /// Give an emptied <paramref name="widget"/> an appearance that draws only its border, so that
+    /// no reader has to draw the form again. The background is left out because it would cover what
+    /// the page shows there. Returns false when the widget has no rect or an empty one.
+    /// </summary>
+    internal static bool TryWriteBorderAppearance(PdfDocument document, PdfDictionary widget)
+    {
+        if (!TryReadRect(document, widget, out var rect)) return false;
+        var (width, height) = (Math.Abs(rect.Width), Math.Abs(rect.Height));
+        if (width <= 0 || height <= 0) return false;
+        SetNormalAppearance(widget, AddFormXObject(document, width, height,
+            FieldAppearanceRegenerator.BorderOnly(document, widget, width, height), resources: null));
+        return true;
+    }
+
+    /// <summary>
     /// Redraw the appearance of a widget authored by this class in this session
     /// for a new <paramref name="value"/>. Returns false for a widget excise did
     /// not author here (this includes an authored document reopened from bytes) or

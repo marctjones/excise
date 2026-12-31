@@ -21,9 +21,8 @@ namespace Excise.Redaction;
 /// (CCITT/JBIG2/JPX) silently return the still-encoded codestream when they
 /// cannot decode a stream, so length is the ONLY reliable signal that
 /// <c>DecodedData</c> is actually pixels. A codestream never matches, so it
-/// falls back to whole-<c>Do</c> removal. Anything unexpected — an <c>/SMask</c>
-/// or <c>/Mask</c> (a glyph-shaped alpha channel would show the term through a
-/// blacked base), an unknown colour space, a decode throw — also falls back.
+/// falls back to whole-<c>Do</c> removal. Anything unexpected — an unknown
+/// colour space, a decode throw — also falls back.
 /// The caller drops the whole image whenever this returns false, so a wrong
 /// answer here can only OVER-redact, never leak. The gate is
 /// <see cref="PictureSamples.Read"/>.</para>
@@ -33,6 +32,8 @@ namespace Excise.Redaction;
 /// rendered colour of the patch is the drawn redaction box's job.</para>
 /// <para>A JPEG (#1195) has another gate: it decodes without a warning to the size and number of colors that its
 /// dictionary states, and reads back as written (<see cref="JpegArea"/>).</para>
+/// <para>A mask (<c>/SMask</c>, or <c>/Mask</c> as a picture) can hold the secret as its shape, so the same area of it
+/// is blanked too, in its own pixels. When that fails, the whole image goes.</para>
 /// <para>The redacted image is written as a NEW XObject under a fresh name and
 /// this page's <c>Do</c> is remapped to it; the original is left untouched so a
 /// shared image on another (un-redacted) page is unaffected. The existing
@@ -65,23 +66,57 @@ internal static class ImageRegionRedactor
         if (areas.Any(area => area.Normalize() is var a && (a.Height < 1.0 || a.Width < 1.0)))
             return false;
 
-        if (PictureSamples.Read(page, image) is not { } samples || !placed.TryInvert(out var toUnit))
-            return false;
+        if (!placed.TryInvert(out var toUnit)) return false;
+        var units = areas.Select(area => toUnit.TransformBounds(area.Normalize())).ToList();
+        if (Blanked(page, image, units) is not { } redacted) return false;
 
-        // #1493: READ the original's samples, never edit them. The zeroes go
-        // into a copy that only this page's new XObject owns. Zeroing the
-        // original in place (the behaviour before #1493) made every other
-        // page drawing the same image look redacted in the viewer while the
-        // saved file kept that page's unchanged encoded bytes, and leaked one
-        // page's blackout into another page's later redacted copy. Left
-        // pristine, the original stays ordinary decoder output: the viewer and
-        // the saved file agree on every page, and a #1492 release can drop and
-        // re-decode it safely. The pages still drawing it are reported by
-        // RedactText, not silently redacted (surface, don't guess).
-        var boxes = areas.Select(area => PixelsOf(samples, toUnit.TransformBounds(area.Normalize())))
+        foreach (var key in (string[])["SMask", "Mask"])
+        {
+            if (image.GetOptional(key) is not { } mask) continue;
+            // An array names the colors that don't show, which says nothing about the area.
+            if (page.Document.Resolve(mask) is PdfArray) redacted[key] = mask;
+            else if (page.Document.Resolve(mask) is PdfStream shape && Blanked(page, shape, units) is { } blankedMask)
+                redacted[key] = page.Document.AddIndirectObject(blankedMask);
+            else return false;
+        }
+
+        if (XObjectsOf(page) is not { } xobjects) return false;
+        newName = FreshName(xobjects);
+        // A stream object MUST be indirect (§7.3.8); registering it and storing
+        // the reference is what makes it a real stream to other readers — an
+        // inline stream in the dict reads as "object is not a stream".
+        xobjects[newName] = page.Document.AddIndirectObject(redacted);
+        return true;
+    }
+
+    /// <summary>The page's XObjects, added when it has none: a picture written into the page needs no entry there.</summary>
+    private static PdfDictionary? XObjectsOf(PdfPage page)
+    {
+        if (page.Resources is not { } resources) return null;
+        if (resources.GetOptional("XObject") == null) resources["XObject"] = new PdfDictionary();
+        return resources.ResolveDictionary(page.Document, "XObject");
+    }
+
+    /// <summary>A copy of the picture without its mask and without what is in the areas, given in its unit square.</summary>
+    /// <returns>Null when it can't be made.</returns>
+    /// <remarks>
+    /// #1493: READ the original's samples, never edit them. The zeroes go
+    /// into a copy that only this page's new XObject owns. Zeroing the
+    /// original in place (the behaviour before #1493) made every other
+    /// page drawing the same image look redacted in the viewer while the
+    /// saved file kept that page's unchanged encoded bytes, and leaked one
+    /// page's blackout into another page's later redacted copy. Left
+    /// pristine, the original stays ordinary decoder output: the viewer and
+    /// the saved file agree on every page, and a #1492 release can drop and
+    /// re-decode it safely. The pages still drawing it are reported by
+    /// RedactText, not silently redacted (surface, don't guess).
+    /// </remarks>
+    private static PdfStream? Blanked(PdfPage page, PdfStream image, IReadOnlyList<PdfRectangle> units)
+    {
+        if (PictureSamples.Read(page, image) is not { } samples) return null;
+        var boxes = units.Select(unit => PixelsOf(samples, unit))
             .Where(box => box.Left < box.Right && box.Top < box.Bottom).ToList();
-        if (boxes.Count == 0)
-            return false; // no coverage: the caller drops the image
+        if (boxes.Count == 0) return null; // no coverage: the caller drops the image
 
         var isJpeg = PictureSamples.IsJpeg(image);
         byte[] pixels;
@@ -89,7 +124,7 @@ internal static class ImageRegionRedactor
         {
             var components = PictureSamples.ComponentCount(page, image);
             if (JpegArea.Blank(image.DecodedData, samples.Width, samples.Height, components, boxes) is not { } jpeg)
-                return false;
+                return null;
             pixels = jpeg;
         }
         else
@@ -98,22 +133,22 @@ internal static class ImageRegionRedactor
             foreach (var box in boxes) Blank(pixels, samples, box);
         }
 
-        int width = samples.Width, height = samples.Height, bpc = samples.BitsPerComponent;
-        var imageMask = image.ResolveBool(page.Document, "ImageMask");
-        // Re-encode the edited samples as Flate and register a fresh XObject. A JPEG stays one.
+        // Re-encode the edited samples as Flate. A JPEG stays one.
         var encoded = isJpeg ? pixels : BasicStreamFilters.EncodeFlate(pixels);
         var dict = new PdfDictionary();
         dict["Type"] = new PdfName("XObject");
         dict["Subtype"] = new PdfName("Image");
-        dict["Width"] = new PdfInteger(width);
-        dict["Height"] = new PdfInteger(height);
+        dict["Width"] = new PdfInteger(samples.Width);
+        dict["Height"] = new PdfInteger(samples.Height);
         CopyIfPresent(image, dict, "ColorSpace");
         CopyIfPresent(image, dict, "Decode");     // sample polarity — NOT DecodeParms
         CopyIfPresent(image, dict, "Intent");
-        if (imageMask)
+        CopyIfPresent(image, dict, "Interpolate");
+        CopyIfPresent(image, dict, "Matte");      // of a soft mask: how the picture's colors were mixed for it
+        if (image.ResolveBool(page.Document, "ImageMask"))
             dict["ImageMask"] = PdfBoolean.True;
         else
-            dict["BitsPerComponent"] = new PdfInteger(bpc);
+            dict["BitsPerComponent"] = new PdfInteger(samples.BitsPerComponent);
         dict["Filter"] = new PdfName(isJpeg ? "DCTDecode" : "FlateDecode");
         if (isJpeg && PictureSamples.LastDecodeParms(page, image) is { } parms)
             dict["DecodeParms"] = parms;
@@ -125,16 +160,7 @@ internal static class ImageRegionRedactor
         // the collateral this class removes. The writer still emits EncodedData
         // (the Flate bytes), so the saved file is unaffected. A JPEG's decoded data is the JPEG.
         redacted.SetDecodedData(pixels);
-
-        var xobjects = page.Resources?.ResolveDictionary(page.Document, "XObject");
-        if (xobjects == null)
-            return false;
-        newName = FreshName(xobjects);
-        // A stream object MUST be indirect (§7.3.8); registering it and storing
-        // the reference is what makes it a real stream to other readers — an
-        // inline stream in the dict reads as "object is not a stream".
-        xobjects[newName] = page.Document.AddIndirectObject(redacted);
-        return true;
+        return redacted;
     }
 
     /// <summary>The pixels a box of the unit square covers, rounded outward to whole ones (fail secure).</summary>

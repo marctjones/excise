@@ -11,11 +11,11 @@ using Xunit;
 namespace Excise.Rendering.Tests.Differential.Removal;
 
 /// <summary>
-/// #1372 — the leak a SECOND text oracle found and the first could not.
+/// #1372 — a leak that a SECOND text oracle found and the first could not.
 ///
 /// <para>The redaction bench measured leaked text with mutool alone. mutool is
 /// MuPDF, and excise keeps a line-end hyphen exactly as MuPDF does, so neither
-/// forms a match across <c>Ander-</c> / <c>son</c>. excise removed everything
+/// formed a match across <c>Ander-</c> / <c>son</c>. excise removed everything
 /// mutool agreed was present, mutool re-read the output and found nothing, and
 /// the run was graded clean — while Poppler's <c>pdftotext</c>, which
 /// de-hyphenates on reflow, read the party name straight out of a redacted
@@ -26,17 +26,14 @@ namespace Excise.Rendering.Tests.Differential.Removal;
 /// excise's blind spot. This test therefore uses the extractor that DISAGREES.
 /// </para>
 ///
-/// <para><b>What is asserted is the REPORT, not the removal.</b> A line-end
-/// hyphen splits a word, not a phrase, and may be a real hyphen, so excise does
-/// not guess the join (a phrase wrapped between words IS joined, #1791). It
-/// must SAY the occurrence is still there rather than report success over
-/// it.</para>
+/// <para>A word that a hyphen splits at a wrap is now removed. Only one that
+/// goes on elsewhere, such as in the next column, is still reported.</para>
 /// </summary>
 [Trait("Kind", "Oracle")]
 public class HyphenWrappedRedactionReportingTests
 {
     [Fact]
-    public void AHyphenWrappedTerm_SurvivesRedaction_AndIsReportedRatherThanCalledClean()
+    public void AHyphenWrappedTerm_IsRemoved_AlsoForAReaderThatJoinsTheHalves()
     {
         Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable,
             "pdftotext not installed [requires: tool:pdftotext]");
@@ -60,38 +57,23 @@ public class HyphenWrappedRedactionReportingTests
                 doc.Save(output);
             }
 
-            // 1. The engine did real work and believes it finished.
+            // 1. The engine did real work and MuPDF agrees that it finished.
             report.VerifiedRemovals.Should().BeGreaterThan(0,
                 "sanity: the occurrences excise CAN match are genuinely removed");
             report.Survived.Should().Be(0,
-                "sanity: nothing excise matched was left behind — the gap is the " +
-                "occurrence it never matched at all");
+                "sanity: nothing excise matched was left behind");
 
-            // 2. The oracle that SHARES excise's blind spot agrees it is clean.
-            //    This is the reading that hid the leak for eleven days.
             var mutool = string.Concat(MutoolTextExtractor.ExtractAllPages(output, pageCount) ?? []);
-            mutool.Should().NotContain("Anderson",
-                "MuPDF keeps the line-end hyphen exactly as excise does, so it cannot " +
-                "see what excise missed — a single extractor cannot report its own blind spot");
+            mutool.Should().NotContain("Anderson");
+            mutool.Should().NotMatchRegex(@"Ander-\s*son", "MuPDF keeps the line-end hyphen");
 
-            // 3. The oracle that does NOT share it still reads the term. THIS is
-            //    the leak, and it must remain demonstrable: if this line ever
-            //    goes green on its own, the removal path changed, and the
-            //    collateral ratchets must be re-read before believing it.
+            // 2. The reader that joins the halves no longer reads the name.
+            var before = string.Concat(PdftotextTextExtractor.ExtractAllPages(source!, pageCount) ?? []);
+            before.Should().Contain("Anderson", "the control");
             var poppler = string.Concat(PdftotextTextExtractor.ExtractAllPages(output, pageCount) ?? []);
-            poppler.Should().Contain("Anderson",
-                "poppler de-hyphenates on reflow and reads the wrapped occurrence");
+            poppler.Should().NotContain("Anderson", "poppler de-hyphenates on reflow");
 
-            // 4. THE ASSERTION THIS TEST EXISTS FOR. excise must not call that
-            //    outcome a clean success — it must name the occurrence.
-            report.IsCleanSuccess.Should().BeFalse(
-                "a readable occurrence remains, so this is not a clean redaction");
-            report.HyphenatedCandidates.Should().NotBeEmpty(
-                "the wrapped occurrence must be SURFACED, not silently skipped — " +
-                "reporting success over it is what made this leak invisible");
-            report.HyphenatedCandidates.Should().Contain(
-                c => c.BeforeBreak.Contains("Ander") && c.AfterBreak.StartsWith("son"),
-                "and it must say how the page actually reads, so a reviewer can act");
+            report.HyphenatedCandidates.Should().BeEmpty("no half of the name is left to report");
         }
         finally
         {

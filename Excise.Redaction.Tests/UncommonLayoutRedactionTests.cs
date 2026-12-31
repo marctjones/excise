@@ -55,6 +55,18 @@ public class UncommonLayoutRedactionTests
     }
 
     [Fact]
+    public void AWordSplitByALineEndHyphen_IsRemoved_AndTheTextBesideItStays()
+    {
+        // Kerned word gaps, as LaTeX writes them, and a term that starts before the split word.
+        var (report, saved) = Redact(ContentStreamFixture.Build(
+            "BT /F1 12 Tf 50 700 Td [(this) -240 (names) -240 (Harold) -240 (Quig-)] TJ 0 -14 Td [(ley) -240 (in) -240 (the) -240 (next) -240 (line)] TJ ET"),
+            "Harold Quigley");
+
+        AssertRemoved(report, saved, "Harold", "Quig", "ley");
+        Seen(saved).Should().Contain("thisnames").And.Contain("inthenextline").And.NotContain("-");
+    }
+
+    [Fact]
     public void AWordSplitByASoftHyphen_IsRemoved()
     {
         var pdf = ContentStreamFixture.Build(
@@ -68,9 +80,8 @@ public class UncommonLayoutRedactionTests
     }
 
     [Fact]
-    public void AWordSplitByAUnicodeHyphen_IsReported_AndNotCalledClean()
+    public void AWordSplitByAUnicodeHyphen_IsRemoved()
     {
-        // U+2010 can be the word's own hyphen, so the word is reported, not removed.
         var cmap = ToUnicode("<0000> <FFFF>",
             "<0001> <0053>", "<0002> <006D>", "<0003> <0069>", "<0004> <0074>", "<0005> <0068>", "<0006> <0073>",
             "<0007> <006F>", "<0008> <006E>", "<0009> <0078>", "<000A> <0065>", "<000B> <2010>");
@@ -82,26 +93,24 @@ public class UncommonLayoutRedactionTests
                 "7 0 obj\n<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ABC /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 >>\nendobj\n" +
                 $"8 0 obj\n{Stream(cmap)}\nendobj\n");
 
-        var (report, _) = Redact(pdf, "Smithson");
+        var (report, saved) = Redact(pdf, "Smithson");
 
-        report.MatchesLocated.Should().Be(0);
-        report.HyphenatedCandidates.Should().ContainSingle()
-            .Which.Should().Be(new HyphenatedTermCandidate(1, "Smith", "son"));
-        report.IsCleanSuccess.Should().BeFalse("the word is still on the page");
+        report.VerifiedRemovals.Should().Be(1);
+        report.HyphenatedCandidates.Should().BeEmpty();
+        // mutool can't name the letters of a font that isn't embedded, so count them: 11, then "xe".
+        (Seen(saved).Length * 11).Should().Be(Seen(pdf).Length * 2);
     }
 
     // The glyphs read "Sm#th" and "J#hn"; only the page's /ActualText reads the name.
     [Fact]
-    public void AWordSplitByAHyphen_IsReported_WhenOnlyTheActualTextSpellsIt()
+    public void AWordSplitByAHyphen_IsRemoved_WhenOnlyTheActualTextSpellsIt()
     {
-        var (report, _) = Redact(ContentStreamFixture.Build(
+        var (report, saved) = Redact(ContentStreamFixture.Build(
             "BT /F1 12 Tf 50 700 Td (this text names ) Tj /Span << /ActualText (Smith) >> BDC (Sm#th) Tj EMC (-) Tj " +
             "0 -14 Td (son in the next line) Tj ET"), "Smithson");
 
-        report.MatchesLocated.Should().Be(0);
-        report.HyphenatedCandidates.Should().ContainSingle()
-            .Which.Should().Be(new HyphenatedTermCandidate(1, "Smith", "son"));
-        report.IsCleanSuccess.Should().BeFalse("the word is still on the page");
+        AssertRemoved(report, saved, "Sm#th", "Smith", "son");
+        Seen(saved).Should().Contain("thistextnames").And.Contain("inthenextline");
     }
 
     [Fact]

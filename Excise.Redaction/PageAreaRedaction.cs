@@ -255,16 +255,16 @@ internal sealed class PageAreaRedaction(
     /// </summary>
     /// <param name="runs">The text of the areas that are selections.</param>
     /// <param name="letters">The page's letters.</param>
-    private List<IReadOnlyList<PdfRectangle>> PictureAreas(List<List<Letter>> runs, IReadOnlyList<Letter> letters)
+    private List<PictureArea> PictureAreas(List<List<Letter>> runs, IReadOnlyList<Letter> letters)
     {
-        var areas = _imageAreas.Select(a => (IReadOnlyList<PdfRectangle>)[a]).ToList();
+        var areas = _imageAreas.Select(a => new PictureArea([a], IsWord(a))).ToList();
         if (!_working.Any(op => ImageRedactor.ResolveImageStream(op, page) != null)) return areas;
 
         var scanText = new ScanText(page);
         for (var i = 0; i < AreaLetters.Count; i++)
-            if (InkOf(AreaLetters[i]) is { } ink) areas[i] = ink;
+            if (InkOf(AreaLetters[i]) is { } ink) areas[i] = new PictureArea(ink, IsWord: true);
         // A selection can be larger than its text, so it goes as well.
-        areas.AddRange(runs.Select(InkOf).OfType<IReadOnlyList<PdfRectangle>>());
+        areas.AddRange(runs.Select(InkOf).OfType<IReadOnlyList<PdfRectangle>>().Select(ink => new PictureArea(ink, IsWord: true)));
         return areas;
 
         IReadOnlyList<PdfRectangle>? InkOf(IReadOnlyList<Letter> word)
@@ -307,6 +307,9 @@ internal sealed class PageAreaRedaction(
         return drawn + InteractiveRedactionScrubber.RemoveWordSizedAnnotations(page, words);
     }
 
+    /// <summary>Whether an area was made from words, not drawn by a person.</summary>
+    private bool IsWord(PdfRectangle area) => !MarkerIsArea || TextRunAreas.Contains(area);
+
     /// <summary>
     /// Lines, shapes and shadings. Before <see cref="MoveDecorations"/>, because the areas are places on the page as it
     /// was. By the image areas, for the same reason as the images.
@@ -315,7 +318,7 @@ internal sealed class PageAreaRedaction(
     {
         var remover = new AreaDrawingRemover(page);
         foreach (var area in _imageAreas)
-            _working = remover.Remove(_working, area, isWord: !MarkerIsArea || TextRunAreas.Contains(area));
+            _working = remover.Remove(_working, area, IsWord(area));
         return remover;
     }
 
@@ -330,7 +333,7 @@ internal sealed class PageAreaRedaction(
     /// Image XObjects (#279, region-level #1195), by the image areas: the
     /// blackout covers a term's visible extent, not its thin centreline.
     /// </summary>
-    private ImageRedactionCounts RemoveImages(List<IReadOnlyList<PdfRectangle>> areas)
+    private ImageRedactionCounts RemoveImages(List<PictureArea> areas)
     {
         var touched = new List<PdfStream>();
         _working = ImageRedactor.ProcessOperations(

@@ -123,7 +123,6 @@ internal static class KnownOffenders
         ["function:Excise.HiddenContent.HiddenFields.HiddenFields.ctor"] = 225,
         ["function:Excise.Interchange.Invoices.InvoicePageComparison.InvoicePageComparison.ctor"] = 164,
         ["function:Excise.Redaction.GlyphRemover.ProcessBlock"] = 178,
-        ["function:Excise.Redaction.ImageRegionRedactor.TryRegionRedact"] = 149,
         ["function:Excise.Redaction.OperationReconstructor.ReconstructWithPositioning"] = 136,
         ["function:Excise.Redaction.PdfDocumentRedactionExtensions.TermRedaction.TermRedaction.ctor"] = 693,
         ["function:Excise.Redaction.RedactionActionRemover.RemoveActions"] = 129,

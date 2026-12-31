@@ -25,8 +25,8 @@ Removal applies to **every** way content can land in the redaction area, not jus
 | Content type | How it is handled | Source |
 |--------------|-------------------|--------|
 | Page text (`Tj`/`TJ`/`'`/`"`) | Glyph-level removal | `GlyphRemover` |
-| Named image XObjects (`Do` → `/Image`) | Drop the `Do` | `ImageRedactor` |
-| **Inline images (`BI…ID…EI`)** | Drop the whole operator incl. embedded bytes (#354) | `ImageRedactor` |
+| Named image XObjects (`Do` → `/Image`) | Blank the samples under the area, in the image and in its mask; drop the `Do` when that can't be done (JPEG 2000, unknown color spaces) or the area covers it. An image with a mask also goes whole for a redacted word | `ImageRedactor` |
+| **Inline images (`BI…ID…EI`)** | Drop the operator incl. embedded bytes (#354). Under a part of a marked area it becomes an image XObject without that part | `ImageRedactor` |
 | **Form XObjects (`Do` → `/Form`)** | Flatten-then-redact (#355) | `FormXObjectFlattener` |
 | **Underline, box or highlight sized to a redacted word**, drawn or annotated | Removed with the word under every width policy, the keep-layout default included: beside a closed gap it states the width, and under a keep-layout box an underline below it or an annotation drawn on top of it does. Only a decoration sized to the word and on its line; one under a neighbouring word, spanning more, or above or below is kept (#1753). A removed annotation's Popup and its structure-tree `/OBJR` go too (#2045) | `WordDecorationRemover`, `InteractiveRedactionScrubber` |
 | **Embedded files, every route** | Removed by default on every entry point; kept only on request, then redacted or reported (#1572) | `AttachmentCarrierScrubber` |

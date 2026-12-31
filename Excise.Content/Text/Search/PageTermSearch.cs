@@ -69,9 +69,9 @@ internal sealed class PageTermSearch
     /// <summary>
     /// Report every occurrence of <paramref name="query"/> still on the
     /// page that a line break splits where <see cref="FindMatches"/> does
-    /// not join it, so redaction cannot remove it: a line-end HYPHEN (#1372),
-    /// or a continuation that is not the next line of the same block — the
-    /// next column's first line, text to the right (#1750, #1791).
+    /// not join it, so redaction cannot remove it: a continuation that is not
+    /// the next line of the same block — the next column's first line, text to
+    /// the right (#1750, #1791), with a line-end hyphen (#1372) or without.
     /// </summary>
     /// <remarks>
     /// <para>The same search over the same text as <see cref="FindMatches"/>,
@@ -81,9 +81,7 @@ internal sealed class PageTermSearch
     /// removed or counted as surviving. So a phrase of any length, kerned or
     /// not, is seen here exactly as the matcher would see it.</para>
     ///
-    /// <para>A hyphen is reported, never joined: it splits a word, not a phrase,
-    /// and <c>well-</c> / <c>known</c> may be one hyphenated word. A hyphen
-    /// INSIDE a line is content and never a break.</para>
+    /// <para>A hyphen INSIDE a line is content and never a break.</para>
     /// </remarks>
     public void FindWrapped(
         TermQuery query, int pageNumber,
@@ -104,10 +102,10 @@ internal sealed class PageTermSearch
         PageLines lines, TermQuery query, int pageNumber,
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped)
     {
-        var text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true);
+        var text = PageSearchText.Of(lines, lines.StreamOrder, LineEnds.AllJoined);
         FindBroken(lines, text, query, pageNumber, hyphenated, wordWrapped);
         // And those only the gaps between words show, as a whole word drawn close to the next one.
-        if (PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true, spacing: WordSpacing.Words) is var words
+        if (PageSearchText.Of(lines, lines.StreamOrder, LineEnds.AllJoined, spacing: WordSpacing.Words) is var words
             && words.Text != text.Text)
             FindBrokenInWords(lines, words, query, pageNumber, hyphenated, wordWrapped);
         FindBrokenCompounds(lines, query, pageNumber, hyphenated);
@@ -134,7 +132,7 @@ internal sealed class PageTermSearch
     {
         var lines = Reading?.Lines ?? Lines;
         if (lines.ByPlace() is not { } byPlace) return;
-        var text = PageSearchText.Of(lines, byPlace, joinEveryLineChange: false);
+        var text = PageSearchText.Of(lines, byPlace, LineEnds.AsDrawn);
         HashSet<int>? matched = null;
         foreach (var (from, to) in text.Matches(query))
         {
@@ -149,13 +147,13 @@ internal sealed class PageTermSearch
         }
     }
 
-    /// <summary>Matches with a line-end hyphen in them, or a break that is not a wrap.</summary>
+    /// <summary>Matches with a break in them that is not a wrap.</summary>
     private static void FindBroken(PageLines lines, PageSearchText text, TermQuery query, int pageNumber,
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped)
     {
         foreach (var (from, to) in text.MatchesAnywhere(query))
         {
-            var broken = LineBreaks(lines, text, from, to).FirstOrDefault(b => b.IsHyphen || !b.IsWrap);
+            var broken = LineBreaks(lines, text, from, to).FirstOrDefault(b => !b.IsWrap);
             if (broken == null || Split(text, from, to, broken.Next) is not var (before, after)) continue;
             if (broken.IsHyphen) hyphenated.Add(new HyphenatedTermCandidate(pageNumber, before, after));
             else wordWrapped.Add(new WordWrapTermCandidate(pageNumber, before, after));
@@ -174,7 +172,7 @@ internal sealed class PageTermSearch
         List<HyphenatedTermCandidate> hyphenated)
     {
         if (!TermMatch.IsFlexible(MatchingNormalization.Fold(query.Text).Trim(), query.Rules.Separators)) return;
-        var text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
+        var text = PageSearchText.Of(lines, lines.StreamOrder, LineEnds.AllJoinedWithHyphens);
         foreach (var (from, to) in text.MatchesAnywhere(query))
         {
             // Any break without a hyphen was joined by a space in FindBroken, and reported there.
@@ -260,7 +258,7 @@ internal sealed class PageTermSearch
         {
             before = Math.Min(before, lineLength);
             var rest = lines.LettersAfter(gap).Take(after).ToList();
-            var text = PageSearchText.Of(lines, Enumerable.Range(gap.End - before + 1, before).Concat(rest).ToList(), joinEveryLineChange: true);
+            var text = PageSearchText.Of(lines, Enumerable.Range(gap.End - before + 1, before).Concat(rest).ToList(), LineEnds.AllJoined);
             var at = text.CharacterOf(before + gap.Lead);
 
             var word = at;
@@ -279,7 +277,7 @@ internal sealed class PageTermSearch
             if (!Enumerable.Range(0, at).Any(i => matchEnd(i) >= at)) return null;
             return before == lineLength
                 ? (text, before + gap.Lead)
-                : (PageSearchText.Of(lines, Enumerable.Range(gap.Start, lineLength).Concat(rest).ToList(), joinEveryLineChange: true), lineLength + gap.Lead);
+                : (PageSearchText.Of(lines, Enumerable.Range(gap.Start, lineLength).Concat(rest).ToList(), LineEnds.AllJoined), lineLength + gap.Lead);
         }
     }
 }

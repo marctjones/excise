@@ -364,15 +364,16 @@ public class RedactCommandTests : IDisposable
     /// user-visible claim (the hyphen case used to exit 0 too, silently).
     /// </summary>
     [Fact]
-    public async Task RunAsync_RedactHyphenWrappedTerm_ExitsThree_AndPrintsTheNote()
+    public async Task RunAsync_RedactATermHyphenatedIntoAnotherColumn_ExitsThree_AndPrintsTheNote()
     {
         var inputPath = TempPath(".pdf");
         var outputPath = TempPath(".pdf");
-        // "Ander-" / "son", 14pt apart — the #1372 fixture shape.
+        // "Ander-" at the foot of one column and "son" at the head of the next: not joined.
+        // At a wrap within one block both halves are removed (#1372).
         File.WriteAllBytes(inputPath, TestPdfBuilder.SinglePage(
             "Reported by Ander-",
             fontSize: 12, x: 72, y: 700,
-            contentSuffix: "BT /F1 12 Tf 72 686 Td (son on the record) Tj ET"));
+            contentSuffix: "BT /F1 12 Tf 330 740 Td (son on the record) Tj ET"));
 
         var previousOut = Console.Out;
         var captured = new StringWriter();

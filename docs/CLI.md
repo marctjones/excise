@@ -67,7 +67,8 @@ excise redact report.pdf report-redacted.pdf "strasse"
 
 # A hyphen and a space inside the term match each other by default: this removes
 # "open source", "open-source", "open–source", "open—source" and "open-" / "source"
-# hyphenated across a line break. A term with no hyphen or space matches exactly.
+# hyphenated across a line break. A term with no hyphen or space matches exactly;
+# one that a hyphen splits at the end of a line ("Ander-" / "son") is removed too.
 excise redact report.pdf report-redacted.pdf "open source"
 
 # Only the spelling typed (each separator matches only itself)

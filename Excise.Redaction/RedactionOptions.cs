@@ -178,8 +178,8 @@ public sealed record RedactionOptions
     /// redaction must remove. Matching more spellings only removes more, so on is
     /// the safe default. Applies to page content and to every carrier scrubbed by
     /// term, together (#896). A term with no separator (<c>opensource</c>,
-    /// <c>Anderson</c>) matches literally, so a word split by a line-end hyphen is
-    /// still reported, not joined (#1372).</para>
+    /// <c>Anderson</c>) matches literally, also where a hyphen splits it at the end
+    /// of a line (#1372).</para>
     /// </remarks>
     public bool MatchHyphenAsSpace { get; init; } = true;
 

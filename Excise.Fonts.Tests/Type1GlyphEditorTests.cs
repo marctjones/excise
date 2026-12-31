@@ -252,6 +252,32 @@ public sealed class Type1GlyphEditorTests
 
     // ---- building a program ----------------------------------------------------------
 
+    /// <summary>The highest point, through lines, curves, subroutines, flex and an accent put on a letter.</summary>
+    [Fact]
+    public void TheHeightOfAGlyph_FollowsItsOutline()
+    {
+        byte[] vLineTo = [7], rrCurveTo = [8], hvCurveTo = [31], vhCurveTo = [30], div = [12, 12], seac = [12, 6];
+        var flexPart = Cs(RMoveTo, Num(2), CallSubr);
+        var font = Build(new()
+        {
+            [".notdef"] = Blank,
+            ["A"] = Square,
+            ["B"] = Cs(Num(0, 500), Hsbw, Num(10, -20), RMoveTo, Num(300), vLineTo, Num(1, 50, 2, -10, 3, -400), rrCurveTo, ClosePath, EndChar),
+            ["C"] = Cs(Num(0, 500), Hsbw, Num(9, 9, 400, 50), hvCurveTo, Num(100, 9, 60, 9), vhCurveTo, EndChar),
+            ["D"] = Cs(Num(0, 500), Hsbw, Num(0, 700), RMoveTo, Num(1), CallSubr, Num(50, 5), flexPart, Num(0, 0), flexPart,
+                Num(0, 0), flexPart, Num(0, 6), flexPart, Num(0, -6), flexPart, Num(0, 0), flexPart, Num(50, -5), flexPart,
+                Num(50, 100, 700, 0), CallSubr, EndChar),
+            ["E"] = Cs(Num(0, 500), Hsbw, Num(0, 1001, 2), div, RMoveTo, Num(9), vLineTo, EndChar),
+            ["acute"] = Cs(Num(0, 200), Hsbw, Num(0, 500), RMoveTo, Num(80), vLineTo, EndChar),
+            ["Aacute"] = Cs(Num(0, 500), Hsbw, Num(0, 100, 150, 65, 194), seac),
+        });
+
+        var heights = Type1GlyphHeight.Read(font.Program, font.Length1, font.Length2)!;
+
+        double?[] expected = [0, 0.1, 0.33, 0.61, 0.711, null, 0.58, 0.73, null];
+        new[] { ".notdef", "A", "B", "C", "D", "E", "acute", "Aacute", "missing" }.Select(heights.Of).Should().Equal(expected);
+    }
+
     private sealed record Font(byte[] Program, int Length1, int Length2, Dictionary<string, string> Entries, Dictionary<int, string> SubrEntries);
 
     private static Dictionary<int, byte[]> StandardSubrs() => new()
@@ -268,7 +294,7 @@ public sealed class Type1GlyphEditorTests
         var skip = lenIV ?? 4;
         byte[] Encrypt(byte[] cs) => Type1Eexec.Encrypt([.. new byte[skip], .. cs], Type1Eexec.CharStringSeed);
 
-        var clear = new StringBuilder("%!PS-AdobeFont-1.0: Test 001.000\n/FontName /Test def\n/Encoding 256 array\n0 1 255 {1 index exch /.notdef put} for\n");
+        var clear = new StringBuilder("%!PS-AdobeFont-1.0: Test 001.000\n/FontName /Test def\n/FontMatrix [0.001 0 0 0.001 0 0] readonly def\n/Encoding 256 array\n0 1 255 {1 index exch /.notdef put} for\n");
         foreach (var (name, code) in new[] { ("A", 65), ("B", 66), ("C", 67) })
             if (glyphs.ContainsKey(name)) clear.Append($"dup {code} /{name} put\n");
         clear.Append("readonly def\ncurrentdict end\ncurrentfile eexec\n");

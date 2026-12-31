@@ -242,16 +242,17 @@ public class PdfDocumentRedactionExtensionsTests
     ];
 
     [Fact]
-    public void FindWrappedCandidates_ReportsAWordSplitAcrossALineBreakByAHyphen()
+    public void FindWrappedCandidates_ReportsAWordSplitByAHyphen_OnlyWhereItIsNotFound()
     {
-        // A hyphen splits a word, not a phrase, and "well-" / "known" may be
-        // one hyphenated word: the occurrence is reported, not joined.
+        var rules = new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Exact);
         var letters = HyphenWrappedAnderson();
+        PageTermSearch.FindTextMatches(letters, "Anderson", rules).Should().ContainSingle();
+        Wrapped(letters, "Anderson").Hyphenated.Should().BeEmpty("a match is not a candidate");
 
-        PageTermSearch.FindTextMatches(letters, "Anderson", new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Exact))
-            .Should().BeEmpty("sanity: this is precisely why the occurrence survives");
-
-        var (hyphenated, wordWrapped) = Wrapped(letters, "Anderson", page: 11);
+        // The same with "son" at the top of the next column.
+        var columns = letters.Select(l => l.StartY < 700 ? L(l.Value, l.StartX + 200, 800, l.Width) : l).ToArray();
+        PageTermSearch.FindTextMatches(columns, "Anderson", rules).Should().BeEmpty();
+        var (hyphenated, wordWrapped) = Wrapped(columns, "Anderson", page: 11);
 
         hyphenated.Should().ContainSingle();
         hyphenated[0].PageNumber.Should().Be(11);

@@ -84,8 +84,26 @@ public class FormFieldCutTests
 
         new WholeFieldCut(new OrphanCandidates(form.Document)).Cut(form.Field).Should().BeTrue();
 
-        new[] { "V", "DV", "RV", "Opt", "AP" }.Where(key => form.Field.RawDictionary.ContainsKey(key))
+        new[] { "V", "DV", "RV", "Opt" }.Where(key => form.Field.RawDictionary.ContainsKey(key))
             .Should().Equal(kept.Length == 0 ? [] : [kept]);
+        SavedPdfLeakScanner.FindTerm(form.Document.SaveToBytes(), "anything").Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("/FT /Tx /V (a) /MK << /BC [0 0 1] /BG [1 1 0] >>", "q 0 0 1 RG 1 w 0.5 0.5 199 19 re S Q\n")]
+    [InlineData("/FT /Tx /V (a) /MK << /BC [0] >> /BS << /W 2 /S /U >>", "q 0 G 2 w 0 1 m 200 1 l S Q\n")]
+    [InlineData("/FT /Btn /Ff 65536 /MK << /BC [0] /CA (a) >>", "q 0 G 1 w 0.5 0.5 199 19 re S Q\n")]
+    [InlineData("/FT /Tx /V (a) /MK << /BG [1 1 0] >>", "")]
+    [InlineData("/FT /Btn /V /On /MK << /BC [0] >>", null)]
+    public void TheAreaCut_LeavesTheBorder_ExceptOfACheckbox(string entries, string? drawn)
+    {
+        using var form = new Form(entries, "anything");
+
+        new WholeFieldCut(new OrphanCandidates(form.Document)).Cut(form.Field).Should().BeTrue();
+
+        var appearance = form.Resolve(form.Field.RawDictionary.GetOptional("AP")) as PdfDictionary;
+        var normal = form.Resolve(appearance?.GetOptional("N")) as PdfStream;
+        (normal == null ? null : Encoding.Latin1.GetString(normal.DecodedData)).Should().Be(drawn);
     }
 
     /// <summary>A button's captions (/MK) are its text, whether it has a drawing or a reader draws the caption.</summary>

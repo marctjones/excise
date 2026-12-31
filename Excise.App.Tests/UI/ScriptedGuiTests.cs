@@ -563,7 +563,7 @@ public class ScriptedGuiTests
     /// about a hyphen-wrapped occurrence still readable in the output, and it
     /// re-saved the file through a second, area-shaped safety pass the CLI
     /// does not run. The fixture carries the term in the page text, /Info and
-    /// an outline title, and a second term wrapped across a line by a hyphen.
+    /// an outline title, and a second term that a hyphen splits between two columns.
     /// </summary>
     [Fact]
     public async Task SaveDocumentCommand_TextRedaction_ReportsWhatTheCliReports()
@@ -626,15 +626,15 @@ public class ScriptedGuiTests
     }
 
     /// <summary>
-    /// One page: the term on a line by itself, "Ander-" / "son" wrapped across
-    /// two lines (#1372), plus the term in /Info /Title and an outline title.
+    /// One page: the term on a line by itself, "Ander-" / "son" split between
+    /// two columns, which is reported and not joined (#1372), plus the term in /Info /Title and an outline title.
     /// </summary>
     private static byte[] ParityFixture()
     {
         const string content =
             "BT /F1 12 Tf 72 720 Td (Filed by PARITYSECRET today) Tj ET " +
             "BT /F1 12 Tf 72 700 Td (Reported by Ander-) Tj ET " +
-            "BT /F1 12 Tf 72 686 Td (son on the record) Tj ET";
+            "BT /F1 12 Tf 330 740 Td (son on the record) Tj ET";
         return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /Outlines 6 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

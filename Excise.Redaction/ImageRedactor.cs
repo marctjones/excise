@@ -4,9 +4,19 @@ using System.Linq;
 using Excise.Content;
 using Excise.Content.Text;
 using Excise.Core.Document;
+using Excise.Objects;
+using Excise.Objects.Filters;
 using Excise.Objects.Primitives;
 
 namespace Excise.Redaction;
+
+/// <summary>
+/// What goes from the pictures of a page: one rectangle, or several that lie along turned text or a word's ink. It
+/// counts as one region.
+/// </summary>
+/// <param name="Parts">The rectangles, in page space.</param>
+/// <param name="IsWord">The area was made from a word, not drawn by a person around what they want gone.</param>
+internal sealed record PictureArea(IReadOnlyList<PdfRectangle> Parts, bool IsWord);
 
 /// <summary>
 /// Removes image invocations whose page-space bounding box overlaps a
@@ -21,8 +31,7 @@ namespace Excise.Redaction;
 /// square through the CTM the parser stamped on the operator
 /// (<see cref="ContentOperator.GraphicsTransform"/>) and test the chosen
 /// overlap strategy against the redaction area. If it hits, drop the
-/// <c>Do</c> op. A <c>BI</c> op is treated the same way through its stamped
-/// <see cref="ContentOperator.BoundingBox"/>, and dropping it removes the
+/// <c>Do</c> op. A <c>BI</c> op is treated the same way, and dropping it removes the
 /// embedded pixel bytes the parser captured on
 /// <see cref="ContentOperator.InlineImageData"/> (#354). An image with no
 /// stamp cannot be placed, so it is dropped and counted (#1830).
@@ -85,17 +94,17 @@ internal static class ImageRedactor
         out int removedCount,
         out int regionEditedCount,
         List<PdfStream>? touchedImages)
-        => ProcessOperations(operations, page, [[redactionArea]], strategy,
+        => ProcessOperations(operations, page, [new PictureArea([redactionArea], IsWord: false)], strategy,
             out removedCount, out regionEditedCount, touchedImages);
 
     /// <summary>
     /// As above for all the areas of a page at once, so an image is read and written once however many words on
-    /// it go. An area is one rectangle, or several that lie along turned text; it counts as one region.
+    /// it go.
     /// </summary>
     public static List<ContentOperator> ProcessOperations(
         IReadOnlyList<ContentOperator> operations,
         PdfPage page,
-        IReadOnlyList<IReadOnlyList<PdfRectangle>> redactionAreas,
+        IReadOnlyList<PictureArea> redactionAreas,
         GlyphRemovalStrategy strategy,
         out int removedCount,
         out int regionEditedCount,
@@ -107,59 +116,73 @@ internal static class ImageRedactor
 
         foreach (var op in operations)
         {
-            switch (op.Name)
+            var image = ResolveImageStream(op, page);
+            var bounds = op.Name == "BI" ? op.BoundingBox : op.GraphicsTransform?.UnitSquareBounds();
+            var hits = image == null && op.Name != "BI" ? []
+                : redactionAreas
+                    .Select(area => area with { Parts = area.Parts.Where(part => bounds is not { } b || strategy.Selects(b, part)).ToList() })
+                    .Where(area => area.Parts.Count > 0).ToList();
+            if (hits.Count == 0)
             {
-                case "Do":
-                    var image = ResolveImageStream(op, page);
-                    var bounds = op.GraphicsTransform?.UnitSquareBounds();
-                    var hits = redactionAreas
-                        .Select(area => area.Where(part => bounds is not { } b || strategy.Selects(b, part)).ToList())
-                        .Where(parts => parts.Count > 0).ToList();
-                    if (image == null || hits.Count == 0)
-                    {
-                        output.Add(op);
-                        continue;
-                    }
+                output.Add(op);
+                continue;
+            }
 
-                    // #1493: region-edited or dropped, the image is replaced on
-                    // this page only. Record it so the pages still drawing the
-                    // original can be reported.
-                    touchedImages?.Add(image);
+            // #1493: region-edited or dropped, the image is replaced on
+            // this page only. Record it so the pages still drawing the
+            // original can be reported.
+            if (image != null) touchedImages?.Add(image);
 
-                    // #1195: if the redaction area only PARTIALLY covers the
-                    // image, try to destroy just the covered samples instead
-                    // of dropping the whole image. Fail-secure: any decline
-                    // falls through to whole-Do removal below.
-                    if (op.GraphicsTransform is { } placed
-                        && !hits.Exists(parts => parts.Exists(part => part.Contains(placed.UnitSquareBounds())))
-                        && ImageRegionRedactor.TryRegionRedact(
-                               page, image, placed, hits.SelectMany(parts => parts).ToList(), out var newName))
-                    {
-                        output.Add(new ContentOperator("Do", new PdfObject[] { new PdfName(newName) })
-                        {
-                            GraphicsTransform = placed,
-                        });
-                        regionEditedCount += hits.Count;
-                        continue;
-                    }
-
-                    removedCount++;
-                    continue; // drop it
-                case "BI":
-                    if (op.BoundingBox is not { } quad || redactionAreas.Any(area => area.Any(part => strategy.Selects(quad, part))))
-                    {
-                        removedCount++;
-                        continue; // drop it — embedded pixel data goes with it
-                    }
-                    output.Add(op);
-                    continue;
-                default:
-                    output.Add(op);
-                    continue;
+            // #1195: if the redaction area only PARTIALLY covers the
+            // image, try to destroy just the covered samples instead
+            // of dropping the whole image. Fail-secure: any decline
+            // drops the operator, and an inline image's pixels with it.
+            if (WithoutAreas(op, image, page, hits) is { } edited)
+            {
+                output.Add(edited);
+                regionEditedCount += hits.Count;
+            }
+            else
+            {
+                removedCount++;
             }
         }
 
         return output;
+    }
+
+    /// <summary>What draws the picture without the part in the areas, or null when it has to go whole.</summary>
+    private static ContentOperator? WithoutAreas(ContentOperator op, PdfStream? image, PdfPage page, List<PictureArea> hits)
+    {
+        if (op.GraphicsTransform is not { } placed
+            || hits.Exists(area => area.Parts.Any(part => part.Contains(placed.UnitSquareBounds())))) return null;
+        // A word's ink isn't looked for in these, and it can reach out of the word's box.
+        if (hits.Exists(area => area.IsWord) && (image == null || PictureSamples.HasMask(image))) return null;
+        if ((image ?? InlineImage(op, page)) is not { } picture
+            || !ImageRegionRedactor.TryRegionRedact(page, picture, placed, hits.SelectMany(area => area.Parts).ToList(), out var newName))
+            return null;
+        return new ContentOperator("Do", new PdfObject[] { new PdfName(newName) }) { GraphicsTransform = placed };
+    }
+
+    /// <summary>An inline image as the image XObject it could have been, or null when it can't be read.</summary>
+    private static PdfStream? InlineImage(ContentOperator op, PdfPage page)
+    {
+        if (op.InlineImageData is not { } data || op.Operands is not [PdfDictionary parameters, ..]) return null;
+        var entries = InlineImageNames.WithFullNames(parameters);
+        // Any other name is one of the page's color spaces (§8.9.7).
+        if (entries.GetOptional("ColorSpace") is PdfName space
+            && page.Resources?.ResolveDictionary(page.Document, "ColorSpace")?.GetOptional(space.Value) is { } own)
+            entries["ColorSpace"] = own;
+        var image = new PdfStream(entries, data);
+        try
+        {
+            if (image.IsFiltered) new StreamDecompressor().Decompress(image);
+            return image;
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            return null;
+        }
     }
 
     public static void PruneUnusedImageXObjects(PdfPage page, IReadOnlyList<ContentOperator> survivingPageOperations)

@@ -1004,26 +1004,20 @@ public class WordWrapRedactionTests
     }
 
     [Fact]
-    public void AMultiWordNameHyphenatedAcrossTheBreak_IsReported()
+    public void AMultiWordNameHyphenatedAcrossTheBreak_IsRemoved()
     {
         RequireOracles();
         const string name = "Quentin Barnaby Holloway";
-        // #1372's hyphen policy stands: a line-end hyphen splits a word, not a
-        // phrase, and is reported rather than joined. Before #1791 the
-        // hyphen net only looked at the one word either side of the hyphen,
-        // so "Barn-" / "aby" never contained the three-word name and the
-        // report was clean over a readable name.
         var (report, saved, output) = Redact(BuildPdf(Shape.Tj,
             (72, 700, $"{Lead} Quentin Barn-"),
             (72, 686, $"aby Holloway {Tail}")), name);
         try
         {
-            report.HyphenatedCandidates.Should().ContainSingle(report.ToString());
-            report.HyphenatedCandidates[0].BeforeBreak.Should().Be("Quentin Barn");
-            report.HyphenatedCandidates[0].AfterBreak.Should().Be("aby Holloway");
-            report.IsCleanSuccess.Should().BeFalse("a readable occurrence is still on the page");
+            report.VerifiedRemovals.Should().Be(1, report.ToString());
+            report.IsCleanSuccess.Should().BeTrue(report.ToString());
 
-            AssertAllPresent(saved, output, "Quentin", "Holloway");
+            AssertNameGone(saved, output, name, Lead, Tail);
+            SavedPdfLeakScanner.FindTerm(saved, "Barn").Should().BeEmpty("the half before the hyphen goes too");
         }
         finally
         {
