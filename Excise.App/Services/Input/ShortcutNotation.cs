@@ -1,4 +1,4 @@
-namespace Excise.App.Services;
+namespace Excise.App.Services.Input;
 
 /// <summary>
 /// Writes a shortcut chord the way the platform's users read it (#1806): macOS

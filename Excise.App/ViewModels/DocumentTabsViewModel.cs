@@ -1,11 +1,7 @@
-using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Linq;
 using System.Reactive;
-using System.Threading.Tasks;
-using Excise.App.Workspace;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -89,10 +85,10 @@ internal sealed class DocumentTabsViewModel : ReactiveObject
         }
     }
 
-    internal DocumentTabViewModel? TabFor(DocumentSession session) =>
+    internal DocumentTabViewModel? TabFor(IDocumentSession session) =>
         Tabs.FirstOrDefault(t => ReferenceEquals(t.Session, session));
 
-    internal DocumentTabViewModel Add(DocumentSession session, bool select)
+    internal DocumentTabViewModel Add(IDocumentSession session, bool select)
     {
         ArgumentNullException.ThrowIfNull(session);
         var tab = TabFor(session);
@@ -112,7 +108,7 @@ internal sealed class DocumentTabsViewModel : ReactiveObject
     /// neighbour (or the new last tab) if it was selected. The session itself
     /// is not disposed here.
     /// </summary>
-    internal bool Remove(DocumentSession session)
+    internal bool Remove(IDocumentSession session)
     {
         var tab = TabFor(session);
         if (tab == null)
@@ -209,7 +205,7 @@ internal sealed class DocumentTabViewModel : ReactiveObject
     private int _position = 1;
     private int _count = 1;
 
-    internal DocumentTabViewModel(DocumentTabsViewModel owner, DocumentSession session)
+    internal DocumentTabViewModel(DocumentTabsViewModel owner, IDocumentSession session)
     {
         _owner = owner;
         Session = session;
@@ -223,7 +219,7 @@ internal sealed class DocumentTabViewModel : ReactiveObject
         RevealCommand = ReactiveCommand.Create(() => _owner.Reveal(this));
     }
 
-    internal DocumentSession Session { get; }
+    internal IDocumentSession Session { get; }
 
     /// <summary>The file name, or "Untitled" for a tab with no document.</summary>
     public string Title =>

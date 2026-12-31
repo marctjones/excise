@@ -1,10 +1,8 @@
-using System;
-using System.Threading.Tasks;
 using Avalonia.Controls;
+using Excise.App.Services.Host;
 using Excise.App.ViewModels;
-using Excise.App.Views;
 
-namespace Excise.App.Services.Host;
+namespace Excise.App.Views;
 
 /// <summary>The production <see cref="IDialogPresenter"/>: Avalonia windows over the host's main window.</summary>
 internal sealed class AvaloniaDialogPresenter : IDialogPresenter

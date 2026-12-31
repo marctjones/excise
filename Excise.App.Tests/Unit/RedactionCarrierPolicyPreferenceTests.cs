@@ -1,12 +1,8 @@
-using System;
-using System.IO;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.Redaction;
-using Xunit;
 
 namespace Excise.App.Tests.Unit;
 
@@ -277,9 +273,9 @@ public class RedactionCarrierPolicyPreferenceTests
         };
 
         // New format: the nested object round-trips, enums by name.
-        new WindowSettings { Redaction = chosen }.Save();
+        WindowSettingsFile.Save(new WindowSettings { Redaction = chosen });
         File.ReadAllText(AppPaths.WindowSettingsPath).Should().Contain("\"Profile\": \"Maximum\"");
-        WindowSettings.Load().Redaction.Should().Be(chosen);
+        WindowSettingsFile.Load().Redaction.Should().Be(chosen);
 
         // Old format, as written by the app before #1840: six flat top-level keys.
         File.WriteAllText(AppPaths.WindowSettingsPath, """
@@ -288,7 +284,7 @@ public class RedactionCarrierPolicyPreferenceTests
               "RedactionWidthPolicy": "FixedMarker", "RedactionProfile": "Maximum",
               "LinkUriCarrierPolicy": "RemoveWhole", "MetadataCarrierPolicy": "ReportOnly" }
             """);
-        var upgraded = WindowSettings.Load();
+        var upgraded = WindowSettingsFile.Load();
         upgraded.Width.Should().Be(900, "fixture: the file was read");
         // Refs #1715: an unversioned file's FixedMarker is the old default, reset once;
         // everything else (here the Maximum profile and the link policy) is kept.
@@ -308,7 +304,7 @@ public class RedactionCarrierPolicyPreferenceTests
               "LinkUriCarrierPolicy": "RemoveWhole", "RedactionWholeWord": "yes" }
             """);
 
-        var loaded = WindowSettings.Load().Redaction;
+        var loaded = WindowSettingsFile.Load().Redaction;
 
         loaded.Profile.Should().Be(RedactionProfile.Standard);
         loaded.Width.Should().Be(WidthPolicy.OvershootPreserveLayout, "the unrecognised value falls back to the default");
@@ -326,7 +322,7 @@ public class RedactionCarrierPolicyPreferenceTests
             { "SettingsVersion": 1, "Redaction": { "WholeWord": true, "Profile": "Standard" } }
             """);
 
-        var loaded = WindowSettings.Load().Redaction;
+        var loaded = WindowSettingsFile.Load().Redaction;
 
         loaded.WholeWord.Should().BeTrue("fixture: the nested object was read");
         loaded.MatchHyphenAsSpace.Should().BeTrue("absent reads as the default, on");
@@ -337,17 +333,17 @@ public class RedactionCarrierPolicyPreferenceTests
 
         // The old flat format had no such keys either.
         File.WriteAllText(AppPaths.WindowSettingsPath, """{ "RedactionWholeWord": true }""");
-        WindowSettings.Load().Redaction.MatchHyphenAsSpace.Should().BeTrue();
-        WindowSettings.Load().Redaction.IgnoreAccents.Should().BeTrue();
+        WindowSettingsFile.Load().Redaction.MatchHyphenAsSpace.Should().BeTrue();
+        WindowSettingsFile.Load().Redaction.IgnoreAccents.Should().BeTrue();
     }
 
     [Fact]
     public void TheSeparatorChoices_RoundTrip_AndReachTheEngineOptions()
     {
         var chosen = new RedactionPreferences { MatchHyphenAsSpace = false, MatchClosedCompounds = true, IgnoreAccents = false };
-        new WindowSettings { Redaction = chosen }.Save();
+        WindowSettingsFile.Save(new WindowSettings { Redaction = chosen });
 
-        var loaded = WindowSettings.Load().Redaction;
+        var loaded = WindowSettingsFile.Load().Redaction;
         loaded.Should().Be(chosen);
         var options = loaded.ToOptions();
         options.MatchHyphenAsSpace.Should().BeFalse();
@@ -363,7 +359,7 @@ public class RedactionCarrierPolicyPreferenceTests
     {
         File.WriteAllText(AppPaths.WindowSettingsPath, """{ "Width": 1000 }""");
 
-        WindowSettings.Load().Redaction.Should().Be(new RedactionPreferences());
+        WindowSettingsFile.Load().Redaction.Should().Be(new RedactionPreferences());
     }
 
     [Fact]

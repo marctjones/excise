@@ -1,25 +1,17 @@
-using System;
-using System.Linq;
 using System.Reactive.Linq;
-using System.Threading.Tasks;
 using AwesomeAssertions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.Markup.Xaml.Styling;
 using Avalonia.VisualTree;
-using Excise.App.Models;
-using Excise.App.Services.Host;
+using Excise.App.Services;
 using Excise.App.SingleView;
-using Excise.App.Tests.Utilities;
-using Excise.App.ViewModels;
 using Excise.Content;
 using Excise.Core.Document;
 using Excise.Drawing;
 using Excise.Forms;
 using Excise.Objects.Primitives;
-using Xunit;
 using static Excise.App.Tests.UI.SingleMainViewPagesAndFindTests;
 
 namespace Excise.App.Tests.UI;

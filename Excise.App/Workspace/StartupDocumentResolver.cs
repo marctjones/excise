@@ -1,11 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using Excise.App.Services;
 using Excise.Interchange;
 
-namespace Excise.App;
+namespace Excise.App.Workspace;
 
 internal static class StartupDocumentResolver
 {

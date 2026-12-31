@@ -1,7 +1,5 @@
-using System;
-using System.Collections.Generic;
 
-namespace Excise.App.ViewModels;
+namespace Excise.App.Models;
 
 /// <summary>What an edit changed in the open document.</summary>
 [Flags]
@@ -28,7 +26,7 @@ internal enum DocumentChangeKinds
     Everything = PageContent | Comments | FieldValues | PageOrder,
 }
 
-/// <summary>One edit, as <see cref="OpenDocument.ReportChange"/> passes it on.</summary>
+/// <summary>One edit, as <c>OpenDocument.ReportChange</c> passes it on.</summary>
 /// <param name="Kinds">What changed.</param>
 /// <param name="Pages">The numbers (from 1) of the pages it changed; null when that is not known.</param>
 internal sealed record DocumentChange(DocumentChangeKinds Kinds, IReadOnlyCollection<int>? Pages)

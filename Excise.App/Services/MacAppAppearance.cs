@@ -1,9 +1,8 @@
 using Excise.App.Models;
+using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
-using System;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Threading;
 
 namespace Excise.App.Services;
 

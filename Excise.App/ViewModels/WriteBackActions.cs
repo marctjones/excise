@@ -1,7 +1,6 @@
 using System;
 using System.Threading.Tasks;
 using Excise.App.Services;
-using Excise.App.SingleView;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 

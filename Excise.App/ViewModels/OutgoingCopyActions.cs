@@ -1,12 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Objects.Encryption;
 using Excise.Redaction;
 using Microsoft.Extensions.Logging;
 
@@ -111,8 +106,8 @@ internal sealed class OutgoingCopyActions
     {
         while (await pick() is { Length: > 0 } path)
         {
-            var isOpen = _documentService.CurrentFilePath is { } open && EditingStateText.SamePath(path, open);
-            if (!isOpen && sources?.Any(source => EditingStateText.SamePath(path, source)) != true)
+            var isOpen = _documentService.CurrentFilePath is { } open && FilePaths.AreSame(path, open);
+            if (!isOpen && sources?.Any(source => FilePaths.AreSame(path, source)) != true)
                 return path;
             await _dialogService.ShowMessageAsync(Strings.ChooseAnotherName,
                 isOpen

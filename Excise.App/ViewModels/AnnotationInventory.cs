@@ -1,6 +1,5 @@
-using System;
-using System.Threading.Tasks;
 using Excise.Annotations;
+using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Core.Document;
 using ReactiveUI;

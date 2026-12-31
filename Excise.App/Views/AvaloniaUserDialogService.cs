@@ -5,11 +5,11 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Excise.App.Controls;
 using Excise.App.Services.Host;
+using Excise.App.Services;
 using Excise.Xfa;
 using Microsoft.Extensions.Logging;
-using System.Threading.Tasks;
 
-namespace Excise.App.Services;
+namespace Excise.App.Views;
 
 internal sealed class AvaloniaUserDialogService : IUserDialogService
 {

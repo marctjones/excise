@@ -1,3 +1,4 @@
+using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.App.Services;
 using Excise.App.Services.Assistant;

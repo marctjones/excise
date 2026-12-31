@@ -24,7 +24,7 @@ internal sealed class RedactedCopyDialogFormatter
     public string Format(string savedPath, RedactedCopySafetyReport report, string? sourcePath = null) =>
         Format(savedPath, report, Strings.RedactedPDFSavedTo,
             // #1989: say what became of the original, from the paths, not by assumption.
-            sourcePath is not null && Excise.App.ViewModels.EditingStateText.SamePath(savedPath, sourcePath)
+            sourcePath is not null && FilePaths.AreSame(savedPath, sourcePath)
                 ? Strings.TheRedactedCopyReplacedTheOriginal
                 : sourcePath is not null
                     ? UiText.Format(Strings.OriginalFileNotChangedSoIt, sourcePath)

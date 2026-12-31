@@ -27,10 +27,10 @@ internal partial class MainWindowViewModel
     /// <summary>
     /// The text of the system title bar (#1664, #1552/#1553): the document's
     /// name, marked when it has unsaved edits in the way each platform does
-    /// (see <see cref="Workspace.DocumentWindowTitle"/>); the app name with no
+    /// (see <see cref="DocumentWindowTitle"/>); the app name with no
     /// document. The window binds to this.
     /// </summary>
-    public string WindowTitle => Workspace.DocumentWindowTitle.For(
+    public string WindowTitle => DocumentWindowTitle.For(
         IsDocumentLoaded ? DocumentName : null,
         HasUnsavedDocumentChanges);
 

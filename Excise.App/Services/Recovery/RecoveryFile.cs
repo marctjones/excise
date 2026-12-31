@@ -1,11 +1,8 @@
 using Excise.Core.Document;
 using Excise.Objects.Filters;
-using System;
 using System.Buffers.Binary;
-using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Threading;
 
 namespace Excise.App.Services.Recovery;
 
@@ -54,7 +51,7 @@ internal static class RecoveryFile
             Salt = key?.Salt ?? [],
             NoncePrefix = key == null ? [] : RandomNumberGenerator.GetBytes(ChunkCipher.NoncePrefixLength),
         };
-        var headerBytes = JsonSerializer.SerializeToUtf8Bytes(header, ExciseJsonContext.Default.RecoveryHeader);
+        var headerBytes = JsonSerializer.SerializeToUtf8Bytes(header, RecoveryJsonContext.Default.RecoveryHeader);
         destination.Write(Signature);
         WriteInt(destination, FormatVersion);
         WriteInt(destination, headerBytes.Length);
@@ -62,7 +59,7 @@ internal static class RecoveryFile
 
         using var cipher = key == null ? null : new ChunkCipher(key.Value, header.NoncePrefix, headerBytes);
         using var payload = new ChunkWriter(destination, cipher, stop);
-        var stateBytes = JsonSerializer.SerializeToUtf8Bytes(state, ExciseJsonContext.Default.RecoveryState);
+        var stateBytes = JsonSerializer.SerializeToUtf8Bytes(state, RecoveryJsonContext.Default.RecoveryState);
         WriteInt(payload, stateBytes.Length);
         payload.Write(stateBytes);
         if (wholeDocument != null)
@@ -92,7 +89,7 @@ internal static class RecoveryFile
                 throw new InvalidDataException(Strings.TheCopyIsDamaged);
             headerBytes = new byte[length];
             source.ReadExactly(headerBytes);
-            return JsonSerializer.Deserialize(headerBytes, ExciseJsonContext.Default.RecoveryHeader)
+            return JsonSerializer.Deserialize(headerBytes, RecoveryJsonContext.Default.RecoveryHeader)
                 ?? throw new InvalidDataException(Strings.TheCopyIsDamaged);
         }
         catch (Exception ex) when (ex is EndOfStreamException or JsonException)
@@ -119,7 +116,7 @@ internal static class RecoveryFile
                 throw new InvalidDataException(Strings.TheCopyIsDamaged);
             var stateBytes = new byte[stateLength];
             payload.ReadExactly(stateBytes);
-            var state = JsonSerializer.Deserialize(stateBytes, ExciseJsonContext.Default.RecoveryState)
+            var state = JsonSerializer.Deserialize(stateBytes, RecoveryJsonContext.Default.RecoveryState)
                 ?? throw new InvalidDataException(Strings.TheCopyIsDamaged);
             var document = header.IsWholeDocument ? ExtractDocument(payload, header) : null;
             return new RecoveredWork(header, state, DocumentChanges.Read(payload), document, password);

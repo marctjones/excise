@@ -1,7 +1,4 @@
-using System;
-using System.IO;
-
-namespace Excise.App.SingleView;
+namespace Excise.App.Services;
 
 /// <summary>
 /// Documents that have an address and no path, as Android's do (#2679). Excise.Android supplies

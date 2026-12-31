@@ -1,14 +1,11 @@
-using System;
 using System.Globalization;
-using System.IO;
 using System.Runtime.CompilerServices;
-using System.Threading.Tasks;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.Logging;
 
-namespace Excise.App.Services;
+namespace Excise.App.Workspace;
 
 /// <summary>
 /// Proves that an installed app starts: with <c>EXCISE_LAUNCH_CHECK</c> set to a file name, the app waits

@@ -1,12 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using Excise.App.Services;
 using Microsoft.Extensions.Logging;
 
-namespace Excise.App.SingleView;
+namespace Excise.App.Services;
 
 /// <summary>
 /// The app's own copies of documents that have no path (#2679). The app opens and saves the copy

@@ -1,10 +1,7 @@
 using Avalonia.Platform.Storage;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
-namespace Excise.App.Services;
+namespace Excise.App.Services.Host;
 
 /// <summary>
 /// The only route to Avalonia's file Open and Save pickers in Excise.App (#1477).

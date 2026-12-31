@@ -1,11 +1,9 @@
-using System;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
 
-namespace Excise.App.Services;
+namespace Excise.App.Services.Host;
 
 /// <summary>
 /// Workarounds for two open Avalonia bugs on Windows with display scaling

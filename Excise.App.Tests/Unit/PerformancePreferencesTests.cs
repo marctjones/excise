@@ -1,12 +1,7 @@
-using System;
-using System.IO;
-using System.Linq;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
-using Xunit;
 
 namespace Excise.App.Tests.Unit;
 
@@ -54,7 +49,7 @@ public class PerformancePreferencesTests
     {
         File.WriteAllText(AppPaths.WindowSettingsPath, """{ "Width": 1000, "Height": 700 }""");
 
-        var loaded = WindowSettings.Load();
+        var loaded = WindowSettingsFile.Load();
 
         loaded.Width.Should().Be(1000, "fixture: the file was read");
         var settings = PerformanceSettings.FromWindowSettings(loaded);
@@ -67,7 +62,7 @@ public class PerformancePreferencesTests
     {
         File.WriteAllText(AppPaths.WindowSettingsPath, """{ "CacheTrimSoftTriggers": false }""");
 
-        var settings = PerformanceSettings.FromWindowSettings(WindowSettings.Load());
+        var settings = PerformanceSettings.FromWindowSettings(WindowSettingsFile.Load());
 
         settings.Should().Be(PerformanceSettings.Balanced,
             "#2412: values tuned before the one-choice setting migrate to the nearest preset");
@@ -79,7 +74,7 @@ public class PerformancePreferencesTests
         File.WriteAllText(AppPaths.WindowSettingsPath,
             """{ "PerformancePreset": "Lean", "SinglePageCachedPages": 12, "ThumbnailKeepMargin": 16 }""");
 
-        PerformanceSettings.FromWindowSettings(WindowSettings.Load()).Should().Be(PerformanceSettings.Lean);
+        PerformanceSettings.FromWindowSettings(WindowSettingsFile.Load()).Should().Be(PerformanceSettings.Lean);
     }
 
     [Fact]
@@ -243,7 +238,7 @@ public class PerformancePreferencesTests
 
         main.PerformancePrefs.ApplySavedPreferences(prefs);
 
-        var onDisk = WindowSettings.Load();
+        var onDisk = WindowSettingsFile.Load();
         onDisk.PerformancePreset.Should().Be("Lean");
         onDisk.TileCacheBudgetMb.Should().Be(64);
         onDisk.ThumbnailPrewarm.Should().BeFalse();
@@ -262,7 +257,7 @@ public class PerformancePreferencesTests
         {
             // A stale snapshot, taken before either write: saving it wholesale is
             // what the old window-close writer did.
-            var staleSnapshot = WindowSettings.Load();
+            var staleSnapshot = WindowSettingsFile.Load();
 
             var main = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
             var prefs = new PreferencesViewModel();
@@ -270,14 +265,14 @@ public class PerformancePreferencesTests
             prefs.SelectedPerformancePreset = PerformancePreset.Responsive;
             main.PerformancePrefs.ApplySavedPreferences(prefs);
 
-            WindowSettings.Update(s => s.UpdateDocumentState(doc, zoomLevel: 1.5, pageIndex: 3));
+            WindowSettingsFile.Update(s => s.UpdateDocumentState(doc, zoomLevel: 1.5, pageIndex: 3));
 
-            var afterBoth = WindowSettings.Load();
+            var afterBoth = WindowSettingsFile.Load();
             afterBoth.PerformancePreset.Should().Be("Responsive", "the document-state write must keep the Preferences save");
             afterBoth.DocumentStates.Should().ContainSingle(d => d.LastPageIndex == 3);
 
             main.PerformancePrefs.ApplySavedPreferences(prefs);
-            WindowSettings.Load().DocumentStates.Should().ContainSingle(d => d.LastPageIndex == 3,
+            WindowSettingsFile.Load().DocumentStates.Should().ContainSingle(d => d.LastPageIndex == 3,
                 "a Preferences save must keep document states written after startup");
 
             staleSnapshot.PerformancePreset.Should().BeNull("fixture: the snapshot predates both writes");

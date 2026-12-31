@@ -1,11 +1,9 @@
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
-using System;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Threading;
 
-namespace Excise.App.Services;
+namespace Excise.App.Services.Host;
 
 /// <summary>
 /// Removes the file-type accessory view that Avalonia's macOS picker leaves on a

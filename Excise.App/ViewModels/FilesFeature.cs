@@ -1,7 +1,6 @@
 using Excise.Core.Document;
 using Excise.App.Services;
 using Excise.App.Services.Recovery;
-using Excise.App.Workspace;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;

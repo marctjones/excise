@@ -1,6 +1,6 @@
 using Avalonia;
+using Excise.App.Workspace;
 using ReactiveUI;
-using System;
 
 namespace Excise.App;
 
@@ -17,7 +17,7 @@ class Program
             return;
 
         Excise.Xfa.XfaForms.Enable();
-        InterfaceLanguages.Start(Excise.App.Models.WindowSettings.Load().Language);
+        InterfaceLanguages.Start(Excise.App.Services.WindowSettingsFile.Load().Language);
 
         // #2522: list the installed fonts while Avalonia starts, ahead of the
         // first render that names a non-embedded font.

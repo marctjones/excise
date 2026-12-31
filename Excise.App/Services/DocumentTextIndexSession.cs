@@ -79,7 +79,7 @@ internal sealed class DocumentTextIndexSession : IDisposable
     /// An edit changed <paramref name="document"/>, or replaced it: from now on there is a new index, and a build that was
     /// running starts again with it. The pages the edit left alone are not read again.
     /// </summary>
-    public void Follow(PdfDocument document, ViewModels.DocumentChange change)
+    public void Follow(PdfDocument document, Models.DocumentChange change)
     {
         ArgumentNullException.ThrowIfNull(document);
         Replace(document, before => change is { KeepsOtherPages: true, Pages: { } pages } && before?.IsOf(document) == true

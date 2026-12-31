@@ -1,3 +1,4 @@
+using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;

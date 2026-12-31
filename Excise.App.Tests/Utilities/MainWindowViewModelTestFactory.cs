@@ -4,6 +4,7 @@ using Excise.App.Services.Host;
 using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
+using Excise.App.Views;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -113,7 +114,7 @@ internal static class MainWindowViewModelTestFactory
         // (Preferences_Save_WritesWindowSettings…, and the writer-interleaving
         // test that mixes a direct WindowSettings.Update with the view model's
         // own save) and PerformancePreferencesLiveApplyTests both drive a
-        // factory-built view model and then assert on WindowSettings.Load()
+        // factory-built view model and then assert on WindowSettingsFile.Load()
         // from disk. Tests that want isolation pass InMemorySettingsStore.
         settingsStore ??= new FileSettingsStore();
         recentFilesStore ??= new FileRecentFilesStore();

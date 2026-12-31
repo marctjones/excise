@@ -1,17 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reactive.Linq;
-using System.Threading.Tasks;
 using AwesomeAssertions;
-using Excise.App.SingleView;
-using Excise.App.Tests.Utilities;
+using Excise.App.Services;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
 
 namespace Excise.App.Tests.UI;
 

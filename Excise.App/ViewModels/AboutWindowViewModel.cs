@@ -1,9 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using Excise.App.Models;
 using Excise.App.Services;
 
 namespace Excise.App.ViewModels;
@@ -106,48 +103,7 @@ internal sealed class AboutWindowViewModel
 
     private static LicenseManifest? LoadManifest()
     {
-        using var stream = OpenLicenseResource("index.json");
+        using var stream = LicenseManifest.OpenResource("index.json");
         return stream == null ? null : JsonSerializer.Deserialize(stream, ExciseJsonContext.Default.LicenseManifest);
-    }
-
-    /// <summary>The program that has the list of what ships. Android ships other libraries, so it has its own list.</summary>
-    internal static System.Reflection.Assembly LicenseSource { get; set; } = typeof(AboutWindowViewModel).Assembly;
-
-    /// <summary>A file from Assets/licenses, embedded under the name the csproj gives it.</summary>
-    internal static Stream? OpenLicenseResource(string file) =>
-        LicenseSource.GetManifestResourceStream("licenses/" + file);
-}
-
-internal sealed class LicenseManifest
-{
-    [JsonPropertyName("packages")]
-    public List<ThirdPartyPackage> Packages { get; set; } = new();
-}
-
-/// <summary>One shipped component: a NuGet package, the .NET runtime, or data copied into excise.</summary>
-internal sealed class ThirdPartyPackage
-{
-    [JsonPropertyName("id")] public string? Id { get; set; }
-    [JsonPropertyName("version")] public string? Version { get; set; }
-    [JsonPropertyName("copyright")] public string? Copyright { get; set; }
-    [JsonPropertyName("description")] public string? Description { get; set; }
-    [JsonPropertyName("url")] public string? Url { get; set; }
-    [JsonPropertyName("spdx")] public string? Spdx { get; set; }
-    [JsonPropertyName("licenseName")] public string? LicenseName { get; set; }
-    [JsonPropertyName("texts")] public List<LicenseText> Texts { get; set; } = new();
-}
-
-/// <summary>A verbatim text that travels with a component: its license, or the notices for code inside it.</summary>
-internal sealed class LicenseText
-{
-    [JsonPropertyName("title")] public string? Title { get; set; }
-    [JsonPropertyName("file")] public string? File { get; set; }
-
-    public string Read()
-    {
-        using var stream = AboutWindowViewModel.OpenLicenseResource(File ?? "")
-            ?? throw new InvalidOperationException($"The license text {File} is not embedded.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
     }
 }

@@ -1,6 +1,4 @@
-using System;
-
-namespace Excise.App.Workspace;
+namespace Excise.App.ViewModels;
 
 /// <summary>
 /// The document window's title (#1552/#1553). With several windows the title

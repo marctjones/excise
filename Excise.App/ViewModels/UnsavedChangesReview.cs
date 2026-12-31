@@ -1,10 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Excise.App.Services;
 
-namespace Excise.App.Workspace;
+namespace Excise.App.ViewModels;
 
 /// <summary>
 /// Asks about several documents' unsaved changes before one transition loses them all: quitting, or
@@ -18,15 +14,16 @@ internal static class UnsavedChangesReview
     /// document still counts as unsaved and is asked about next time. A document edited after its
     /// answer is asked about again.
     /// </summary>
-    internal static async Task<bool> ConfirmDiscardAllAsync(
-        IEnumerable<DocumentSession> sessions,
-        Action<DocumentSession> show,
+    internal static async Task<bool> ConfirmDiscardAllAsync<TSession>(
+        IEnumerable<TSession> sessions,
+        Action<TSession> show,
         string actionDescription)
+        where TSession : class, IDocumentSession
     {
         var reviewed = sessions.ToArray();
-        var discardedAt = new Dictionary<DocumentSession, int>();
+        var discardedAt = new Dictionary<TSession, int>();
 
-        bool NeedsAnswer(DocumentSession session) =>
+        bool NeedsAnswer(TSession session) =>
             !session.IsDisposed
             && session.ViewModel.HasUnsavedDocumentChanges
             && !(discardedAt.TryGetValue(session, out var revision)

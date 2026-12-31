@@ -1,5 +1,4 @@
-using System;
-using System.IO;
+using Excise.App.Services;
 
 namespace Excise.App.ViewModels;
 
@@ -42,7 +41,7 @@ internal enum ChangesIndicatorState
 internal sealed record SavedOutputRecord(string OutputPath, string SourcePath, bool IsRedactedCopy)
 {
     /// <summary>True when the output went to a different file, so the source was not written.</summary>
-    public bool SourcePreserved => !EditingStateText.SamePath(OutputPath, SourcePath);
+    public bool SourcePreserved => !FilePaths.AreSame(OutputPath, SourcePath);
 }
 
 /// <summary>
@@ -101,12 +100,4 @@ internal static class EditingStateText
     /// <summary>The words a toolbar button or menu item shows for Undo/Redo: "Undo Add highlight".</summary>
     internal static string HistoryLabel(string verb, bool available, string? description) =>
         available && !string.IsNullOrEmpty(description) ? $"{verb} {description}" : verb;
-
-    internal static bool SamePath(string a, string b)
-    {
-        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b))
-            return false;
-        var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-        return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), comparison);
-    }
 }

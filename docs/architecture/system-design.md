@@ -112,6 +112,13 @@ The main chains are:
   the `…Feature` classes) and names them for the views. A feature builds its own
   helpers from what the context shares and from the features built before it, and
   never takes the window's view-model.
+- The app's folders refer to each other in one direction only. From the bottom:
+  `Models` (which needs only the settings in `Services/Assistant`),
+  `Services/Host` (interfaces to the window and its pickers), `Services`, the
+  other folders in `Services`, `ViewModels`, `Views`, `SingleView` (the phone
+  layout) and `Workspace` (windows and sessions), then `Composition` and `App`.
+  A view model that needs something from a window asks through an interface in
+  its own folder, such as `IDocumentSessionHost`.
 - Operating-system services are accessed through narrow adapters;
   capability absence has an explicit outcome.
 

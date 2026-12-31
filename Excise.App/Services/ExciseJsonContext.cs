@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using Excise.App.Models;
-using Excise.App.ViewModels;
 
 namespace Excise.App.Services;
 
@@ -29,8 +28,6 @@ namespace Excise.App.Services;
 [JsonSerializable(typeof(BookmarkFile))]
 [JsonSerializable(typeof(SignatureFile))]
 [JsonSerializable(typeof(CertificateFile))]
-[JsonSerializable(typeof(Recovery.RecoveryHeader))]
-[JsonSerializable(typeof(Recovery.RecoveryState))]
 [JsonSerializable(typeof(LicenseManifest))]
 [JsonSerializable(typeof(DocumentOpenResponsivenessReport))]
 internal partial class ExciseJsonContext : JsonSerializerContext

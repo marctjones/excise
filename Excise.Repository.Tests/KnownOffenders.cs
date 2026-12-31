@@ -106,7 +106,7 @@ internal static class KnownOffenders
         ["function:Excise.App.Services.Recovery.DocumentRecovery.DocumentRecovery.ctor"] = 167,
         ["function:Excise.App.Services.Recovery.RecoveryStore.RecoveryStore.ctor"] = 182,
         ["function:Excise.App.Services.SignatureStore.SignatureStore.ctor"] = 157,
-        ["function:Excise.App.SingleView.OpenedCopies.OpenedCopies.ctor"] = 231,
+        ["function:Excise.App.Services.OpenedCopies.OpenedCopies.ctor"] = 231,
         ["function:Excise.App.ViewModels.DocumentScriptingApi.SaveDocumentViaScriptAsync"] = 148,
         ["function:Excise.Cli.Commands.SplitCommand.Create"] = 132,
         ["function:Excise.Objects.ColorSpaces.PdfCalculatorFunction.Execute"] = 163,

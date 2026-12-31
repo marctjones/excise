@@ -1,6 +1,3 @@
-using System;
-using System.IO;
-using System.Threading.Tasks;
 using Excise.Core.Document;
 using Excise.Objects.Parsing;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
@@ -84,8 +81,8 @@ internal sealed class DocumentAcquirer
         Task.Run(() => document.HasLockedAttachments);
 
     /// <summary>Open a recovered document (#2664). Its password was asked for before the work could be read.</summary>
-    internal Task<PdfCoreDocument> AcquireRecoveredAsync(Recovery.RecoveredWork work) =>
-        LoadAsync(work.PathToOpen, work.Password, work.Changes);
+    internal Task<PdfCoreDocument> AcquireRecoveredAsync(string path, string? password, DocumentChanges changes) =>
+        LoadAsync(path, password, changes);
 
     private async Task<PdfCoreDocument> AcquirePasswordProtectedAsync(string filePath, Action<string> reportStatus)
     {

@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reactive;
 using Excise.App.Models;
 using Excise.App.Services;
-using Excise.App.Workspace;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

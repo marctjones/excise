@@ -1,10 +1,7 @@
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
-using System;
-using System.IO;
 using System.Text.Json;
-using Xunit;
 
 namespace Excise.App.Tests.Unit;
 
@@ -26,11 +23,11 @@ public class StatePersistenceTests
             ZoomLevel = 1.5,
             LastPageIndex = 7
         });
-        settings.Save();
+        WindowSettingsFile.Save(settings);
 
-        WindowSettings.Update(s => s.DarkPages = true);
+        WindowSettingsFile.Update(s => s.DarkPages = true);
 
-        var state = WindowSettings.Load().DocumentStates.Should().ContainSingle().Subject;
+        var state = WindowSettingsFile.Load().DocumentStates.Should().ContainSingle().Subject;
         state.LastPageIndex.Should().Be(7);
         state.ZoomLevel.Should().Be(1.5);
     }
@@ -64,11 +61,11 @@ public class StatePersistenceTests
             IsMaximized = true
         };
 
-        settings.Save();
+        WindowSettingsFile.Save(settings);
 
         File.Exists(AppPaths.WindowSettingsPath).Should().BeTrue(
             "Save() swallows every exception, so a missing file is the only sign it failed");
-        var reloaded = WindowSettings.Load();
+        var reloaded = WindowSettingsFile.Load();
         reloaded.X.Should().Be(100);
         reloaded.Y.Should().Be(200);
         reloaded.Width.Should().Be(1400);
@@ -87,10 +84,10 @@ public class StatePersistenceTests
         var aside = AppPaths.WindowSettingsPath + ".damaged";
         try
         {
-            WindowSettings.Update(s => s.DarkPages = true);
+            WindowSettingsFile.Update(s => s.DarkPages = true);
 
             File.ReadAllText(aside).Should().Be(damaged);
-            var reloaded = WindowSettings.Load();
+            var reloaded = WindowSettingsFile.Load();
             reloaded.DarkPages.Should().BeTrue();
             reloaded.Width.Should().Be(1200);
         }
@@ -103,11 +100,11 @@ public class StatePersistenceTests
     [Fact]
     public void ASettingsFileThatCannotBeRead_IsNotReplaced()
     {
-        new WindowSettings { Width = 1400 }.Save();
+        WindowSettingsFile.Save(new WindowSettings { Width = 1400 });
         using (new FileStream(AppPaths.WindowSettingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-            WindowSettings.Update(s => s.DarkPages = true);
+            WindowSettingsFile.Update(s => s.DarkPages = true);
 
-        var reloaded = WindowSettings.Load();
+        var reloaded = WindowSettingsFile.Load();
         reloaded.Width.Should().Be(1400);
         reloaded.DarkPages.Should().BeFalse("the change is given up, not every other setting");
     }
@@ -115,10 +112,10 @@ public class StatePersistenceTests
     [Fact]
     public void AFailedSave_KeepsTheOldFile()
     {
-        new WindowSettings { Width = 1400 }.Save();
+        WindowSettingsFile.Save(new WindowSettings { Width = 1400 });
         var before = File.ReadAllText(AppPaths.WindowSettingsPath);
 
-        new WindowSettings { Width = double.NaN }.Save(); // JSON has no NaN, so writing stops part way
+        WindowSettingsFile.Save(new WindowSettings { Width = double.NaN }); // JSON has no NaN, so writing stops part way
 
         File.ReadAllText(AppPaths.WindowSettingsPath).Should().Be(before);
     }

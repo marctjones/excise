@@ -1,9 +1,7 @@
-using System.IO;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Redaction;
-using Xunit;
 
 namespace Excise.App.Tests.Unit;
 
@@ -21,7 +19,7 @@ public class SettingsMigrationTests
     {
         Write("""{"Redaction":{"Width":"FixedMarker","WholeWord":true}}""");
 
-        var loaded = WindowSettings.Load();
+        var loaded = WindowSettingsFile.Load();
 
         loaded.Redaction.Width.Should().Be(RedactionOptions.Default.Width);
         loaded.Redaction.WholeWord.Should().BeTrue("only the width is migrated");
@@ -34,7 +32,7 @@ public class SettingsMigrationTests
     {
         Write("""{"RedactionWidthPolicy":"FixedMarker"}""");
 
-        WindowSettings.Load().Redaction.Width.Should().Be(RedactionOptions.Default.Width);
+        WindowSettingsFile.Load().Redaction.Width.Should().Be(RedactionOptions.Default.Width);
     }
 
     [Theory]
@@ -45,7 +43,7 @@ public class SettingsMigrationTests
     {
         Write($$$"""{"Redaction":{"Width":"{{{width}}}","Profile":"Maximum"}}""");
 
-        var loaded = WindowSettings.Load();
+        var loaded = WindowSettingsFile.Load();
 
         loaded.Redaction.Width.Should().Be(width);
         loaded.Redaction.Profile.Should().Be(RedactionProfile.Maximum);
@@ -56,19 +54,19 @@ public class SettingsMigrationTests
     {
         Write("""{"SettingsVersion":1,"Redaction":{"Width":"FixedMarker"}}""");
 
-        WindowSettings.Load().Redaction.Width.Should().Be(WidthPolicy.FixedMarker);
+        WindowSettingsFile.Load().Redaction.Width.Should().Be(WidthPolicy.FixedMarker);
     }
 
     [Fact]
     public void FixedMarkerChosenAfterTheMigration_SurvivesSaveAndReload()
     {
         Write("""{"Redaction":{"Width":"FixedMarker"}}""");
-        WindowSettings.Load().Redaction.Width.Should().Be(RedactionOptions.Default.Width);
+        WindowSettingsFile.Load().Redaction.Width.Should().Be(RedactionOptions.Default.Width);
 
-        WindowSettings.Update(s => s.Redaction = s.Redaction with { Width = WidthPolicy.FixedMarker });
+        WindowSettingsFile.Update(s => s.Redaction = s.Redaction with { Width = WidthPolicy.FixedMarker });
 
-        WindowSettings.Load().Redaction.Width.Should().Be(WidthPolicy.FixedMarker);
-        WindowSettings.Load().Redaction.Width.Should().Be(WidthPolicy.FixedMarker, "it never runs again");
+        WindowSettingsFile.Load().Redaction.Width.Should().Be(WidthPolicy.FixedMarker);
+        WindowSettingsFile.Load().Redaction.Width.Should().Be(WidthPolicy.FixedMarker, "it never runs again");
     }
 
     [Fact]
@@ -76,9 +74,9 @@ public class SettingsMigrationTests
     {
         File.Exists(AppPaths.WindowSettingsPath).Should().BeFalse();
 
-        WindowSettings.Update(s => s.Redaction = s.Redaction with { Width = WidthPolicy.FixedMarker });
+        WindowSettingsFile.Update(s => s.Redaction = s.Redaction with { Width = WidthPolicy.FixedMarker });
 
-        WindowSettings.Load().Redaction.Width.Should().Be(WidthPolicy.FixedMarker);
+        WindowSettingsFile.Load().Redaction.Width.Should().Be(WidthPolicy.FixedMarker);
     }
 
     [Theory]
@@ -88,11 +86,11 @@ public class SettingsMigrationTests
     public void ASavedCutForLinks_TheOldDefault_BecomesRemoveWholeOnce(string json)
     {
         Write(json);
-        WindowSettings.Load().Redaction.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
+        WindowSettingsFile.Load().Redaction.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
 
-        WindowSettings.Update(s => s.Redaction = s.Redaction with { LinkUriPolicy = CarrierScrubMode.Strip });
+        WindowSettingsFile.Update(s => s.Redaction = s.Redaction with { LinkUriPolicy = CarrierScrubMode.Strip });
 
-        WindowSettings.Load().Redaction.LinkUriPolicy.Should().Be(CarrierScrubMode.Strip, "chosen after the change");
+        WindowSettingsFile.Load().Redaction.LinkUriPolicy.Should().Be(CarrierScrubMode.Strip, "chosen after the change");
     }
 
     [Fact]
@@ -100,7 +98,7 @@ public class SettingsMigrationTests
     {
         Write("""{"SettingsVersion":1,"Redaction":{"LinkUriPolicy":"ReportOnly"}}""");
 
-        WindowSettings.Load().Redaction.LinkUriPolicy.Should().Be(CarrierScrubMode.ReportOnly);
+        WindowSettingsFile.Load().Redaction.LinkUriPolicy.Should().Be(CarrierScrubMode.ReportOnly);
     }
 
     [Fact]
@@ -108,7 +106,7 @@ public class SettingsMigrationTests
     {
         File.Exists(AppPaths.WindowSettingsPath).Should().BeFalse();
 
-        WindowSettings.Load().Redaction.Should().Be(new RedactionPreferences());
+        WindowSettingsFile.Load().Redaction.Should().Be(new RedactionPreferences());
     }
 
     [Fact]
@@ -116,6 +114,6 @@ public class SettingsMigrationTests
     {
         Write("{ not json");
 
-        WindowSettings.Load().Redaction.Should().Be(new RedactionPreferences());
+        WindowSettingsFile.Load().Redaction.Should().Be(new RedactionPreferences());
     }
 }

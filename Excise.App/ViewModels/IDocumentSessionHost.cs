@@ -1,9 +1,6 @@
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Excise.App.Models;
-using Excise.App.ViewModels;
 
-namespace Excise.App.Workspace;
+namespace Excise.App.ViewModels;
 
 /// <summary>
 /// What a document session's view model may ask of the application around it

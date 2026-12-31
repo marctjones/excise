@@ -1,6 +1,5 @@
 using Excise.App.Models;
 using Excise.Authoring.Editing;
-using Excise.Content.Text;
 using Excise.Core.Document;
 
 namespace Excise.App.Services;
@@ -154,12 +153,6 @@ internal sealed class DocumentSearchSession : IDisposable
         cancellation.Dispose();
     }
 }
-
-/// <param name="Rules">The rules the text is matched by. A regular expression takes only the case rule.</param>
-internal readonly record struct DocumentSearchQuery(
-    string Text,
-    bool UseRegex,
-    MatchRules Rules);
 
 internal sealed record DocumentSearchRequest(
     long Generation,

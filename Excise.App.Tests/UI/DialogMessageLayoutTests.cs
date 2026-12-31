@@ -1,16 +1,11 @@
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
-using Excise.App.Services;
-using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
+using Excise.App.Views;
 using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
 
 namespace Excise.App.Tests.UI;
 

@@ -1,10 +1,6 @@
-using System;
-using System.IO;
-using System.Threading.Tasks;
-using Excise.App.Services;
 using Microsoft.Extensions.Logging;
 
-namespace Excise.App.SingleView;
+namespace Excise.App.Services;
 
 /// <summary>
 /// The files given to other apps (#2695). Each is a copy in a folder of its own. The other app may

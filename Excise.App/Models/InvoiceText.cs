@@ -1,11 +1,8 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using Excise.Interchange.Invoices;
 using Excise.Objects.Primitives;
 
-namespace Excise.App.Services;
+namespace Excise.App.Models;
 
 /// <summary>Invoice data in words and in the reader's own way of writing amounts and dates (#2762).</summary>
 internal static class InvoiceText

@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.App.Services.Host;
 using Excise.App.Services;
-using Excise.App.SingleView;
 using Excise.Core.Document.Signing;
 using Microsoft.Extensions.Logging;
 

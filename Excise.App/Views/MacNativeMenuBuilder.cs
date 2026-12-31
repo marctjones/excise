@@ -6,7 +6,6 @@ using Avalonia.Threading;
 using Avalonia.Utilities;
 using Excise.App.Automation;
 using Excise.App.ViewModels;
-using Excise.App.Workspace;
 using Excise.Commands;
 using System.Collections;
 using System.Collections.Generic;

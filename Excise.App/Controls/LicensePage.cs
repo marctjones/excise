@@ -1,9 +1,7 @@
-using System;
-using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Excise.App.ViewModels;
+using Excise.App.Models;
 
 namespace Excise.App.Controls;
 
