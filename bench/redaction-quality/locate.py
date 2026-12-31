@@ -139,10 +139,13 @@ def times_in_file(data, secrets):
 def earlier_versions(data):
     """A PDF that was saved on top of itself still holds the older file: cut it at each earlier end."""
     out = []
+    # A file made for the web has an end after its first page too. It says how long it was as a whole.
+    web = re.search(rb"/Linearized.{0,200}?/L\s+(\d+)", data[:2048], re.S)
+    whole = int(web[1]) - 10 if web else 0
     for end in [m.end() for m in re.finditer(rb"%%EOF", data)][:-1]:
         start = re.search(rb"startxref\s+(\d+)\s+%%EOF$", data[max(0, end - 60):end])
         # The end of a PDF that is attached to this one points to a place of its own.
-        if start and re.match(rb"\s*(xref|\d+\s+\d+\s+obj)", data[int(start[1]):int(start[1]) + 30]):
+        if start and end >= whole and re.match(rb"\s*(xref|\d+\s+\d+\s+obj)", data[int(start[1]):int(start[1]) + 30]):
             out.append(data[:end] + b"\n")
     return out
 
@@ -294,9 +297,22 @@ def occurrences(data, secrets):
                                 max(b[2] for b in boxes) - left, max(b[3] for b in boxes) - bottom]
                         if seen is None:
                             seen = picture_of(page)
-                        out.append({"page": number, "rect": rect, "visible": changes_page(page, text, mine, seen, rect)})
+                        out.append({"page": number, "rect": rect, "visible": changes_page(page, text, mine, seen, rect),
+                                    "lines": by_line([[b[0] - left, b[1] - bottom, b[2] - left, b[3] - bottom] for b in boxes])})
                     at = letters.find(form, at + 1)
     return out
+
+
+def by_line(boxes):
+    """One rectangle for each line that the letters are on."""
+    lines = []
+    for box in boxes:
+        if lines and box[1] < lines[-1][3] and box[3] > lines[-1][1]:
+            last = lines[-1]
+            lines[-1] = [min(last[0], box[0]), min(last[1], box[1]), max(last[2], box[2]), max(last[3], box[3])]
+        else:
+            lines.append(box)
+    return lines
 
 
 def picture_of(page):
@@ -612,10 +628,7 @@ def locate(data, secrets, spots=None, versions=True):
                 records.append(record(place, found_by=by))
     if not versions:
         return records
-    older = earlier_versions(data)
-    if older and b"/Linearized" in data[:2048]:
-        older = older[1:]               # a file made for the web has two ends and one version
-    for number, version in enumerate(older, 1):
+    for number, version in enumerate(earlier_versions(data), 1):
         try:
             inner = locate(version, secrets, spots, versions=False)
         except Exception:

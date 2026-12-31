@@ -80,21 +80,40 @@ def wipe(image, words):
 
 def in_pictures(pdf, original, pictures):
     """The secret's pixels in the pictures kept in the file: how much of its ink is left, and in which place."""
-    small, on_page = {p.obj.Thumb.objgen for p in pdf.pages if "/Thumb" in p.obj}, set()
+    small, on_page, in_comments = {p.obj.Thumb.objgen for p in pdf.pages if "/Thumb" in p.obj}, set(), set()
     for page in pdf.pages:
         shown_images(page.obj, on_page)
+        for comment in page.obj.get("/Annots", []):
+            look = comment.get("/AP", {}).get("/N")
+            if isinstance(look, pikepdf.Stream):
+                shown_images(look, in_comments)
     out = []
     for wanted in pictures:
         size, (l, t, r, b) = tuple(wanted["size"]), wanted["box"]
-        before = next((p for _, p in pixels(original) if p.shape == size[::-1] and p.min() < p.max()), None)
+        source = original
+        if "page" in wanted:        # one of many scans of the same size
+            source = pikepdf.new()
+            source.pages.append(original.pages[wanted["page"] - 1])
+        before = next((p for _, p in pixels(source) if p.shape == size[::-1] and p.min() < p.max()), None)
         if before is None:
             continue                # the picture is written into the page and has no object of its own
         for number, after in pixels(pdf):
-            if after.shape == before.shape:
+            if after.shape == before.shape and ("page" not in wanted or same_scan(before, after, (l, t, r, b))):
                 left = max(ink_left(before[t:b, l:r], after[t:b, l:r]), ink_left(255 - before[t:b, l:r], 255 - after[t:b, l:r]))
-                place = "hidden.thumbnail" if number in small else "page.picture" if number in on_page else "structure.unused-object"
+                place = ("hidden.thumbnail" if number in small else "page.picture" if number in on_page
+                         else "comment.look" if number in in_comments else "structure.unused-object")
                 out.append((left, place))
     return out
+
+
+def same_scan(before, after, box):
+    """Whether these are the same scan, by the ink outside the redacted part."""
+    l, t, r, b = box
+    rest = np.ones(before.shape, bool)
+    rest[t:b, l:r] = False
+    middle = (float(before.min()) + float(before.max())) / 2
+    low, high, dark = (before < middle) & rest, (before >= middle) & rest, after < middle
+    return bool(low.any() and high.any()) and abs(float(dark[low].mean()) - float(dark[high].mean())) > 0.6
 
 
 def shown_images(holder, out, depth=0):
@@ -228,7 +247,7 @@ def words_of(path, secrets):
     """The words of the page without the secret and without what hangs on it, such as a comma."""
     out = {}
     for name in ("poppler", "pdfium"):
-        words = Counter(squeeze(w) for w in READERS[name](path).replace("\ufffe", "-").split())
+        words = Counter(squeeze(w) for w in READERS[name](path).replace("\ufffe", "-").split() if not any(holds(w, s) for s in secrets))
         out[name] = words
     gone = {squeeze(part) for s in secrets for part in re.split(r"[\s-]+", s)}
     return {n: Counter({w: c for w, c in words.items() if w and w not in gone}) for n, words in out.items()}
@@ -273,15 +292,16 @@ def page_damage(before, after, blank, places):
     return {k: round(v / max(ink, 1), 4) for k, v in changed.items()}
 
 
-def covered_words(after, before_words, secrets):
-    """Other words that lie under a box now: the light points between their letters are dark."""
+def covered_words(before, after, before_words, secrets):
+    """Other words that lie under a box now: the light points between their letters are dark, and were not before."""
     out = []
     for page, x0, y0, x1, y1, text in before_words:
         if page > len(after) or any(holds(text, s) or squeeze(text) in squeeze(s) for s in secrets) or not squeeze(text):
             continue
         middle = (y0 + y1) / 2      # the band where small letters are, which rows above and below don't reach
-        band = after[page - 1][int((middle - 1) * SCALE):int((middle + 3) * SCALE), int(x0 * SCALE):int(x1 * SCALE)]
-        if band.size and (band < 110).mean() > 0.6:
+        was, now = (pages[page - 1][int((middle - 1) * SCALE):int((middle + 3) * SCALE), int(x0 * SCALE):int(x1 * SCALE)]
+                    for pages in (before, after))
+        if now.size and (now < 110).mean() > 0.6 and not (was < 110).mean() > 0.6:
             out.append(text)
     return out
 
@@ -369,6 +389,10 @@ def find_leaks(row, original, before, blank, data, pdf, after, others_from, task
     pictures = in_pictures(pdf, original, task["pictures"])
     row["picture"] = round(max((left for left, _ in pictures), default=0.0), 2)
     for left, place in pictures:
+        if place == "comment.look" and left > INK_LEFT:         # a stamp that is a picture, not a picture of the page
+            leaks = [r | {"place": place} if r["place"] == "page.picture" else r for r in leaks]
+            if any(r["place"] == place for r in leaks):
+                continue
         if left > INK_LEFT and not any(r["place"] == place == "page.picture" for r in leaks):
             leaks.append(record(place, f"{left:.0%} of its ink in the stored picture", covered=place == "page.picture",
                                 found_by=["the stored picture"]))
@@ -401,12 +425,13 @@ def measure(row, source, target, clean_path, task):
             damage.append(found("damage.broken-file", f"can't be opened by {', '.join(broken)}"))
         if subprocess.run(["qpdf", "--check", str(target)], capture_output=True).returncode == 2:
             damage.append(found("damage.broken-file", "qpdf finds errors"))
-        lost, new = text_damage(source, target, clean and clean_path, secrets + task["terms"])
+        asked = secrets + task["terms"] + task.get("inside", [])
+        lost, new = text_damage(source, target, clean and clean_path, asked)
         row["lost"], row["new"] = lost, new
         if lost:
             damage.append(found("damage.words-lost", f"words lost: {' '.join(lost[:6])}" + (" ..." if len(lost) > 6 else "")))
         row["covered"] = [] if original.pages[0].obj.get("/Rotate") else covered_words(
-            after, words_with_places(source), secrets)
+            before, after, words_with_places(source), asked)
         if row["covered"]:
             damage.append(found("damage.words-covered", f"words covered: {' '.join(row['covered'][:6])}"))
         row["moved"] = page_damage(before, after, blank, task["ink"])
@@ -461,6 +486,8 @@ def faults(rows, tasks):
         untouched, covered, never = (by.get((f"control-{c}", task["id"])) for c in ("untouched", "covered", "never-there"))
         if untouched and dict(counted(untouched)) != task["planted"]:
             out.append(f"{task['id']}: planted {places_text(task['planted'])}, found {places_text(counted(untouched))}")
+        if untouched and untouched["damage"]:
+            out.append(f"{task['id']}: a copy shows {cell(untouched)}")
         if covered and not covered["leaks"]:
             out.append(f"{task['id']}: a box on top and nothing removed was not noticed")
         if never and never["result"] == "scored" and (never["leaks"] or never["damage"]):
@@ -478,10 +505,22 @@ def report(rows, tools, tasks, about):
     wrong = faults(rows, tasks)
     if wrong:
         lines += ["**The scoring is wrong, don't use these numbers:**", "", *(f"- {w}" for w in wrong), ""]
-    lines += ["| Tool | Tasks | Secret still there | ... and the tool gave no warning | Clue left | Something else changed | Failed |",
+    for title, real in (("Files made for this comparison", False), ("Real documents", True)):
+        part = [t for t in tasks if (t["group"] == "real documents") == real]
+        if part:
+            ids = {t["id"] for t in part}
+            lines += [f"# {title}", "", *section([r for r in rows if r["task"] in ids], tools, part), ""]
+    return "\n".join(lines), wrong
+
+
+def section(rows, tools, tasks):
+    """The tables for one part. Files that we made and real documents are never added up."""
+    lines = ["| Tool | Tasks | Secret still there | ... and the tool gave no warning | Clue left | Something else changed | Failed |",
               "|---|---|---|---|---|---|---|"]
     for tool in tools:
         mine = [r for r in rows if r["tool"] == tool]
+        if tool == "control-never-there" and all(r["result"] == "failed" for r in mine):
+            continue                # real documents were never made without the secret
         done = [r for r in mine if r["result"] == "scored"]
         lines.append(f"| {tool} | {len(mine)} | {sum(bool(r['leaks']) for r in done)} | {sum(bool(r['leaks']) and not warned(r) for r in done)} "
                      f"| {sum(bool(r['clues']) for r in done)} | {sum(bool(r['damage']) for r in done)} | {len(mine) - len(done)} |")
@@ -529,7 +568,7 @@ def report(rows, tools, tasks, about):
             cells = {r["tool"]: r for r in rows if r["task"] == task}
             first = next(iter(cells.values()))
             lines.append(f"| {first['about']}, by {first['mode']} | {' | '.join(cell(cells.get(t)) for t in real)} |")
-    return "\n".join(lines) + "\n", wrong
+    return lines
 
 
 def share(left, had, added):
@@ -580,7 +619,7 @@ def main():
     (folder / "scores.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     text, wrong = report(rows, tools, tasks, versions(folder))
     (folder / "report.md").write_text(text, encoding="utf-8")
-    print(text.split("\n## ", 1)[0])
+    print("\n\n".join(part.split("\n## ", 1)[0] for part in text.split("\n# ")))
     print(f"Everything: {folder / 'report.md'}")
     if wrong:
         sys.exit(f"{len(wrong)} faults in the scoring itself, see the report.")

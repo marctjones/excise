@@ -6,6 +6,7 @@
 real-tasks.json says what to redact in each document, and in how many places it is. The documents come from
 scripts/download-redaction-files.py. They were never made without the secret, so there is no clean copy to compare with.
 """
+import html
 import io
 import json
 import shutil
@@ -15,6 +16,7 @@ from pathlib import Path
 import pikepdf
 
 from locate import HERE, content_only, occurrences
+from score import words_with_places
 
 DOCUMENTS = HERE.parents[1] / "test-pdfs/redaction-files/unredacted"
 GROUP = "real documents"
@@ -27,6 +29,15 @@ def seen_text(data):
         out = io.BytesIO()
         pdf.save(out)
     return content_only(out.getvalue())
+
+
+def inside(source, area):
+    """The words that the area takes with it, so that they don't count as damage."""
+    with pikepdf.open(source) as pdf:
+        height = float(pdf.pages[area["page"] - 1].mediabox[3])
+    l, b, r, t = area["rect"]
+    return [html.unescape(w) for page, x0, y0, x1, y1, w in words_with_places(source)
+            if page == area["page"] and min(x1, r) > max(x0, l) and min(y1, height - b) - max(y0, height - t) > 0.3 * (y1 - y0)]
 
 
 def scanned(data, spot):
@@ -58,12 +69,12 @@ def add(folder):
         if area:
             ink = [{**area, "text": ""}]
         else:
-            ink = [{"page": f["page"], "rect": [round(v, 2) for v in f["rect"]], "text": real["terms"][0]}
-                   for f in occurrences(seen_text(data), real["terms"])]
+            ink = [{"page": f["page"], "rect": [round(v, 2) for v in line], "text": real["terms"][0]}
+                   for f in occurrences(seen_text(data), real["terms"]) for line in f["lines"]]
         grown = [{"page": area["page"], "rect": [v + d for v, d in zip(area["rect"], (-1, -1, 1, 1))]}] if area else []
         tasks.append({"id": real["id"], "about": real["about"], "group": GROUP, "mode": "area" if area else "word",
                       "terms": real.get("terms", []), "areas": grown, "secrets": real.get("secrets", real.get("terms")),
-                      "ink": ink, "gaps": [], "pictures": [scanned(data, s) for s in ink] if real.get("scan") else [], "values": [],
+                      "ink": ink, "gaps": [], "inside": inside(source, area) if area else [], "pictures": real.get("pictures") or ([scanned(data, s) for s in ink] if real.get("scan") else []), "values": [],
                       "planted": real["places"]})
     path.write_text(json.dumps({"tasks": tasks}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(wanted)} tasks on real documents added, {len(tasks)} in {folder}")
