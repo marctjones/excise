@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Excise.Core.Document;
 using Excise.Forms;
@@ -50,17 +51,26 @@ internal static class FormFieldInputSupport
 
     /// <summary>
     /// Show the new value of every field in <paramref name="changed"/> that has an input here: a total the form
-    /// calculated from the field just filled (#2369). Each input updates in place, so the focus stays.
+    /// calculated from the field just filled (#2369), or a box a static XFA form binds to the same value (#2285).
+    /// Each input updates in place, so the focus stays.
     /// </summary>
     internal static void ShowChangedValues(IEnumerable<Control> inputs, IReadOnlyList<PdfFieldLinkedChange> changed)
     {
         foreach (var input in inputs)
         {
-            if (input is not TextBox box || box.Tag is not PdfField field || box.IsKeyboardFocusWithin
+            if (input.Tag is not PdfField field || input.IsKeyboardFocusWithin
                 || !changed.Any(c => ReferenceEquals(c.Field.RawDictionary, field.RawDictionary)))
                 continue;
-            if (ShowsStoredValue.TryGetValue(box, out var show))
+            if (input is TextBox box && ShowsStoredValue.TryGetValue(box, out var show))
                 show();
+            else if (input is ToggleButton button)
+            {
+                var value = Value(field);
+                var state = StateOf(button);
+                button.IsChecked = state != null
+                    ? value == state
+                    : !string.IsNullOrEmpty(value) && !string.Equals(value, "Off", StringComparison.OrdinalIgnoreCase);
+            }
         }
     }
 

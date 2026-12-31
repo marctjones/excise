@@ -42,6 +42,7 @@ semantic versioning.
 - **DjVu files that are a single picture open** (#2766), as do single pages taken from a book that is spread over several files, when the shared file is beside them.
 - **A DjVu page whose recognized text, links or bookmarks are damaged still shows** (#2766), without them, instead of an empty page or an error.
 - **On a Mac, the Chinese, Japanese and Korean font in the download opens every face** (#3066). Until now only the Japanese face loaded, so a computer without its own font for those languages could not use the Simplified Chinese, Traditional Chinese or Korean faces.
+- **Checking one of several boxes that a form binds to one value unchecks the others on screen** (#2285). In the single-page view the first box could stay ticked after another was chosen, although the file held only the new choice.
 
 ### Tests
 

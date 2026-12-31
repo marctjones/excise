@@ -142,7 +142,8 @@ internal static class FormFieldInputFactory
 
     /// <summary>
     /// Show the new value of every field in <paramref name="changed"/> that has an input here: a total the form
-    /// calculated from the field just filled (#2369). Each input updates in place, so the focus stays.
+    /// calculated from the field just filled (#2369), or a box a static XFA form binds to the same value (#2285).
+    /// Each input updates in place, so the focus stays.
     /// </summary>
     internal static void ShowChangedValues(IEnumerable<Control> inputs, IReadOnlyList<PdfFieldLinkedChange> changed) =>
         FormFieldInputSupport.ShowChangedValues(inputs, changed);
