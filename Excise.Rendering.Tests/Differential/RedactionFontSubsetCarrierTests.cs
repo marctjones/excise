@@ -3,6 +3,7 @@ using Excise.Content.Text.Search;
 using Excise.Core.Document;
 using Excise.Drawing;
 using Excise.Fonts;
+using Excise.Redaction.Glyphs;
 using Excise.Redaction;
 using Excise.TestSupport;
 using System;

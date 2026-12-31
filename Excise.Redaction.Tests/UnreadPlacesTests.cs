@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
+using Excise.Redaction.CopyCheck;
 using Excise.TestSupport;
 using Excise.Unredact;
 using Xunit;

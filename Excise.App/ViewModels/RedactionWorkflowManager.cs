@@ -7,6 +7,7 @@ using System.Linq;
 using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Matching;
 using Excise.Redaction;
 using ReactiveUI;
 

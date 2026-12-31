@@ -1,0 +1,115 @@
+using Excise.Annotations;
+using Excise.Core.Document;
+using Excise.Forms;
+using Excise.Objects;
+using Excise.Objects.Primitives;
+
+namespace Excise.Redaction.Removals;
+
+/// <summary>
+/// Maximum-profile removals of links, markup, field names, and interactive form content (#1586, #1857).
+/// </summary>
+internal static class MaximumInteractiveRemover
+{
+
+    /// <summary>
+    /// Remove Link and/or markup annotations (Maximum). An annotation that
+    /// CARRIES an embedded file has that file re-anchored when
+    /// <paramref name="keepAttachments"/> is set, for the same reason the
+    /// action strip does it: <see cref="MarkupSubtypes"/> includes
+    /// <c>FileAttachment</c>, <c>Sound</c> and <c>Movie</c>, so removing the
+    /// annotation is the only reference to the file — and a caller who
+    /// explicitly said to keep attachments losing one silently is the defect,
+    /// not the removal. Each annotation taken off a page is added to
+    /// <paramref name="removed"/>, for <see cref="CutRemovedAnnotations"/>.
+    /// </summary>
+    internal static (int Links, int Markup, int ReanchoredFiles) RemoveAnnotations(
+        PdfDocument document, bool removeLinks, bool removeMarkup, bool keepAttachments,
+        HashSet<PdfDictionary> removed)
+    {
+        int links = 0, markup = 0;
+        var orphanedFileSpecs = new List<PdfObject>();
+        foreach (var page in RedactionObjectGraph.SafePages(document))
+            removed.UnionWith(PageAnnotations.Remove(document, page, Goes));
+        return (links, markup, RedactionAttachmentAnchor.ReanchorOrphanedFiles(document, orphanedFileSpecs));
+
+        bool Goes(PdfDictionary annot)
+        {
+            var subtype = annot.ResolveName(document, "Subtype");
+            var isLink = removeLinks && subtype == "Link";
+            if (!isLink && !(removeMarkup && subtype != null && HiddenAnnotationRemover.MarkupSubtypes.Contains(subtype)))
+                return false;
+            if (keepAttachments)
+            {
+                orphanedFileSpecs.AddRange(RedactionAttachmentAnchor.FileSpecsUnder(document, annot));
+                // A Sound annotation's clip is a bare stream under
+                // /Sound, not a file specification, so FileSpecsUnder
+                // cannot see it. Nothing re-anchors a bare stream, so
+                // such an annotation is KEPT rather than silently
+                // stripped of its only carrier.
+                if (!isLink && annot.GetOptional("Sound") != null) return false;
+            }
+            if (isLink) links++;
+            else markup++;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Remove <c>/T</c> and <c>/TU</c> from every AcroForm field node.
+    /// </summary>
+    /// <remarks>
+    /// Walks the field TREE from <c>/AcroForm /Fields</c>, not the page's
+    /// widgets, because a non-terminal field node (§12.7.3.2 — <c>/T</c> plus
+    /// <c>/Kids</c>, no <c>/FT</c>, no <c>/Subtype /Widget</c>) has a name and
+    /// no widget of its own. There are 6 of them in irs-w4 and 30 in irs-1040,
+    /// and a type-marker test misses every one.
+    /// </remarks>
+    internal static int RemoveFieldNames(PdfDocument document)
+    {
+        var removed = 0;
+        PdfObject Resolve(PdfObject obj) => RedactionObjectGraph.Resolve(document, obj);
+        foreach (var (field, _, _) in FieldTree.Walk(Resolve, FieldTree.FormEntry(document, "Fields", Resolve)))
+        {
+            if (field.Remove("T")) removed++;
+            if (field.Remove("TU")) removed++;
+        }
+        return removed;
+    }
+
+    /// <summary>
+    /// Flatten the AcroForm into page content through
+    /// <see cref="PdfFormFlattening.FlattenAcroForm"/>, which also removes
+    /// <c>/AcroForm</c>: while <c>/Fields</c> references the field
+    /// dictionaries, the writer ships their <c>/V /DV /RV /MK</c> (#1857).
+    /// Then remove every widget still on a page: a signature, which the
+    /// flattener skips, and a widget the form parser cannot read. With
+    /// <c>/AcroForm</c> gone the carrier scrub no longer reaches either.
+    /// </summary>
+    /// <remarks>
+    /// Annotations other than widgets are handled by the Maximum annotation
+    /// removals above; there is deliberately no "burn every annotation into
+    /// the page" step, because painting a comment's appearance into the
+    /// content stream would make its text part of the page rather than remove
+    /// it.
+    /// </remarks>
+    internal static (int Flattened, int Signatures, int Unpainted, bool FormRemains) FlattenInteractive(
+        PdfDocument document)
+    {
+        var flattened = 0;
+        try { flattened = document.FlattenAcroForm(); }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* FormRemains reports it */ }
+
+        int signatures = 0, unpainted = 0;
+        foreach (var page in RedactionObjectGraph.SafePages(document))
+        {
+            foreach (var widget in PageAnnotations.Remove(document, page, annot => annot.ResolveName(document, "Subtype") == "Widget"))
+            {
+                if (FieldTree.TypeOf(o => RedactionObjectGraph.Resolve(document, o), widget) == "Sig") signatures++;
+                else unpainted++;
+            }
+        }
+        return (flattened, signatures, unpainted,
+            RedactionObjectGraph.Resolve(document, document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary);
+    }
+}

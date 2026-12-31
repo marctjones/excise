@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Content.Text;
+using Excise.Redaction.AttachedFiles;
 using Xunit;
 
 namespace Excise.Redaction.Tests;

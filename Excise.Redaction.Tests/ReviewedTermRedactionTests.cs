@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Redaction.Matching;
 using Excise.TestSupport;
 using Xunit;
 

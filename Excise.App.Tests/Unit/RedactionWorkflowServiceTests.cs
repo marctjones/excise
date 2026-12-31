@@ -9,6 +9,7 @@ using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Forms;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Matching;
 using Excise.Redaction;
 using Excise.TestSupport;
 using Excise.ReferenceTools;

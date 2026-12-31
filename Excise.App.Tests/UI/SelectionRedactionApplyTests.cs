@@ -4,6 +4,7 @@ using Excise.Core.Document;
 using Excise.Drawing;
 using Excise.Fonts;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Glyphs;
 using Excise.Redaction;
 using Excise.TestSupport;
 using System;

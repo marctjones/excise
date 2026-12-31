@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Excise.Content;
 using Excise.Content.Text;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Glyphs;
 
 namespace Excise.Redaction.Tests;
 

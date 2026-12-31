@@ -5,6 +5,8 @@ using Excise.Authoring.Editing;
 using Excise.Content.Text;
 using Excise.Content.Text.Search;
 using Excise.Core.Document;
+using Excise.Redaction.Carriers;
+using Excise.Redaction.Matching;
 using Excise.Redaction;
 
 namespace Excise.App.Services;

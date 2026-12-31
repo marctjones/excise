@@ -6,6 +6,15 @@ using Excise.Content.Text.Search;
 using Excise.Core.Document;
 using Excise.Objects;
 using Excise.Objects.Primitives;
+using Excise.Redaction.AttachedFiles;
+using Excise.Redaction.Carriers;
+using Excise.Redaction.CopyCheck;
+using Excise.Redaction.Drawings;
+using Excise.Redaction.Fields;
+using Excise.Redaction.Fonts;
+using Excise.Redaction.Glyphs;
+using Excise.Redaction.Matching;
+using Excise.Redaction.Removals;
 
 namespace Excise.Redaction;
 

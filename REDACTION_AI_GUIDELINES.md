@@ -147,18 +147,20 @@ A Form XObject is a stream, so it can never sit inside a compressed object strea
 | `Excise.Content/Text/Search/SearchablePage.cs`, `PageLines.cs`, `PageSearchText.cs` | The one search for a term on a page, over its line model. Find uses it too, through `PageFind.cs` |
 | `Excise.Content/Text/WordSpaces.cs`, `Excise.Content/Text/Search/WordSpacing.cs` | Where a word ends without a space, and the other spacings a term is searched in besides |
 | `Excise.Content/Text/Search/PageTermSearch.cs` | That search as the letters to remove, and what a line break hides from it |
-| `Excise.Redaction/RedactionBoxes.cs` | The area that removes a line of a match, and the box drawn over it |
+| `Excise.Redaction/Glyphs/RedactionBoxes.cs` | The area that removes a line of a match, and the box drawn over it |
 | `Excise.Redaction/PdfPageRedactionExtensions.cs` | `RedactArea*`, the page entry points, and their report |
+| `Excise.Redaction/ReportRows.cs` | The report rows that redaction by term, by area and the check of the copy share |
+| `Excise.Redaction/Matching/` | Finds the matches for a review (`TextMatchFinder.cs`) and follows those the reviewer keeps (`ReviewedRedaction.cs`) |
 | `Excise.Redaction/PageAreaRedaction.cs` | The steps that remove a list of areas from a page, for marks and for terms |
-| `Excise.Redaction/AreaDrawingRemover.cs`, `AreaPath.cs` | Lines, shapes and shadings in a marked area or under a removed word: cut, or reported when they can't be |
-| `Excise.Redaction/GlyphRemover.cs` | The glyph pass, in the three steps below |
-| `Excise.Redaction/GlyphSelection.cs`, `TextObjectRange.cs`, `LetterFinder.cs` | Choose the glyphs that go |
-| `Excise.Redaction/WidthClosureLedger.cs`, `TextPen.cs` | Plan and place the text that stays when a width policy closes gaps |
-| `Excise.Redaction/TextObjectWriter.cs`, `OperandGlyphSplitter.cs`, `OperationReconstructor.cs` | Write the text operators without the removed glyphs |
-| `Excise.Redaction/AttachmentCarrierScrubber.cs`, `KeptAttachmentRedactor.cs` | The attachments a redaction keeps: decide what each kind of file loses, then write it |
-| `Excise.Redaction/InteractiveRedactionScrubber.cs` | Form fields and annotations under a redaction, which are not in the page's content |
-| `Excise.Redaction/FormFieldScrubber.cs`, `TermFieldCut.cs`, `WholeFieldCut.cs` | Select the fields, and cut a term or everything from each by its type |
-| `Excise.Redaction/WidgetAppearanceCut.cs` | Cut a term from what a field's widgets draw |
+| `Excise.Redaction/Drawings/AreaDrawingRemover.cs`, `AreaPath.cs` | Lines, shapes and shadings in a marked area or under a removed word: cut, or reported when they can't be |
+| `Excise.Redaction/Glyphs/GlyphRemover.cs` | The glyph pass, in the three steps below |
+| `Excise.Redaction/Glyphs/GlyphSelection.cs`, `TextObjectRange.cs`, `LetterFinder.cs` | Choose the glyphs that go |
+| `Excise.Redaction/Glyphs/WidthClosureLedger.cs`, `TextPen.cs` | Plan and place the text that stays when a width policy closes gaps |
+| `Excise.Redaction/Glyphs/TextObjectWriter.cs`, `OperandGlyphSplitter.cs`, `OperationReconstructor.cs` | Write the text operators without the removed glyphs |
+| `Excise.Redaction/AttachedFiles/AttachmentCarrierScrubber.cs`, `KeptAttachmentRedactor.cs` | The attachments a redaction keeps: decide what each kind of file loses, then write it |
+| `Excise.Redaction/Fields/InteractiveRedactionScrubber.cs` | Form fields and annotations under a redaction, which are not in the page's content |
+| `Excise.Redaction/Fields/FormFieldScrubber.cs`, `TermFieldCut.cs`, `WholeFieldCut.cs` | Select the fields, and cut a term or everything from each by its type |
+| `Excise.Redaction/Fields/WidgetAppearanceCut.cs` | Cut a term from what a field's widgets draw |
 | `Excise.Content/ContentStreamParser.cs`, `ContentStreamWriter.cs` | Read operators with bounds and write them back, both on `ContentStreamWalker` |
 | `Excise.Content/Text/TextExtractor.cs` | The letters and positions that matching depends on |
 | `Excise.App/Services/RedactionService.cs` | GUI orchestration only |

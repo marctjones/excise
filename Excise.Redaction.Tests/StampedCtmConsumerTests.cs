@@ -7,6 +7,8 @@ using Excise.Core.Document;
 using Excise.Forms;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Drawings;
+using Excise.Redaction.Pictures;
 using Excise.TestSupport;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;

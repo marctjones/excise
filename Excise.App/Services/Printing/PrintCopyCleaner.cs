@@ -4,6 +4,7 @@ using System.Linq;
 using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Removals;
 using Excise.Redaction;
 using Excise.Rendering;
 

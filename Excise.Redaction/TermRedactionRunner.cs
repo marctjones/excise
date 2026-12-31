@@ -2,6 +2,7 @@ using Excise.Attachments;
 using Excise.Content.Text.Search;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;
+using Excise.Redaction.CopyCheck;
 
 namespace Excise.Redaction;
 

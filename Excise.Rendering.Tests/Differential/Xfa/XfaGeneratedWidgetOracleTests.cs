@@ -5,6 +5,7 @@ using Excise.Core.Document;
 using Excise.Forms;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Fields;
 using Excise.Redaction;
 using Excise.TestSupport;
 using Excise.Xfa;

@@ -12,6 +12,7 @@ using Excise.Core.Document;
 using Excise.Drawing;
 using Excise.Fonts;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Carriers;
 using Excise.Redaction;
 using Xunit;
 

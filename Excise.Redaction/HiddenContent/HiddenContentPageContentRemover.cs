@@ -4,6 +4,7 @@ using Excise.HiddenContent;
 using Excise.Objects;
 using Excise.Objects.Localization;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Carriers;
 
 namespace Excise.Redaction.HiddenContent;
 

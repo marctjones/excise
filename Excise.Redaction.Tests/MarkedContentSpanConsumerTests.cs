@@ -7,6 +7,7 @@ using Excise.Content;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Carriers;
 using Excise.TestSupport;
 using Xunit;
 using static Excise.TestSupport.PdfPieces;

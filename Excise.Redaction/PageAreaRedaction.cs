@@ -4,6 +4,12 @@ using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Carriers;
+using Excise.Redaction.Drawings;
+using Excise.Redaction.Fields;
+using Excise.Redaction.Glyphs;
+using Excise.Redaction.Matching;
+using Excise.Redaction.Pictures;
 
 namespace Excise.Redaction;
 

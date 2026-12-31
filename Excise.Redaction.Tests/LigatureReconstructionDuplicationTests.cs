@@ -6,6 +6,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Content.Text.Search;
 using Excise.Core.Document;
+using Excise.Redaction.Glyphs;
 using Excise.TestSupport;
 using Xunit;
 

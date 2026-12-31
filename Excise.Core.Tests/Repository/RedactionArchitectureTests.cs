@@ -19,11 +19,11 @@ public class RedactionArchitectureTests
     private const string DocumentApi = "Excise.Redaction/PdfDocumentRedactionExtensions.cs"; // doc.RedactText (#928)
     private const string PageApi = "Excise.Redaction/PdfPageRedactionExtensions.cs";     // page.RedactArea
     private const string PagePass = "Excise.Redaction/PageAreaRedaction.cs";             // the steps both go through
-    private const string Glyph = "Excise.Redaction/GlyphRemover.cs";
-    private const string Selection = "Excise.Redaction/GlyphSelection.cs";           // which glyphs go
-    private const string BlockWriter = "Excise.Redaction/TextObjectWriter.cs";        // the operators without them
-    private const string Image = "Excise.Redaction/ImageRedactor.cs";
-    private const string Reconstructor = "Excise.Redaction/OperationReconstructor.cs";
+    private const string Glyph = "Excise.Redaction/Glyphs/GlyphRemover.cs";
+    private const string Selection = "Excise.Redaction/Glyphs/GlyphSelection.cs";           // which glyphs go
+    private const string BlockWriter = "Excise.Redaction/Glyphs/TextObjectWriter.cs";        // the operators without them
+    private const string Image = "Excise.Redaction/Pictures/ImageRedactor.cs";
+    private const string Reconstructor = "Excise.Redaction/Glyphs/OperationReconstructor.cs";
     private const string Parser = "Excise.Content/ContentStreamParser.cs";
     private const string Writer = "Excise.Content/ContentStreamWriter.cs";
     private const string EndToEnd = "Excise.Redaction.Tests/PdfPageRedactionEndToEndTests.cs";

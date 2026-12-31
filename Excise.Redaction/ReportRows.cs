@@ -3,6 +3,7 @@ using Excise.Content.Text.Search;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Carriers;
 
 namespace Excise.Redaction;
 

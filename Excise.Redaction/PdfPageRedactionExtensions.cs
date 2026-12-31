@@ -4,6 +4,11 @@ using Excise.Attachments;
 using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Redaction.CopyCheck;
+using Excise.Redaction.Drawings;
+using Excise.Redaction.Fonts;
+using Excise.Redaction.Glyphs;
+using Excise.Redaction.Removals;
 
 namespace Excise.Redaction;
 

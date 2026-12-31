@@ -2,6 +2,8 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Carriers;
+using Excise.Redaction.Removals;
 using Excise.TestSupport;
 using Xunit;
 

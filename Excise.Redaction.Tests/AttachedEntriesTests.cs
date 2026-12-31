@@ -2,9 +2,10 @@ using System.Text.Json;
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Content.Text;
+using Excise.Redaction.AttachedFiles;
 using Xunit;
-using static Excise.Redaction.AttachedText;
-using static Excise.Redaction.WrittenText;
+using static Excise.Redaction.AttachedFiles.AttachedText;
+using static Excise.Redaction.AttachedFiles.WrittenText;
 
 namespace Excise.Redaction.Tests;
 

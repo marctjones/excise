@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Localization;
+using Excise.Redaction.CopyCheck;
+using Excise.Redaction.Matching;
 
 namespace Excise.Redaction;
 

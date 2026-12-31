@@ -3,6 +3,7 @@ using Excise.Content.Text;
 using Excise.Content.Text.Search;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Matching;
 using Excise.TestSupport;
 using System.IO;
 using Xunit;

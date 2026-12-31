@@ -3,6 +3,7 @@ using Excise.Core.Document;
 using Excise.Objects;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
+using Excise.Redaction.Removals;
 using Excise.Redaction;
 using Excise.Redaction.Localization;
 

@@ -4,6 +4,7 @@ using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
+using Excise.Redaction.CopyCheck;
 using Excise.TestSupport;
 using Xunit;
 
