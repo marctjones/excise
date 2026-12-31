@@ -152,6 +152,23 @@ public class RedactionRemoteCollateralTests
     }
 
     [Fact]
+    public void Occurrences_IncludeAWordThatAHyphenSplits()
+    {
+        var chars = new List<MutoolStext.Char>
+        {
+            new(1, "c", 100, 0, 110, 10),
+            new(1, "a", 110, 0, 120, 10),
+            new(1, "-", 120, 0, 125, 10),
+            new(1, "t", 0, 12, 10, 22),
+            new(1, "c", 20, 12, 30, 22),
+            new(1, "a", 30, 12, 40, 22),
+            new(1, "-", 40, 12, 45, 22),
+            new(1, "t", 45, 12, 55, 22),
+        };
+        FindOccurrences(chars, "cat").Should().Equal(new Box(1, 100, 0, 120, 10), new Box(1, 0, 12, 10, 22));
+    }
+
+    [Fact]
     public void MutoolStext_KeepsControlCharactersXmlWouldReject()
     {
         // mutool writes PDF string bytes as numeric character references.
@@ -251,27 +268,44 @@ public class RedactionRemoteCollateralTests
         return Band.Remote;
     }
 
-    /// <summary>Occurrence boxes of <paramref name="term"/> from mutool's char stream.</summary>
+    /// <summary>
+    /// Occurrence boxes of <paramref name="term"/> from mutool's char stream. One that a hyphen splits at the end of
+    /// a line ("infor-" / "mation" holds "form") is an occurrence too, with a box for each half.
+    /// </summary>
     private static List<Box> FindOccurrences(List<MutoolStext.Char> chars, string term)
     {
         var boxes = new List<Box>();
         var t = term.ToLowerInvariant();
-        for (var i = 0; i + t.Length <= chars.Count; i++)
+        for (var i = 0; i < chars.Count; i++)
         {
-            var ok = true;
-            for (var j = 0; j < t.Length; j++)
+            var halves = new List<List<MutoolStext.Char>> { new() };
+            var at = i;
+            for (var j = 0; j < t.Length; j++, at++)
             {
-                var c = chars[i + j];
-                if (c.Page != chars[i].Page ||
-                    char.ToLowerInvariant(c.C.Length > 0 ? c.C[0] : ' ') != t[j]) { ok = false; break; }
+                if (j > 0 && NextLineAfterHyphen(chars, at) is { } next)
+                {
+                    at = next;
+                    halves.Add(new());
+                }
+                if (at >= chars.Count || chars[at].Page != chars[i].Page ||
+                    char.ToLowerInvariant(chars[at].C.Length > 0 ? chars[at].C[0] : ' ') != t[j]) { halves.Clear(); break; }
+                halves[^1].Add(chars[at]);
             }
-            if (!ok) continue;
-            var run = chars.Skip(i).Take(t.Length).ToList();
-            boxes.Add(new Box(run[0].Page,
+            boxes.AddRange(halves.Select(run => new Box(run[0].Page,
                 run.Min(c => c.X0), run.Min(c => c.Y0),
-                run.Max(c => c.X1), run.Max(c => c.Y1)));
+                run.Max(c => c.X1), run.Max(c => c.Y1))));
         }
         return boxes;
+    }
+
+    /// <summary>Where the word goes on when a hyphen at <paramref name="at"/> ends its line, or null.</summary>
+    private static int? NextLineAfterHyphen(List<MutoolStext.Char> chars, int at)
+    {
+        if (at >= chars.Count || chars[at].C is not ("-" or "\u00AD" or "\u2010")) return null;
+        var next = at + 1;
+        while (next < chars.Count && string.IsNullOrWhiteSpace(chars[next].C)) next++;
+        return next < chars.Count && chars[next].Page == chars[at].Page && chars[next].X1 < chars[at].X0
+            && (chars[next].Y0 + chars[next].Y1) / 2 > chars[at].Y1 ? next : null;
     }
 
     private static string? MostFrequentTerm(List<MutoolStext.Char> chars)
