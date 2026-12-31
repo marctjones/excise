@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using Excise.Objects;
 using Excise.Xfa.FormCalc;
 using Excise.XfaJavaScript;
 
@@ -223,6 +224,13 @@ internal static partial class XfaScripts
         {
             model.AbortScript();
             throw;
+        }
+        catch (Exception ex) when (ex is not XfaQuestionException && ExceptionPolicy.IsRecoverable(ex))
+        {
+            // A fault of Excise's own costs this script, not the form.
+            model.AbortScript();
+            budget.Scripts.MayRun();
+            return new ScriptFailure($"{what}: excise could not run it ({ex.GetType().Name}).", Stopped: false);
         }
     }
 
@@ -503,6 +511,7 @@ internal static partial class XfaScripts
         public ScriptModel(XfaFormNode root, XfaReport report, EventObject? ev = null, XfaPageCount? pageCount = null,
             XElement? dataRoot = null)
         {
+            Merged = root;
             _report = report;
             _event = ev;
             _pageCount = pageCount;
