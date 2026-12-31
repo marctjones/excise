@@ -18,10 +18,10 @@ public class PageTermSearchTests
 
     private static string Read(IEnumerable<Letter> letters) => string.Concat(letters.Select(l => l.Value));
 
-    private static string TextOf(List<Letter> page, bool everyLineChange)
+    private static string TextOf(List<Letter> page, LineEnds lineEnds)
     {
         var lines = new PageLines(page);
-        return PageSearchText.Of(lines, lines.StreamOrder, everyLineChange).Text;
+        return PageSearchText.Of(lines, lines.StreamOrder, lineEnds).Text;
     }
 
     [Fact]
@@ -29,17 +29,46 @@ public class PageTermSearchTests
     {
         var page = Page(Line("signed by", 100, 700), Line("John Doe", 100, 686), Line("Witness", 300, 700));
 
-        TextOf(page, everyLineChange: false).Should().Be("signed by John DoeWitness");
-        TextOf(page, everyLineChange: true).Should().Be("signed by John Doe Witness");
+        TextOf(page, LineEnds.AsDrawn).Should().Be("signed by John DoeWitness");
+        TextOf(page, LineEnds.AllJoined).Should().Be("signed by John Doe Witness");
     }
 
     [Fact]
-    public void ALineEndHyphen_StaysForTheMatcher_AndIsDroppedForTheReport()
+    public void AWordSplitByALineEndHyphen_ReadsWholeOnlyWhereItGoesOnInTheNextLine()
     {
         var page = Page(Line("Ander-", 100, 700), Line("son", 100, 686));
+        var columns = Page(Line("Ander-", 100, 500), Line("son", 300, 700));
 
-        TextOf(page, everyLineChange: false).Should().Be("Ander-son");
-        TextOf(page, everyLineChange: true).Should().Be("Anderson");
+        TextOf(page, LineEnds.AsDrawn).Should().Be("Ander-son");
+        TextOf(page, LineEnds.WordsJoined).Should().Be("Anderson");
+        TextOf(page, LineEnds.AllJoined).Should().Be("Anderson");
+        TextOf(columns, LineEnds.WordsJoined).Should().Be("Ander-son");
+        TextOf(columns, LineEnds.AllJoined).Should().Be("Anderson");
+        TextOf(columns, LineEnds.AllJoinedWithHyphens).Should().Be("Ander-son");
+    }
+
+    [Theory]
+    [InlineData("Anderson", false, "Ander-,son")]
+    [InlineData("Anderson", true, "Ander-,son")]
+    [InlineData("Ander-son", false, "Ander-,son")]
+    [InlineData("by Anderson is", false, "byAnder-,sonis")]
+    [InlineData("andersen", false, null)]
+    [InlineData("son", true, "son")]
+    public void AWordSplitByALineEndHyphen_IsFoundOnce_AndItsHyphenGoesWithIt(string term, bool wholeWord, string? found)
+    {
+        var search = new PageTermSearch(Page(Line("signed by Ander-", 100, 700), Line("son is", 100, 686)));
+
+        search.FindMatches(new TermQuery(term, new MatchRules(CaseSensitive: false, wholeWord, SeparatorMatching.Exact)))
+            .Select(m => string.Join(",", m.Lines.Select(Read))).Should().Equal(found == null ? [] : [found]);
+    }
+
+    [Fact]
+    public void ASpaceDrawnAfterTheHyphen_ChangesNothing()
+    {
+        var space = new Letter(" ", new PdfRectangle(142, 700, 149, 712), 12, "F", 142, 700, 7, ' ');
+        var search = new PageTermSearch(Page(Line("Ander-", 100, 700), [space], Line("son", 100, 686)));
+
+        search.FindMatches(new TermQuery("Anderson", MatchRules.Literal)).Should().ContainSingle();
     }
 
     [Fact]

@@ -199,8 +199,8 @@ public static class TermRedactionRunner
                 "Do not treat this file as redacted.";
         }
 
-        // #1372: occurrences split across a line by a hyphen are structurally
-        // invisible to the matcher, so they are STILL PRESENT in the output.
+        // #1372: a word that a hyphen splits is only joined with the next line of
+        // its block. One that goes on elsewhere is STILL PRESENT in the output.
         // Saying so is the point — the reason this leak class went unnoticed is
         // that excise reported plain success over it.
         foreach (var candidate in redaction.HyphenatedCandidates)

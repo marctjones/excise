@@ -103,15 +103,17 @@ public class WordFormsRedactionTests
     }
 
     [Fact]
-    public void On_AFormSplitAcrossALineByAHyphen_IsReported_NotCalledClean()
+    public void On_AFormSplitAcrossALineByAHyphen_IsRemoved()
     {
-        // As the term itself is (#1372): a readable occurrence is left, so the run is not clean.
-        var (_, off) = Redact(Fixture(["Two Gee-", "se flew over"]), wordForms: false);
-        off.HyphenatedCandidates.Should().BeEmpty("the control: without the option there is nothing to find");
+        RequireMutool();
+        var (kept, off) = Redact(Fixture(["Two Gee-", "se flew over"]), wordForms: false);
+        off.MatchesLocated.Should().Be(0, "the control: without the option there is nothing to find");
+        MutoolTextOracle.ExtractAllPages(kept).Should().Contain("Gee");
 
-        var (_, on) = Redact(Fixture(["Two Gee-", "se flew over"]), wordForms: true);
-        on.HyphenatedCandidates.Should().ContainSingle();
-        on.IsCleanSuccess.Should().BeFalse("a form is left on the page, and the report must say so");
+        var (saved, on) = Redact(Fixture(["Two Gee-", "se flew over"]), wordForms: true);
+        on.VerifiedRemovals.Should().Be(1);
+        on.HyphenatedCandidates.Should().BeEmpty();
+        MutoolTextOracle.ExtractAllPages(saved).Should().NotContain("Gee").And.NotContain("se flew").And.Contain("flew over");
     }
 
     [Fact]

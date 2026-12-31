@@ -205,25 +205,4 @@ public class SeparatorEquivalentRedactionTests
             new TermQuery("open source", MatchRules.Default), 1, hyphenated, []);
         hyphenated.Should().BeEmpty("the matcher bridges a wrap; a match is not a candidate");
     }
-
-    [Fact]
-    public void AWordSplitByALineEndHyphen_IsStillReportedNotJoined_WithBothOptionsOn()
-    {
-        // #1372 is unchanged: a term with no separator matches literally, so
-        // "Ander-" / "son" is still a reported candidate, never a match.
-        Letter[] letters =
-        [
-            L("A", 100, 700, 8), L("n", 108, 700, 7), L("d", 115, 700, 7),
-            L("e", 122, 700, 7), L("r", 129, 700, 5), L("-", 134, 700, 4),
-            L("s", 100, 686, 6), L("o", 106, 686, 7), L("n", 113, 686, 7),
-        ];
-        var both = new SeparatorMatching(HyphenAsSpace: true, AllowNoSeparator: true);
-
-        PageTermSearch.FindTextMatches(letters, "Anderson", new MatchRules(CaseSensitive: false, WholeWord: false, both))
-            .Should().BeEmpty();
-        var hyphenated = new List<HyphenatedTermCandidate>();
-        new PageTermSearch(letters).FindWrapped(
-            new TermQuery("Anderson", new MatchRules(CaseSensitive: false, WholeWord: false, both)), 1, hyphenated, []);
-        hyphenated.Should().ContainSingle().Which.ToString().Should().Be("\"Ander-\" / \"son\"");
-    }
 }

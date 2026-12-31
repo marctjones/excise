@@ -219,7 +219,7 @@ public static partial class PdfDocumentRedactionExtensions
         public PageReading(IReadOnlyList<Letter> letters)
         {
             _lines = new PageLines(letters);
-            _text = PageSearchText.Of(_lines, _lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
+            _text = PageSearchText.Of(_lines, _lines.StreamOrder, LineEnds.AllJoinedWithHyphens);
             for (var c = 0; c < _text.CharToLetter.Count; c++)
             {
                 var letter = LetterAt(c);

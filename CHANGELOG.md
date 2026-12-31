@@ -25,6 +25,7 @@ semantic versioning.
 
 ### Fixed
 
+- **A word that is hyphenated at the end of a line is found and redacted whole** (#1372): searching for "Anderson" also finds "Ander-" with "son" on the next line. Until now Find missed it, and redaction left it with a warning. One that goes on in another column still gives the warning.
 - **Redacting a part of a JPEG picture blanks that part** instead of removing the whole picture, for an area as well as for a word of a searchable scan. The rest of the picture keeps its quality and the file doesn't grow. CMYK JPEGs, JPEG 2000 pictures and pictures with a mask still go whole, and the report says so. A part of a picture whose colors come from a profile can be blanked now too.
 - **Special letters of a removed name leave the font also when it holds all plain letters**, as fonts written by ReportLab, tFPDF and similar libraries do. Until now nothing was taken out of such a font.
 - **Marking one row of a table with tight rows leaves the row below it.** An area that ended between the two rows also removed the text of the lower one, although it didn't touch its letters. This works for text in TrueType fonts, which most programs write; with others an area still takes such a row.

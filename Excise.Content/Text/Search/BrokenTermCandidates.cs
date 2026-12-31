@@ -1,20 +1,16 @@
 namespace Excise.Content.Text.Search;
 
 /// <summary>
-/// An occurrence of the term that a line-end hyphen splits across two lines —
-/// the page really reads <c>Ander-</c> / <c>son</c> — so excise never forms a
-/// match and never removes it (#1372).
+/// An occurrence of the term that a hyphen splits between two places that are not
+/// a line and the next line of its block: <c>Ander-</c> at the foot of one column
+/// and <c>son</c> at the head of the next. Excise doesn't match it and doesn't
+/// remove it (#1372).
 /// </summary>
 /// <remarks>
-/// <para><b>Reported, never silently removed.</b> A line-end hyphen splits a
-/// word, not a phrase, and <c>well-</c> / <c>known</c> may be one hyphenated
-/// word, so excise does not guess the join. This is the project's "surface,
-/// don't guess" carrier policy applied to a matcher gap: the reviewer is TOLD
-/// the occurrence is there and still present, rather than excise reporting
-/// success over it. That silence is what let this class of leak sit undetected
-/// — excise and mutool both keep the real hyphen and never form the match, so a
-/// single-extractor check called the document clean while Poppler's
-/// de-hyphenating reflow read the term straight out of it.</para>
+/// <para>At a wrap within one block both halves are matched and removed; see
+/// <see cref="PageTermSearch.FindMatches"/>. Elsewhere the two halves may be
+/// unrelated text, so they stay and are REPORTED: a reviewer must not be told that
+/// the document is clean while a reader that joins hyphenated words can read the term.</para>
 ///
 /// <para>A hyphen INSIDE a line is content, not a wrap: <c>well-known</c> must
 /// never be reported as <c>wellknown</c>.</para>
