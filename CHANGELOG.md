@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.58.0] - 2026-12-31
+
+3.37.0 to 3.57.0 were not published on their own, so this version brings their changes as well: read the sections below, first the one on redaction in 3.37.0.
+
 ### Changed
 
 - **Library, breaking: drawing, comments, forms and attachments are packages of their own.** `Excise.Core` still reads the form fields and comments of a document. Changing them, drawing on a page and handling attachments need the package and its `using` line:
@@ -39,10 +43,10 @@ semantic versioning.
 
 ### Tests
 
-- **`bench/redaction-quality` compares redaction with iText pdfSweep and PyMuPDF**, and with Acrobat Pro or Foxit files made by hand: 45 tasks with planted secrets, scored for leaks, clues and damage. It runs by hand only.
+- **`bench/redaction-quality` compares redaction with iText pdfSweep and PyMuPDF**, and with Acrobat Pro or Foxit files made by hand: 105 tasks on made and real documents, scored for leaks, clues and damage. It names every place where text is left. It runs by hand only.
 - **`scripts/corpus.sh fetch djvu` downloads 233 real DjVu files** (#2766). About 1,100 pages of them were compared with DjVuLibre.
 
-## [3.57.0] - 2026-12-30
+## [3.57.0] - 2026-12-31
 
 ### Added
 
@@ -80,8 +84,6 @@ semantic versioning.
 - **The fuzzer starts again and has a target for DjVu files** (#2766). Since the libraries were split it stopped before the first file.
 
 ## [3.56.0] - 2026-12-31
-
-3.37.0 to 3.55.0 were not published on their own, so this version brings their changes as well: read the sections below, first the one on redaction in 3.37.0.
 
 ### Changed
 
