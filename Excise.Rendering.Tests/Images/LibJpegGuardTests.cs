@@ -1,4 +1,5 @@
 using Excise.Objects;
+using Excise.Rendering.Images.Decoding;
 using AwesomeAssertions;
 using BitMiracle.LibJpeg.Classic;
 using Xunit;

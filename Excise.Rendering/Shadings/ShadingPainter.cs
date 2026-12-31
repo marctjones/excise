@@ -1,7 +1,8 @@
 using Excise.Core.Document;
 using Excise.Objects.ColorSpaces;
 using Excise.Objects.Primitives;
-using Excise.Rendering.Paper;
+using Excise.Rendering.Canvas;
+using Excise.Rendering.Resources;
 using SkiaSharp;
 
 namespace Excise.Rendering.Shadings;
@@ -51,7 +52,7 @@ internal sealed class ShadingPainter
     internal bool HasUnusableFunction(PdfDictionary shading)
     {
         var function = shading.GetOptional("Function");
-        if (function == null || PdfFunctionEvaluator.IsUsable(function, _document))
+        if (function == null || PdfFunctions.IsUsable(function, _document))
             return false;
 
         _options.Diagnostics?.Add("Shading /Function cannot be evaluated; shading not drawn.");

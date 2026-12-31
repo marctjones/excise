@@ -119,11 +119,11 @@ internal sealed class DecodedImageSampleRetention
         {
             // #2348: a JPX image's codec output is kept with the stream for the
             // same pages its samples are; it goes with them.
-            Excise.Rendering.JpxCodecOutputCache.Forget(stream);
+            Excise.Rendering.Images.Decoding.JpxCodecOutputCache.Forget(stream);
 
             // #2354: and so do its shrunk levels. Once an image has them its
             // samples are already released, so the levels are what the page held.
-            if (Excise.Rendering.ImageLevelCache.Forget(stream) is not { } levelBytes)
+            if (Excise.Rendering.Images.Decoding.ImageLevelCache.Forget(stream) is not { } levelBytes)
             {
                 busy.Add(stream);
                 continue;

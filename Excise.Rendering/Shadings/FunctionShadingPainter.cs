@@ -1,7 +1,9 @@
 using Excise.Core.Document;
 using Excise.Objects.ColorSpaces;
 using Excise.Objects.Primitives;
-using Excise.Rendering.Paper;
+using Excise.Rendering.Canvas;
+using Excise.Rendering.Resources;
+using Excise.Rendering.Skia;
 using SkiaSharp;
 
 namespace Excise.Rendering.Shadings;
@@ -76,7 +78,7 @@ internal sealed class FunctionShadingPainter
         var rows = GridSegments(Math.Sqrt(toDevice.SkewX * (double)toDevice.SkewX + toDevice.ScaleY * (double)toDevice.ScaleY) * (yMax - yMin));
 
         // A long formula gets a coarser grid, so that its length does not multiply with the points (#2744).
-        var points = MaxSteps / Math.Max(1, PdfFunctionEvaluator.EvaluationCost(funcObj, _document));
+        var points = MaxSteps / Math.Max(1, PdfFunctions.EvaluationCost(funcObj, _document));
         while ((columns + 1L) * (rows + 1L) > points && (columns > 2 || rows > 2))
         {
             columns = Math.Max(2, columns / 2);
@@ -130,7 +132,7 @@ internal sealed class FunctionShadingPainter
         var pixels = new byte[width * height * 4];
         var target = new MeshRasterTarget(pixels, width, height);
         var inputs = new double[2];
-        var prepared = PdfFunctionEvaluator.Prepare(function, _document);
+        var prepared = PdfFunctions.Prepare(function, _document);
         for (var row = 0; row < height; row++)
         {
             inputs[1] = yMin + (yMax - yMin) * row / rows;

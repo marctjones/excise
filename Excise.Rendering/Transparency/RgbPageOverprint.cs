@@ -1,8 +1,9 @@
+using Excise.Rendering.Canvas;
 using System.Runtime.InteropServices;
 using Excise.Rendering.Images;
-using Excise.Rendering.Paper;
+using Excise.Rendering.Skia;
 using SkiaSharp;
-using static Excise.Rendering.Transparency.PremulPixels;
+using static Excise.Rendering.Skia.PremulPixels;
 
 namespace Excise.Rendering.Transparency;
 

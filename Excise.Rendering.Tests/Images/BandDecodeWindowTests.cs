@@ -5,6 +5,7 @@ using BitMiracle.LibJpeg.Classic;
 using Excise.Core.Document;
 using Excise.Objects.ColorSpaces;
 using Excise.Objects.Primitives;
+using Excise.Rendering.Images.Decoding;
 using SkiaSharp;
 using Xunit;
 

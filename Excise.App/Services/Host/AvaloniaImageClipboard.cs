@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Avalonia.Input.Platform; // SetBitmapAsync is an extension method here
 using Avalonia.Media.Imaging;
 using Excise.Rendering;
+using Excise.Rendering.Skia;
 using SkiaSharp;
 
 namespace Excise.App.Services.Host;

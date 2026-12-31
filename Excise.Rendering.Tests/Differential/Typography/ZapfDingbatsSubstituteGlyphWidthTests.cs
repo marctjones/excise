@@ -11,7 +11,7 @@ using Xunit;
 namespace Excise.Rendering.Tests.Differential.Typography;
 
 /// <summary>
-/// #1502 — the substitute-glyph horizontal squeeze (<c>SkiaRenderer.Text.cs</c>'s
+/// #1502 — the substitute-glyph horizontal squeeze (<c>RenderContext.Text.cs</c>'s
 /// <c>fallbackGlyphScale</c>) used the substitute font's ADVANCE width as "how
 /// wide the glyph looks", but a symbol-font substitute can carry very
 /// different side bearings per glyph (generous on ♥/♣, tight on ♠/♦) that have

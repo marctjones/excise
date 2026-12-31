@@ -95,4 +95,4 @@ progressive, sizes from 1x1 up) and 39 other files:
 - The C libjpeg 9e is the reference for the default output, and libjpeg-turbo for `Triangle_upsampling` and
   the reduced sizes. `LibJpegReferencePictureTests` compares with both.
 - Add each change to the list above, with its issue number.
-- Excise's own limits, such as the scan limit, are in `Excise.Rendering/LibJpegGuard.cs`, not here.
+- Excise's own limits, such as the scan limit, are in `Excise.Rendering/Images/Decoding/LibJpegGuard.cs`, not here.

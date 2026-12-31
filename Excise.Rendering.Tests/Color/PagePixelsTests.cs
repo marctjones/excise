@@ -1,5 +1,5 @@
 using Excise.Objects.ColorSpaces;
-using Excise.Rendering.Paper;
+using Excise.Rendering.Canvas;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
 

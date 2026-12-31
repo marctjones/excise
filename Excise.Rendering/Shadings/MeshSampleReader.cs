@@ -2,6 +2,7 @@ using Excise.Core.Document;
 using Excise.Objects;
 using Excise.Objects.ColorSpaces;
 using Excise.Objects.Primitives;
+using Excise.Rendering.Resources;
 using SkiaSharp;
 
 namespace Excise.Rendering.Shadings;
@@ -104,7 +105,7 @@ internal sealed class MeshSampleReader
             components[i] = ReadValue(_bitsPerComponent, 2 + i);
 
         if (_function != null)
-            components = PdfFunctionEvaluator.Evaluate(_function, components[0], _document) ?? [components[0]];
+            components = PdfFunctions.Evaluate(_function, components[0], _document) ?? [components[0]];
         return ShadingColorSpaces.ToColor(components, _colorSpace);
     }
 

@@ -206,7 +206,7 @@ public class ShadingOperatorRenderTests
         // The page has plenty of other content, so a loose "not all white"
         // threshold (e.g. 0.98) passes with or without the fix — measured
         // 0.8522 white with the fix vs. 0.8838 without it (git-stashing
-        // SkiaRenderer.Patterns.cs to confirm), a real but small ~3%-of-page
+        // RenderContext.Patterns.cs to confirm), a real but small ~3%-of-page
         // difference. 0.87 sits between the two, so this only stays green
         // when the type 7 pattern fill is actually contributing ink.
         var (whiteFraction, _) = MeasureWhiteAndDarkPixels(bitmap);

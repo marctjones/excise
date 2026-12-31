@@ -31,7 +31,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// must redden exactly the row named for it:</para>
 /// <list type="number">
 /// <item><b>Site 1</b> — the pre-seed sync when a non-isolated group is entered
-/// under a non-Normal <c>/BM</c> (<c>SkiaRenderer.XObjects.cs</c>, inside
+/// under a non-Normal <c>/BM</c> (<c>RenderContext.XObjects.cs</c>, inside
 /// <c>TryRenderDeviceCmykFormGroup</c>): <see cref="SiteOne_NestedScreenGroupInsideExplicitCmykGroup_MatchesIndependentRenderers"/>
 /// and the grouping-invariance property next to it.</item>
 /// <item><b>Site 2</b> — that entry's post-content, dirty-flag-gated fold:

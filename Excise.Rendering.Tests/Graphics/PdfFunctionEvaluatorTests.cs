@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Objects.Primitives;
+using Excise.Rendering.Resources;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Graphics;
@@ -10,7 +11,7 @@ public class PdfFunctionEvaluatorTests
     [Fact]
     public void Evaluate_Null_ReturnsNull()
     {
-        var result = PdfFunctionEvaluator.Evaluate(null, 0.5);
+        var result = PdfFunctions.Evaluate(null, 0.5);
         result.Should().BeNull();
     }
 
@@ -18,7 +19,7 @@ public class PdfFunctionEvaluatorTests
     public void Evaluate_UnknownType_ReturnsNull()
     {
         var func = new PdfDictionary { ["FunctionType"] = new PdfInteger(99) };
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.5);
+        var result = PdfFunctions.Evaluate(func, 0.5);
         result.Should().BeNull();
     }
 
@@ -33,7 +34,7 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(1) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.0);
+        var result = PdfFunctions.Evaluate(func, 0.0);
         result.Should().NotBeNull();
         result!.Length.Should().Be(1);
         result[0].Should().BeApproximately(0.0, 0.001);
@@ -50,7 +51,7 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(1) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 1.0);
+        var result = PdfFunctions.Evaluate(func, 1.0);
         result.Should().NotBeNull();
         result![0].Should().BeApproximately(1.0, 0.001);
     }
@@ -66,7 +67,7 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(20) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.5);
+        var result = PdfFunctions.Evaluate(func, 0.5);
         result.Should().NotBeNull();
         result![0].Should().BeApproximately(15.0, 0.001);
     }
@@ -82,7 +83,7 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(0), (PdfObject)new PdfInteger(0), (PdfObject)new PdfInteger(1) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.5);
+        var result = PdfFunctions.Evaluate(func, 0.5);
         result.Should().NotBeNull();
         result!.Length.Should().Be(3);
         result[0].Should().BeApproximately(0.5, 0.001);
@@ -101,7 +102,7 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(1) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.5);
+        var result = PdfFunctions.Evaluate(func, 0.5);
         result.Should().NotBeNull();
         result![0].Should().BeApproximately(0.25, 0.001);
     }
@@ -118,7 +119,7 @@ public class PdfFunctionEvaluatorTests
         };
 
         var funcArray = new PdfArray { (PdfObject)func, (PdfObject)func, (PdfObject)func };
-        var result = PdfFunctionEvaluator.Evaluate(funcArray, 0.5);
+        var result = PdfFunctions.Evaluate(funcArray, 0.5);
 
         result.Should().NotBeNull();
         result!.Length.Should().Be(3);
@@ -158,11 +159,11 @@ public class PdfFunctionEvaluatorTests
             }
         };
 
-        var result1 = PdfFunctionEvaluator.Evaluate(func, 0.25);
+        var result1 = PdfFunctions.Evaluate(func, 0.25);
         result1.Should().NotBeNull();
         result1![0].Should().BeLessThan(0.5);
 
-        var result2 = PdfFunctionEvaluator.Evaluate(func, 0.75);
+        var result2 = PdfFunctions.Evaluate(func, 0.75);
         result2.Should().NotBeNull();
         result2![0].Should().BeGreaterThan(0.5);
     }
@@ -173,7 +174,7 @@ public class PdfFunctionEvaluatorTests
         // Type 0 sampled function requires binary data which is complex to set up
         // Just verify it handles null gracefully
         var func = new PdfDictionary { ["FunctionType"] = new PdfInteger(0) };
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.5);
+        var result = PdfFunctions.Evaluate(func, 0.5);
         // Should return null because Size is missing
         result.Should().BeNull();
     }
@@ -194,7 +195,7 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(1), (PdfObject)new PdfInteger(1) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.25);
+        var result = PdfFunctions.Evaluate(func, 0.25);
         result.Should().NotBeNull();
         result!.Length.Should().Be(2);
         // Both components should be interpolated
@@ -214,7 +215,7 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(1) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.5);
+        var result = PdfFunctions.Evaluate(func, 0.5);
         result.Should().NotBeNull();
         result![0].Should().BeApproximately(0.125, 0.001);  // 0.5^3 = 0.125
     }
@@ -231,7 +232,7 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(1) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.25);
+        var result = PdfFunctions.Evaluate(func, 0.25);
         result.Should().NotBeNull();
         result![0].Should().BeApproximately(0.5, 0.001);  // sqrt(0.25) = 0.5
     }
@@ -250,11 +251,11 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(10) }
         };
 
-        var resultAbove = PdfFunctionEvaluator.Evaluate(func, 1.5);
+        var resultAbove = PdfFunctions.Evaluate(func, 1.5);
         resultAbove.Should().NotBeNull();
         resultAbove![0].Should().BeApproximately(10.0, 0.001);
 
-        var resultBelow = PdfFunctionEvaluator.Evaluate(func, -0.5);
+        var resultBelow = PdfFunctions.Evaluate(func, -0.5);
         resultBelow.Should().NotBeNull();
         resultBelow![0].Should().BeApproximately(0.0, 0.001);
     }
@@ -272,7 +273,7 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(1) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.8);
+        var result = PdfFunctions.Evaluate(func, 0.8);
         result.Should().NotBeNull();
         result![0].Should().BeApproximately(0.8, 0.001);
     }
@@ -319,16 +320,16 @@ public class PdfFunctionEvaluatorTests
         };
 
         // Test in each stitched region
-        var result1 = PdfFunctionEvaluator.Evaluate(func, 0.1);
+        var result1 = PdfFunctions.Evaluate(func, 0.1);
         result1.Should().NotBeNull();
         result1![0].Should().BeLessThan(0.333);
 
-        var result2 = PdfFunctionEvaluator.Evaluate(func, 0.5);
+        var result2 = PdfFunctions.Evaluate(func, 0.5);
         result2.Should().NotBeNull();
         result2![0].Should().BeGreaterThan(0.333);
         result2[0].Should().BeLessThan(0.667);
 
-        var result3 = PdfFunctionEvaluator.Evaluate(func, 0.9);
+        var result3 = PdfFunctions.Evaluate(func, 0.9);
         result3.Should().NotBeNull();
         result3![0].Should().BeGreaterThan(0.667);
     }
@@ -365,7 +366,7 @@ public class PdfFunctionEvaluatorTests
             }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.5);
+        var result = PdfFunctions.Evaluate(func, 0.5);
         result.Should().NotBeNull();
     }
 
@@ -373,7 +374,7 @@ public class PdfFunctionEvaluatorTests
     public void Evaluate_EmptyArray_ReturnsNull()
     {
         var emptyArray = new PdfArray();
-        var result = PdfFunctionEvaluator.Evaluate(emptyArray, 0.5);
+        var result = PdfFunctions.Evaluate(emptyArray, 0.5);
         result.Should().BeNull();
     }
 
@@ -391,7 +392,7 @@ public class PdfFunctionEvaluatorTests
             ["C1"] = new PdfArray { (PdfObject)new PdfInteger(1) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.5);
+        var result = PdfFunctions.Evaluate(func, 0.5);
         result.Should().NotBeNull();
         // Result depends on implementation details of negative exponent
         result![0].Should().BeGreaterThanOrEqualTo(0);
@@ -417,7 +418,7 @@ public class PdfFunctionEvaluatorTests
             ["Encode"] = new PdfArray { (PdfObject)new PdfInteger(0), (PdfObject)new PdfInteger(1) }
         };
 
-        var result = PdfFunctionEvaluator.Evaluate(func, 0.5);
+        var result = PdfFunctions.Evaluate(func, 0.5);
         result.Should().NotBeNull();
         result![0].Should().BeApproximately(0.5, 0.001);
     }

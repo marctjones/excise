@@ -39,7 +39,7 @@ public class Type1COutlineTests(ITestOutputHelper output)
         // accepts this CFF; the macOS backend rejects it before the outline probe.
         var mapping = new Dictionary<char, int>();
         foreach (var (name, gid) in info.GlyphNameToIndex)
-            if (AdobeGlyphList.TryGet(name, out var c)) mapping[c] = gid;
+            if (GlyphNameChars.TryGet(name, out var c)) mapping[c] = gid;
         var wrapped = CffToOpenType.Wrap(cff, info.NumGlyphs, new CffToOpenType.PdfFontInfo
         {
             PsName = descriptor.GetDirectNameOrNull("FontName")!,

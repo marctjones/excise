@@ -1,9 +1,10 @@
+using Excise.Rendering.Canvas;
 using System.Diagnostics.CodeAnalysis;
 using Excise.Rendering.Images;
-using Excise.Rendering.Paper;
+using Excise.Rendering.Skia;
 using SkiaSharp;
 using static Excise.Rendering.Images.DeviceMapping;
-using static Excise.Rendering.Transparency.PremulPixels;
+using static Excise.Rendering.Skia.PremulPixels;
 
 namespace Excise.Rendering.Transparency;
 

@@ -8,6 +8,7 @@ using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.TestSupport;
 using Excise.ReferenceTools;
+using Excise.Rendering.Fonts;
 using Excise.Rendering.Verification;
 using SkiaSharp;
 using Xunit;
@@ -64,7 +65,7 @@ public sealed class GlyphNameAndMacRomanEncodingOracleTests
 
         foreach (var (name, expected) in Names)
         {
-            AdobeGlyphList.TryGet(name, out var drawn).Should().BeTrue($"the renderer must resolve /{name}");
+            GlyphNameChars.TryGet(name, out var drawn).Should().BeTrue($"the renderer must resolve /{name}");
             drawn.Should().Be(expected, $"the renderer must draw the character extraction reads for /{name}");
         }
 
@@ -88,7 +89,7 @@ public sealed class GlyphNameAndMacRomanEncodingOracleTests
 
         foreach (var (name, expected) in DingbatNames)
         {
-            AdobeGlyphList.TryGet(name, out var drawn).Should().BeTrue($"the renderer must resolve /{name}");
+            GlyphNameChars.TryGet(name, out var drawn).Should().BeTrue($"the renderer must resolve /{name}");
             drawn.Should().Be(expected);
         }
 
@@ -115,7 +116,7 @@ public sealed class GlyphNameAndMacRomanEncodingOracleTests
 
         foreach (var (name, expected) in names)
         {
-            AdobeGlyphList.TryGet(name, out var drawn).Should().BeTrue($"the renderer must resolve /{name}");
+            GlyphNameChars.TryGet(name, out var drawn).Should().BeTrue($"the renderer must resolve /{name}");
             drawn.Should().Be(expected, $"the renderer must draw the character extraction reads for /{name}");
         }
 

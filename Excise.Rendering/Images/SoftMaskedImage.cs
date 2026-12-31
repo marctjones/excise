@@ -1,5 +1,6 @@
 using Excise.Objects;
-using Excise.Rendering.Transparency;
+using Excise.Rendering.Resources;
+using Excise.Rendering.Skia;
 using SkiaSharp;
 using static Excise.Rendering.Images.ImageSizes;
 

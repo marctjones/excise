@@ -2,6 +2,8 @@ using Excise.Core.Document;
 using Excise.Objects;
 using Excise.Objects.ColorSpaces;
 using Excise.Objects.Primitives;
+using Excise.Rendering.Images.Decoding;
+using Excise.Rendering.Resources;
 using SkiaSharp;
 using static Excise.Rendering.Images.ImageDictionary;
 using static Excise.Rendering.Images.ImageSizes;

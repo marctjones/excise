@@ -127,14 +127,14 @@ public class DecodedImageSampleRetentionTests
     {
         var retention = new DecodedImageSampleRetention();
         var image = DecodedStream(64);
-        var request = new Excise.Rendering.RawSampleImageDecodeRequest(
+        var request = new Excise.Rendering.Images.Decoding.RawSampleImageDecodeRequest(
             image.DecodedData, 8, 8, 8, Excise.Objects.ColorSpaces.PdfColorSpace.DeviceGray, 1, null, null);
-        var levels = Excise.Rendering.RawSampleImageDecoder.BuildLevels(request, 1)!;
-        var slot = Excise.Rendering.ImageLevelCache.SlotFor(image);
+        var levels = Excise.Rendering.Images.Decoding.RawSampleImageDecoder.BuildLevels(request, 1)!;
+        var slot = Excise.Rendering.Images.Decoding.ImageLevelCache.SlotFor(image);
         lock (slot)
         {
-            Excise.Rendering.ImageLevelCache.Store(
-                image, slot, Excise.Rendering.ImageLevelCache.KeyFor(image, request, "DeviceGray")!, image.DecodedData, levels);
+            Excise.Rendering.Images.Decoding.ImageLevelCache.Store(
+                image, slot, Excise.Rendering.Images.Decoding.ImageLevelCache.KeyFor(image, request, "DeviceGray")!, image.DecodedData, levels);
         }
         image.TryReleaseDecoded().Should().BeTrue("the viewer lets the samples go once level 1 exists");
         retention.Record(1, [image]);
@@ -142,7 +142,7 @@ public class DecodedImageSampleRetentionTests
         var offered = new List<PdfStream>();
         retention.ReleaseAllExcept(new HashSet<int>(), offered.Add).Should().Be((1, 16L), "level 1 of 8x8 gray is 4x4 bytes");
 
-        Excise.Rendering.ImageLevelCache.BytesOf(image).Should().Be(0);
+        Excise.Rendering.Images.Decoding.ImageLevelCache.BytesOf(image).Should().Be(0);
         offered.Should().Equal(image);
         retention.IsEmpty.Should().BeTrue();
     }

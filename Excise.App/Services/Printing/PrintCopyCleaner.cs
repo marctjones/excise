@@ -6,6 +6,7 @@ using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Excise.Redaction;
 using Excise.Rendering;
+using Excise.Rendering.Annotations;
 
 namespace Excise.App.Services.Printing;
 

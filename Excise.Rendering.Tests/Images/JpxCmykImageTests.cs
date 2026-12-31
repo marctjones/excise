@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Objects.Filters.Jpx;
 using Excise.Objects.Primitives;
+using Excise.Rendering.Images.Decoding;
 using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;

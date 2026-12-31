@@ -1,4 +1,5 @@
 using Excise.Objects.ColorSpaces;
+using Excise.Rendering.Images.Decoding;
 using SkiaSharp;
 
 namespace Excise.Rendering.Transparency;

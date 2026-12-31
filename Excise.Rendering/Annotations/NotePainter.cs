@@ -1,11 +1,11 @@
 using Excise.Annotations;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
-using Excise.Rendering.Paper;
+using Excise.Rendering.Canvas;
 using SkiaSharp;
 using static Excise.Rendering.Annotations.AnnotationPaints;
 using static Excise.Rendering.Annotations.AnnotationTextLayout;
-using static Excise.Rendering.RenderContext;
+using static Excise.Rendering.Skia.SkiaColors;
 
 namespace Excise.Rendering.Annotations;
 

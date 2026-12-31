@@ -4,7 +4,7 @@ namespace Excise.Rendering.Tests.Differential;
 /// Hand-built minimal PDFs exercising ShadingType 5 (lattice-form triangle
 /// mesh) and ShadingType 7 (tensor-product patch mesh) as PatternType 2
 /// shading-pattern fills — the exact dispatch path #633 found unwired
-/// (SkiaRenderer.Patterns.cs' RenderFillPattern routed 1-4 and 6, never 5 or
+/// (RenderContext.Patterns.cs' RenderFillPattern routed 1-4 and 6, never 5 or
 /// 7, even though the direct `sh`-operator path already handled all seven).
 ///
 /// Bit layouts use BitsPerCoordinate=8/BitsPerComponent=8(/BitsPerFlag=8 for

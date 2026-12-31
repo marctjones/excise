@@ -220,7 +220,7 @@ internal static class SignaturePictures
     public static byte[] ToPng(DecodedStampImage image)
     {
         using var bitmap = ToBitmap(image);
-        return Excise.Rendering.BitmapPng.ToArray(bitmap);
+        return Excise.Rendering.Skia.BitmapPng.ToArray(bitmap);
     }
 
     /// <summary>Something a view can show.</summary>

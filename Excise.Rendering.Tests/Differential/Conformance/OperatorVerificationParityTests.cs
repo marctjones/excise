@@ -415,7 +415,7 @@ public partial class OperatorVerificationParityTests : IDisposable
     //
     //   1. Against a bare base-14 font (no /Widths in the font dict, which
     //      base-14 fonts are not required to carry, §9.6.2.2): excise's
-    //      delta was 0px. `SkiaRenderer.Text.cs`'s `needsExplicitSpacing`
+    //      delta was 0px. `RenderContext.Text.cs`'s `needsExplicitSpacing`
     //      (the path that inserts Tc/Tw BETWEEN glyphs within one `Tj` call)
     //      is gated on `currentFont.Widths != null`, and `PdfFontResolver`
     //      never populates `Widths` without an explicit `/Widths` array —
@@ -425,7 +425,7 @@ public partial class OperatorVerificationParityTests : IDisposable
     //      "authoritative" `drawWithPdfWidths` path instead): excise's
     //      spaced string collapsed to NARROWER than the unspaced one
     //      (measured: normal width 83px, spaced width 15px — the later
-    //      glyphs are pushed off-page). Root cause, `SkiaRenderer.Text.cs`
+    //      glyphs are pushed off-page). Root cause, `RenderContext.Text.cs`
     //      near `cursor += (w / 1000f + spacing * sizeSign) * effectiveSize;`
     //      (in the per-glyph draw loop for the `/Widths`-array path): Tc/Tw
     //      are unscaled text-space units per §9.4.4 and must NOT be

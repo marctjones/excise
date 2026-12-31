@@ -1,6 +1,6 @@
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
-using Excise.Rendering.Paper;
+using Excise.Rendering.Canvas;
 using SkiaSharp;
 
 namespace Excise.Rendering.Shadings;

@@ -1,3 +1,5 @@
+using Excise.Rendering.PageContent;
+
 namespace Excise.Rendering.Tests.Operators;
 
 [Trait("Kind", "Unit")]

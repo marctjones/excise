@@ -2,6 +2,8 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Objects.ColorSpaces;
 using Excise.Objects.Primitives;
+using Excise.Rendering.Images.Decoding;
+using Excise.Rendering.Skia;
 using SkiaSharp;
 using Xunit;
 

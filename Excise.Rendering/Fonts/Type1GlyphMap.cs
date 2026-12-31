@@ -155,7 +155,7 @@ internal static class Type1GlyphMap
         {
             var agreements = 0;
             for (int gid = 1; gid < order.Count && gid <= ushort.MaxValue; gid++)
-                if (AdobeGlyphList.TryGet(order[gid], out var ch) && ch != '\0' && probe.GetGlyph(ch) == gid)
+                if (GlyphNameChars.TryGet(order[gid], out var ch) && ch != '\0' && probe.GetGlyph(ch) == gid)
                     agreements++;
             return agreements;
         }

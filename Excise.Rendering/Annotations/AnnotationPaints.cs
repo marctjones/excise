@@ -2,7 +2,7 @@ using Excise.Core.Document;
 using Excise.Objects;
 using Excise.Objects.Primitives;
 using SkiaSharp;
-using static Excise.Rendering.RenderContext;
+using static Excise.Rendering.Skia.SkiaColors;
 
 namespace Excise.Rendering.Annotations;
 

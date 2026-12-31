@@ -22,7 +22,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// already hard-codes as <c>unitsPerEm</c>. No FontMatrix handling was added.
 ///
 /// The real bug: <c>RenderText</c>'s embedded/byte-to-glyph glyph-ID draw
-/// path (<c>SkiaRenderer.Text.cs</c>) dispatched glyph runs via
+/// path (<c>RenderContext.Text.cs</c>) dispatched glyph runs via
 /// <c>SKTextBlobBuilder.AddRun</c> with Skia's default (hmtx-only)
 /// positioning. Default positioning has no notion of PDF <c>Tc</c>/<c>Tw</c>
 /// (character/word spacing) — those were only folded into the *tracked

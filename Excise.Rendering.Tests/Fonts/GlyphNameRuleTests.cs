@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Fonts;
+using Excise.Rendering.Fonts;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Fonts;
@@ -16,7 +17,7 @@ public class GlyphNameRuleTests
     [InlineData("a.sc", 'a')]
     public void ANameOfOneCharacter_IsDrawnAsItIsRead(string name, char expected)
     {
-        AdobeGlyphList.TryGet(name, out var drawn).Should().BeTrue();
+        GlyphNameChars.TryGet(name, out var drawn).Should().BeTrue();
         drawn.Should().Be(expected);
         GlyphNames.ToUnicode(name).Should().Be(expected.ToString());
     }
@@ -27,7 +28,7 @@ public class GlyphNameRuleTests
     [InlineData("uni 416")]
     public void ANameThatIsNoCharacter_IsNeitherReadNorDrawn(string name)
     {
-        AdobeGlyphList.TryGet(name, out _).Should().BeFalse();
+        GlyphNameChars.TryGet(name, out _).Should().BeFalse();
         GlyphNames.ToUnicode(name).Should().BeNull();
     }
 
@@ -36,7 +37,7 @@ public class GlyphNameRuleTests
     [InlineData("u1F600", "😀")]
     public void ANameOfMore_IsReadButHasNoSingleCharacterToDrawBy(string name, string expected)
     {
-        AdobeGlyphList.TryGet(name, out _).Should().BeFalse();
+        GlyphNameChars.TryGet(name, out _).Should().BeFalse();
         GlyphNames.ToUnicode(name).Should().Be(expected);
     }
 }

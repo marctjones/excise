@@ -9,6 +9,7 @@ using Excise.Drawing;
 using Excise.Objects.Localization;
 using Excise.Objects.Pictures;
 using Excise.Rendering;
+using Excise.Rendering.Images.Decoding;
 using SkiaSharp;
 
 namespace Excise.Formats.Pictures;

@@ -10,6 +10,7 @@ using Excise.Formats.DjVu.Mask;
 using SkiaSharp;
 using Excise.Formats.Pictures;
 using Excise.Rendering;
+using Excise.Rendering.Images.Decoding;
 
 namespace Excise.Formats.DjVu;
 
